@@ -366,3 +366,73 @@ test('pedestrians have varied walking pace and occasional natural pauses', () =>
   assert.ok(html.includes('pace:.86+(n%6)*.055'));
   assert.ok(html.includes('if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}'));
 });
+
+
+const fleetScaleMatch = html.match(/function fleetModelScale\(size,isBus=false\)\{.*\}/);
+const fleetWheelMatch = html.match(/function isFleetWheelNode\(name\)\{.*\}/);
+assert.ok(fleetScaleMatch && fleetWheelMatch, 'game source must define fleet model sizing and wheel-node helpers');
+const fleetModelScale = new Function(fleetScaleMatch[0] + '; return fleetModelScale;')();
+const isFleetWheelNode = new Function(fleetWheelMatch[0] + '; return isFleetWheelNode;')();
+
+test('city bus GLB is fitted to the traffic bus dimensions', () => {
+  const scale = fleetModelScale({x:2.89,y:3.1,z:12.4}, true);
+  assert.ok(scale > 0 && scale < 1);
+  assert.ok(Math.abs(2.89*scale-2.65)<1e-8 || Math.abs(12.4*scale-10.2)<1e-8 || Math.abs(3.1*scale-2.9)<1e-8);
+});
+
+test('car GLB models fit the existing traffic vehicle envelope', () => {
+  const scale = fleetModelScale({x:1.88,y:1.45,z:4.76}, false);
+  assert.ok(scale > 0);
+  assert.ok(1.88*scale <= 2.3 + 1e-8);
+  assert.ok(4.76*scale <= 5.2 + 1e-8);
+  assert.ok(1.45*scale <= 2.05 + 1e-8);
+});
+
+test('fleet wheel detection accepts named wheel pivots only', () => {
+  assert.equal(isFleetWheelNode('Wheel_FL'), true);
+  assert.equal(isFleetWheelNode('wheel_RR'), true);
+  assert.equal(isFleetWheelNode('Body'), false);
+  assert.equal(isFleetWheelNode(''), false);
+  assert.equal(isFleetWheelNode(null), false);
+});
+
+test('traffic fleet uses the verified CC0 GLB model endpoints', () => {
+  for (const model of ['sedan','hatchback','suv','sports_car','taxi','van']) {
+    assert.ok(html.includes('/files/glb/' + model + '.glb'), 'missing fleet model URL: ' + model);
+  }
+  assert.ok(html.includes('https://tevy.dev/models/city-bus/v1/lod0.glb'));
+  assert.ok(html.includes('vehicle.body.add(root)'));
+  assert.ok(html.includes('vehicle.externalModel=true'));
+});
+
+
+test('failed external GLB loads are evicted from cache so a later attempt can retry', () => {
+  assert.ok(html.includes('request.catch(()=>{if(fleetCache.get(file)===request)fleetCache.delete(file)}'));
+});
+
+test('player and pedestrian characters keep four animated limb pivots after visual detailing', () => {
+  assert.ok(html.includes('function person(shirt,pants){'));
+  assert.ok(html.includes('Four animated limb pivots stay in the same order'));
+  assert.ok(html.includes('limbs.push(l)'));
+  assert.ok(html.includes('limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}'));
+});
+
+test('player character includes visible face and clothing details', () => {
+  assert.ok(html.includes('const faceWhite=M('));
+  assert.ok(html.includes('add(sph,faceWhite,x,2.225,.235)'));
+  assert.ok(html.includes('Hoodie collar, front zip and pocket seams'));
+  assert.ok(html.includes('A small hood volume behind the neck'));
+});
+
+test('external GLB wheels do not overwrite wheel references used by reset snapshots', () => {
+  assert.ok(html.includes('vehicle.visualWheels=wheels'));
+  assert.ok(html.includes('(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2)'));
+  assert.ok(!html.includes('vehicle.wheels=wheels'));
+});
+
+test('external vehicle models are validated before built-in visuals are hidden', () => {
+  const validate = html.indexOf("if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
+  const hide = html.indexOf('vehicle.body.children.forEach(o=>{o.visible=false})');
+  assert.ok(validate >= 0 && hide > validate);
+  assert.ok(html.includes('if(!Number.isFinite(scale)||scale<=0)throw new Error'));
+});

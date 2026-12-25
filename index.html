@@ -61,6 +61,7 @@ body.t #spd{bottom:auto;right:auto;left:10px;top:142px}body.t #mis{top:calc(250p
 <div id="respawnFade"></div><div id="load">ЗАГРУЗКА ГОРОДА…</div><div id="menu"><div id="box"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),PI=Math.PI,V=(x,z)=>({x,z}),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('t');
 
@@ -300,8 +301,77 @@ for(const x of[-1.15,1.15])for(const z of[-2.7,2.7]){const h=new THREE.Group(),w
 mergeParts(b);scene.add(g);return{g,body:b,wheels}}
 const amb={ax:0,r:30,d:1,s:-60,v:0,max:14,...model(1,0xf2f2f2)},siren=[0xff2020,0x2060ff].map(e=>new Std({color:0x222222,emissive:e}));
 for(const k of[0,1])box(.6,.2,.45,0,k-.5,2.62,0,amb.body,siren[k]);box(2.29,.25,3.6,0xd01818,0,1.1,0,amb.body);
-traffic.unshift(amb,{ax:1,r:-30,d:1,s:0,v:0,max:8,rad:4,...bus()});
+
+/* ===== External CC0 vehicle fleet ===== */
+const fleetLoader=new GLTFLoader(),fleetCache=new Map();
+const fleetFiles={
+ sedan:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/sedan.glb',
+ hatchback:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/hatchback.glb',
+ suv:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/suv.glb',
+ sports:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/sports_car.glb',
+ taxi:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/taxi.glb',
+ van:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/van.glb',
+ bus:'https://tevy.dev/models/city-bus/v1/lod0.glb'
+};
+function fleetTemplate(file){
+ if(!fleetCache.has(file)){
+  const request=new Promise((resolve,reject)=>fleetLoader.load(file,resolve,undefined,reject));
+  fleetCache.set(file,request);
+  request.catch(()=>{if(fleetCache.get(file)===request)fleetCache.delete(file)});
+ }
+ return fleetCache.get(file);
+}
+function fleetModelScale(size,isBus=false){return isBus?Math.min(2.65/size.x,10.2/size.z,2.9/size.y):Math.min(2.3/size.x,5.2/size.z,2.05/size.y)}
+function isFleetWheelNode(name){return /^wheel_/i.test(String(name||''))}
+function replaceFleetVehicle(vehicle,file,paintColor,isBus=false){
+ fleetTemplate(file).then(gltf=>{
+  if(!vehicle?.body||!vehicle?.g)return;
+  const root=gltf.scene.clone(true);
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   o.castShadow=true;o.receiveShadow=true;
+   if(Array.isArray(o.material))o.material=o.material.map(m=>m.clone());
+   else if(o.material)o.material=o.material.clone();
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   for(const m of mats)if(m?.name?.toLowerCase().includes('paint')&&m.color)m.color.setHex(paintColor);
+  });
+  root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  if(!size.x||!size.y||!size.z)throw new Error('Vehicle model has empty bounds: '+file);
+  const scale=fleetModelScale(size,isBus);
+  root.scale.setScalar(scale);
+  root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const wheels=[];
+  root.traverse(o=>{if(o.isObject3D&&isFleetWheelNode(o.name))wheels.push(o)});
+  if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots: '+file+' ('+wheels.length+')');
+  if(!Number.isFinite(scale)||scale<=0)throw new Error('Vehicle model has invalid scale: '+file);
+  vehicle.body.children.forEach(o=>{o.visible=false});
+  vehicle.wheels?.forEach(o=>{o.visible=false});
+  vehicle.body.add(root);
+  // Keep the original wheel array intact for reset/restore snapshots.
+  // External GLB pivots are visual-only and must not replace the saved wheel objects.
+  vehicle.visualWheels=wheels;
+  if(isBus)vehicle.rad=5.3;
+  vehicle.externalModel=true;
+ }).catch(error=>console.warn('Keeping built-in vehicle model; external GLB failed:',file,error));
+}
+
+const cityBus={ax:1,r:-30,d:1,s:0,v:0,max:8,rad:4,...bus()};
+traffic.unshift(amb,cityBus);
+replaceFleetVehicle(cityBus,fleetFiles.bus,0xe8780f,true);
 const parked=[[-128,-60,3],[-112,-60,4],[-124,0,5],[-116,60,0],[-128,60,2]].map(([x,z,t])=>{const c=model(t,[0x8a1c1c,0x2e5d8a,0xd8d8d8,0x2f6b45,0x555a66][t%5]);c.g.position.set(x,0,z);return c});
+
+traffic.slice(2).forEach((c,i)=>{
+ const choices=['sedan','hatchback','suv','taxi','sports'];
+ const colors=[0x2e80df,0x253c68,0xf2f2ee,0x2775c8,0x6c9ed8];
+ replaceFleetVehicle(c,fleetFiles[choices[i%choices.length]],colors[i%colors.length]);
+});
+parked.forEach((c,i)=>{
+ const choices=['sports','taxi','van','suv','hatchback'];
+ const colors=[0x8a1c1c,0x2e5d8a,0xd8d8d8,0x2f6b45,0x555a66];
+ replaceFleetVehicle(c,fleetFiles[choices[i%choices.length]],colors[i%colors.length]);
+});
+
 all.push(...cars,...traffic,...parked);
 function stepSuspension(offset,velocity,target,dt){const step=Math.max(0,Math.min(.05,Number(dt)||0)),travel=.22,spring=92,damping=14;let acceleration=(Math.max(-.08,Math.min(.08,Number(target)||0))-offset)*spring-velocity*damping;velocity+=acceleration*step;offset+=velocity*step;if(offset>travel){offset=travel;velocity=Math.min(0,velocity)}else if(offset< -travel){offset=-travel;velocity=Math.max(0,velocity)}return{offset,velocity}}
 function damageAfterImpact(currentDamage, impactSpeed) {
@@ -393,12 +463,47 @@ c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotatio
 
 /* ===== Player Controller ===== */
 const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),torsoG=cap(.3,.45),legG=cap(.15,.66),armG=cap(.11,.62),headG=new THREE.SphereGeometry(.26,16,12),hairG=new THREE.SphereGeometry(.285,16,8,0,PI*2,0,PI*.52),pick=a=>a[Math.random()*a.length|0];
-function person(shirt,pants){const g=new THREE.Group(),limbs=[],skin=M(pick([0xe0ac82,0xc68642,0x8d5524,0xf1c9a5]));
-const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
-add(torsoG,M(shirt),0,1.48,0).scale.z=.68;add(headG,skin,0,2.2,0);add(hairG,M(pick([0x2a1c12,0x6b4a2b,0x111111,0xc9a36a])),0,2.24,-.03).rotation.x=-.25;
-for(const[x,y,geo,c]of[[-.17,1.05,legG,pants],[.17,1.05,legG,pants],[-.42,1.8,armG,shirt],[.42,1.8,armG,shirt]]){const l=new THREE.Group();l.position.set(x,y,0);add(geo,M(c),0,-.43,0,l);
-if(geo==legG)add(unit,M(0x1b1d22),0,-.98,.07,l).scale.set(.22,.15,.4);else add(headG,skin,0,-.84,0,l).scale.setScalar(.42);g.add(l);limbs.push(l)}
-limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}}
+const faceWhite=M(0xf1eee5,.55),eyeDark=M(0x17191d,.4),mouthDark=M(0x713f3b,.8),shoeMat=M(0x171b22,.82),soleMat=M(0x090b10,.95);
+function person(shirt,pants){
+ const g=new THREE.Group(),limbs=[],skin=M(pick([0xe0ac82,0xc68642,0x8d5524,0xf1c9a5])),shirtMat=M(shirt),pantsMat=M(pants);
+ const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
+ // Torso, neck and head keep the existing scale so collision and camera offsets remain valid.
+ add(torsoG,shirtMat,0,1.48,0).scale.set(.98,1,.72);
+ add(new THREE.CylinderGeometry(.105,.125,.2,10),skin,0,1.91,0);
+ add(headG,skin,0,2.2,.015).scale.set(.96,1.04,.92);
+ add(hairG,M(pick([0x211912,0x49301f,0x111111,0x8a603b])),0,2.24,-.03).rotation.x=-.25;
+ // Simple readable face details, oriented toward +Z.
+ for(const x of[-.088,.088]){
+  add(sph,faceWhite,x,2.225,.235).scale.set(.047,.04,.024);
+  add(sph,eyeDark,x,2.224,.257).scale.set(.022,.027,.012);
+  add(unit,eyeDark,x,2.292,.239).scale.set(.067,.014,.018);
+ }
+ add(sph,skin,0,2.155,.255).scale.set(.035,.05,.035);
+ add(unit,mouthDark,0,2.075,.244).scale.set(.075,.012,.012);
+ // Hoodie collar, front zip and pocket seams add definition without changing the silhouette.
+ add(unit,shirtMat,-.09,1.84,.145).rotation.z=-.32;
+ add(unit,shirtMat,.09,1.84,.145).rotation.z=.32;
+ add(unit,M(0xb8c3ce,.6),0,1.48,.218).scale.set(.018,.58,.012);
+ add(unit,M(0x273342,.8),-.13,1.43,.205).scale.set(.12,.16,.018);
+ add(unit,M(0x273342,.8),.13,1.43,.205).scale.set(.12,.16,.018);
+ // Four animated limb pivots stay in the same order used by the existing walk cycle.
+ for(const[x,y,geo,c]of[[-.17,1.05,legG,pantsMat],[.17,1.05,legG,pantsMat],[-.42,1.8,armG,shirtMat],[.42,1.8,armG,shirtMat]]){
+  const l=new THREE.Group();l.position.set(x,y,0);
+  add(geo,c,0,-.43,0,l);
+  if(geo===legG){
+   add(unit,shoeMat,0,-.98,.075,l).scale.set(.235,.15,.41);
+   add(unit,soleMat,0,-1.055,.075,l).scale.set(.24,.035,.415);
+   add(unit,M(0x9da6af,.7),0,-.93,.278,l).scale.set(.105,.012,.018);
+  }else{
+   add(new THREE.CylinderGeometry(.105,.105,.085,10),M(0x303b49,.8),0,-.69,0,l);
+   add(headG,skin,0,-.84,.015,l).scale.set(.42,.42,.42);
+  }
+  g.add(l);limbs.push(l);
+ }
+ // A small hood volume behind the neck gives the jacket a clearer silhouette.
+ add(sph,shirtMat,0,1.88,-.12).scale.set(.23,.22,.15);
+ limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}
+}
 const P={y:0,vy:0,car:null,t:0,invuln:0,respawnFlash:0,...person(0xc0453a,0x22252b)};
 const pos=()=>(P.car?P.car.g:P.g).position;
 function hurt(n){if(P.invuln>0)return;S.hp=Math.max(0,S.hp-n);if(S.hp<=0){S.hp=100;S.money=Math.max(0,S.money-100);if(P.car){P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true}P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=0;P.invuln=2.5;P.respawnFlash=1.6;Missions.fail('Вы потеряли сознание. Больница: −$100');Save.write()}}
@@ -455,7 +560,7 @@ let go=1;for(const q of roads){const gap=(q-c.d*10-c.s)*c.d;if(gap>0&&gap<2.5&&!
 for(const o of[{g:{position:pos()}},...all]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))
 const want=c.max*go*(c.turn?.6:1);c.v+=(want-c.v)*Math.min(1,dt*(want>c.v?1.2:6));const s0=c.s;c.s+=c.v*c.d*dt;
 if(c.turn){const nh=c.turn>0?[-hz,hx]:[hz,-hx],ax=nh[0]?1:0,nd=nh[0]||nh[1],at=c.q+(ax?3.5:-3.5)*nd;if((at-s0)*c.d>=0&&(at-c.s)*c.d<0){const old=c.r;c.s=zAx?c.r-3.5*c.d:c.r+3.5*c.d;c.r=c.q;c.q=old;c.ax=ax;c.d=nd;c.turn=0;c.turns_=(c.turns_||0)+1}}
-if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;c.wheels.forEach(w=>w.rotation.x+=c.v*dt*2)}
+if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2)}
 for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
 if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');continue}
 let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
