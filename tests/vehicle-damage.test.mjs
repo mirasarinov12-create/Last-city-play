@@ -308,3 +308,33 @@ test('player can only exit a stopped vehicle into a clear spot', () => {
   assert.ok(html.includes("if(!spot)return UI.say('Нет безопасного места для выхода."));
   assert.ok(html.includes('P.g.position.set(spot.x,0,spot.z);P.g.rotation.y=c.a'));
 });
+
+test('garage chooses another clear parking slot when the preferred slot is blocked', () => {
+  const start = html.indexOf('function garageParkingSpot(c){');
+  assert.notEqual(start, -1, 'garage parking helper must exist');
+  const end = html.indexOf('\n', start);
+  assert.notEqual(end, -1, 'garage parking helper must close');
+  const source = html.slice(start, end);
+  const target = {i:0};
+  const player = {g:{visible:false,position:{x:0,z:0}}};
+  const candidates = [];
+  const choose = new Function('cars','P','exitSpotClear',source+'; return garageParkingSpot;')(
+    [{i:0},{i:1},{i:2}], player, (p,r,c) => { candidates.push(p); return p.x !== -17.5; }
+  );
+  assert.deepEqual(choose(target), {x:-12.5,z:-13});
+  assert.deepEqual(candidates.map(p=>p.x),[-17.5,-12.5]);
+});
+
+test('garage does not spawn a car on top of the player or into occupied parking', () => {
+  const start = html.indexOf('function garageParkingSpot(c){');
+  const end = html.indexOf('\n', start);
+  const source = html.slice(start, end);
+  const target = {i:0};
+  const player = {g:{visible:true,position:{x:-17.5,z:-13}}};
+  const visited = [];
+  const choose = new Function('cars','P','exitSpotClear',source+'; return garageParkingSpot;')(
+    [{i:0},{i:1}], player, p => {visited.push(p); return false;}
+  );
+  assert.equal(choose(target), null);
+  assert.deepEqual(visited.map(p=>p.x),[-12.5,-7.5]);
+});
