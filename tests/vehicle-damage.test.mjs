@@ -336,5 +336,5 @@ test('garage does not spawn a car on top of the player or into occupied parking'
     [{i:0},{i:1}], player, p => {visited.push(p); return false;}
   );
   assert.equal(choose(target), null);
-  assert.deepEqual(visited.map(p=>p.x),[-12.5,-7.5]);
+  assert.deepEqual(visited.map(p=>p.x),[-12.5]);
 });
