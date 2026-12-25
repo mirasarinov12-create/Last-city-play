@@ -550,3 +550,9 @@ test('collision, exit validation and camera obstruction checks use nearby indexe
   assert.ok(html.includes('nearbySolids(p.x,p.z,r).some'));
   assert.ok(html.includes('nearbySolids(x,z,2).some'));
 });
+
+test('shared environment render target is declared once and PMREM is lazy', () => {
+  assert.equal((html.match(/\\blet envRT=null/g) || []).length, 1);
+  assert.ok(html.includes('let pm=null'));
+  assert.ok(html.includes('pm||(pm=new THREE.PMREMGenerator(renderer))'));
+});
