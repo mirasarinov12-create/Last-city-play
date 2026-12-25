@@ -924,7 +924,9 @@ const want=S.weather==2||(!S.weather&&T%120>80)?1:0;wet+=(want-wet)*Math.min(1,d
 if(!ev&&(evT-=dt)<0){const a=roads[Math.random()*roads.length|0],b=R(-195,195);ev={p:Math.random()<.5?V(a,b):V(b,a),t:45};crate.position.set(ev.p.x,4,ev.p.z);crate.visible=true;UI.say('Городское событие: потерянный груз (золотой столб), 45 с')}
 if(ev){ev.t-=dt;const got=dist(pos(),ev.p)<4;if(got){Economy.add(200);UI.say('Груз возвращён! +$200')}if(got||ev.t<0){ev=null;evT=40;crate.visible=false}}}
 const solidIndex=buildSolidIndex(solids,32);flush();
-function crowd(){const k=[.45,.75,1][S.quality];parked.forEach(c=>c.g.visible=P.car===c||S.quality>0);for(const a of[traffic,peds])a.forEach((c,i)=>c.g.visible=a===traffic&&c.stolen?true:i<a.length*k)}crowd();
+function updateParkedVisibility(){const low=S.quality===0,p=pos(),nearest=low?parked.map(c=>({c,d:dist(p,c.g.position)})).sort((a,b)=>a.d-b.d).slice(0,2):null,visible=low?new Set(nearest.filter(q=>q.d<170).map(q=>q.c)):null;parked.forEach(c=>c.g.visible=P.car===c||!low||visible.has(c))}
+let parkedVisibilityTimer=0;
+function crowd(){const k=[.45,.75,1][S.quality];updateParkedVisibility();for(const a of[traffic,peds])a.forEach((c,i)=>c.g.visible=a===traffic&&c.stolen?true:i<a.length*k)}crowd();
 const vehicleInitial=all.map(c=>({c,props:Object.fromEntries(Object.entries(c).filter(([k,v])=>v===null||['string','number','boolean'].includes(typeof v))),position:c.g.position.clone(),rotation:c.g.rotation.clone(),bodyPosition:c.body?.position.clone(),bodyRotation:c.body?.rotation.clone(),wheelStates:c.wheels?.map(w=>({rotation:w.rotation.clone(),order:w.rotation.order,parent:w.parent,position:w.position.clone(),scale:w.scale.clone()})),damagePartStates:c.damageParts?.map(part=>({position:part.mesh.position.clone(),rotation:part.mesh.rotation.clone(),scale:part.mesh.scale.clone()})),tailIntensity:c.tailM?.emissiveIntensity,turnIntensities:c.turns?.map(m=>m.emissiveIntensity)}));
 const pedestrianInitial=peds.map(q=>({q,props:{...q},position:q.g.position.clone(),rotation:q.g.rotation.clone(),limbs:q.limbs.map(l=>l.rotation.clone())}));
 cars.forEach(c=>applySavedPanelDamage(c));
@@ -1073,7 +1075,7 @@ const want=new THREE.Vector3(p.x-Math.sin(yaw)*cp*d*k,camT.y+Math.sin(pitch)*d,p
 let saveT=0;
 const jb=document.querySelector('[data-k=Space]');
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.1);
-if(!paused){for(let i=0,n=Math.ceil(dt/.034);i<n;i++)step(dt/n);sayT-=dt;if((saveT+=dt)>5){saveT=0;Save.write()}}else press={};
+if(!paused){for(let i=0,n=Math.ceil(dt/.034);i<n;i++)step(dt/n);sayT-=dt;if((saveT+=dt)>5){saveT=0;Save.write()}if((parkedVisibilityTimer+=dt)>.75){parkedVisibilityTimer=0;updateParkedVisibility()}}else press={};
 sky(paused?0:dt);scene.fog.near=80-50*wet;scene.fog.far=(320-140*wet)*[.75,1,1.3][S.quality];sun.intensity*=1-.6*Math.max(wet,S.weather==3?.75:0);camera(dt);headlight();smoke();fire();updateBurst(dt);cars.forEach(c=>c.drv.visible=P.car==c);stolenCars.forEach(c=>c.drv.visible=false);renderer.render(scene,cam);perf();if(++frame%4)return;sound();minimap();jb.textContent=P.car?'Ручник':'Прыжок';
 $('money').textContent='$'+Math.floor(S.money);$('hp').firstChild.style.width=S.hp+'%';$('wanted').textContent=wantedLevel?'🚨 РОЗЫСК '+'★'.repeat(wantedLevel):trafficStopRequested?'🚔 ПРОВЕРКА ПОЛИЦИИ':'';$('clock').textContent=`❤ ${Math.ceil(S.hp)} · ${String(hour|0).padStart(2,'0')}:${String(hour%1*60|0).padStart(2,'0')}${S.fps?' · '+fps:''}${fleetFailedFiles.size?' · GLB: '+fleetFailedFiles.size+' ошибок':''}`;
 $('spd').style.display=P.car?'':'none';if(P.car)$('spd').style.setProperty('--v',Math.hypot(P.car.vx,P.car.vz)/P.car.max*270+'deg'),$('spd').textContent=Math.round(Math.hypot(P.car.vx,P.car.vz)*3.6)+' км/ч · '+(P.car.gear||1)+'\n⛽'+Math.ceil(S.fuel[P.car.i]??100)+'\n🔧'+Math.round(100-(S.dmg[P.car.i]||0));
