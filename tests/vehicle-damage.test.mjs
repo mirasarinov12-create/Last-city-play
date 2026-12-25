@@ -355,3 +355,14 @@ test('city traffic evaluates every visible pedestrian when choosing speed', () =
   assert.ok(html.includes('for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))'));
   assert.ok(!html.includes('...peds.filter(q=>q.go)'));
 });
+
+test('pedestrians have varied walking pace and occasional natural pauses', () => {
+  const pauseMatch = html.match(/function pedestrianPauseDuration\(roll\)\{[^\n]+\}/);
+  assert.ok(pauseMatch, 'pedestrian pause helper exists');
+  const pauseDuration = new Function(pauseMatch[0] + '; return pedestrianPauseDuration;')();
+  assert.equal(pauseDuration(0.5), 0);
+  assert.equal(pauseDuration(0), 1.2);
+  assert.ok(pauseDuration(0.06) > 2);
+  assert.ok(html.includes('pace:.86+(n%6)*.055'));
+  assert.ok(html.includes('if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}'));
+});
