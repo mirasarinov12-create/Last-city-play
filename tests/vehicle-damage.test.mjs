@@ -555,3 +555,9 @@ test('failed external model files are visible in the HUD diagnostic', () => {
   assert.ok(html.includes('fleetLoadedFiles.add(file)'));
   assert.ok(html.includes("' · GLB: '+fleetFailedFiles.size+' ошибок'"));
 });
+
+
+test('instanced scene batches upload matrices and compute culling bounds', () => {
+  assert.ok(html.includes('o.instanceMatrix.needsUpdate=true'));
+  assert.ok(html.includes('o.computeBoundingBox();o.computeBoundingSphere()'));
+});
