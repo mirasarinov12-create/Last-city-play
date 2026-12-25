@@ -663,3 +663,34 @@ test('resetting the world removes temporary car owners and clears stolen vehicle
   assert.ok(html.includes('stolenOwners.forEach(q=>{scene.remove(q.g)'));
   assert.ok(html.includes('stolenOwners.length=0;stolenCars.length=0'));
 });
+
+
+const healthMatch = html.match(/function damagePlayerHealth\(currentHealth,impactDamage\)\{[^\n]+\}/);
+assert.ok(healthMatch, 'game source must define damagePlayerHealth');
+const damagePlayerHealth = new Function(healthMatch[0] + '; return damagePlayerHealth;')();
+
+test('player health decreases from impact damage and cannot go below zero', () => {
+  assert.equal(damagePlayerHealth(100, 25), 75);
+  assert.equal(damagePlayerHealth(12, 25), 0);
+  assert.equal(damagePlayerHealth(100, 0), 100);
+});
+
+test('invalid player health and impact values are safely normalized', () => {
+  assert.equal(damagePlayerHealth(Number.NaN, 10), 90);
+  assert.equal(damagePlayerHealth(40, Number.NaN), 40);
+  assert.equal(damagePlayerHealth(-20, 5), 0);
+});
+
+test('player death opens a dedicated screen and requires a deliberate hospital respawn', () => {
+  assert.ok(html.includes("UI.open('ВЫ ПОГИБЛИ'"));
+  assert.ok(html.includes("['Возродиться в больнице',()=>respawnPlayer()]"));
+  assert.ok(html.includes('function respawnPlayer()'));
+  assert.ok(html.includes('P.dead=true'));
+  assert.ok(html.includes('P.dead=false;P.invuln=2.5'));
+  assert.ok(html.includes('if(P.dead)return;'));
+});
+
+test('moving NPC traffic can damage the player on foot', () => {
+  assert.ok(html.includes("if(!P.car&&c.v>8&&dist(p,pos())<2.3){hurt((c.v-6)*2.2)"));
+  assert.ok(html.includes('P.invuln=1.05'));
+});
