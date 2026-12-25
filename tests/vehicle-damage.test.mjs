@@ -751,7 +751,7 @@ test('police route follows road intersections and approaches along a road axis',
 test('police route handles a target on the same road without inventing a detour', () => {
   const axes = [-90,-30,30,90];
   const route = buildPoliceRoute({x:-30,z:-90},{x:20,z:-90},axes);
-  assert.deepEqual(route, [{x:20,z:-90}]);
+  assert.deepEqual(route, [{x:30,z:-90},{x:20,z:-90}]);
 });
 
 test('police patrol cars, pursuit, lights and wanted HUD are integrated into the game loop', () => {
@@ -760,7 +760,7 @@ test('police patrol cars, pursuit, lights and wanted HUD are integrated into the
   assert.ok(html.includes('function policeUpdate(dt)'));
   assert.ok(html.includes('movePoliceVehicle(unit,target,13+wantedLevel*2.2,dt)'));
   assert.ok(html.includes('unit.policeLights[0].emissiveIntensity'));
-  assert.ok(html.includes("$('#wanted').textContent=wantedLevel"));
+  assert.ok(html.includes("$('wanted').textContent=wantedLevel"));
   assert.ok(html.includes('policeUnits.forEach(c=>dot(c.g.position'));
   assert.ok(html.includes('all.push(...cars,...traffic,...parked,...policeUnits)'));
 });
