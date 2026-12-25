@@ -223,7 +223,7 @@ for(const k of[0,1])box(.6,.2,.45,0,k-.5,2.62,0,amb.body,siren[k]);box(2.29,.25,
 traffic.unshift(amb,{ax:1,r:-30,d:1,s:0,v:0,max:8,rad:4,...bus()});
 const parked=[[-128,-60,3],[-112,-60,4],[-124,0,5],[-116,60,0],[-128,60,2]].map(([x,z,t])=>{const c=model(t,[0x8a1c1c,0x2e5d8a,0xd8d8d8,0x2f6b45,0x555a66][t%5]);c.g.position.set(x,0,z);return c});
 all.push(...cars,...traffic,...parked);
-function drive(c,dt,th,st,hand){const m=1+.08*(S.up[c.i]||0),fx=Math.sin(c.a),fz=Math.cos(c.a),fu=S.fuel[c.i]??100;S.fuel[c.i]=Math.max(0,fu-Math.abs(c.vx*fx+c.vz*fz)*dt*.008);const max=fu>0?c.max*m*(1-(S.dmg[c.i]||0)/250):7;let f=c.vx*fx+c.vz*fz,lx=c.vx-fx*f,lz=c.vz-fz*f;const f0=f,braking=th<0&&f>1;
+function drive(c,dt,th,st,hand){const m=1+.08*(S.up[c.i]||0),fx=Math.sin(c.a),fz=Math.cos(c.a),fu=S.fuel[c.i]??100;S.fuel[c.i]=Math.max(0,fu-Math.abs(c.vx*fx+c.vz*fz)*dt*.008);if((S.dmg[c.i]||0)>=100)c.wrecked=true;const max=c.wrecked?1.6:fu>0?c.max*m*(1-(S.dmg[c.i]||0)/250):7;let f=c.vx*fx+c.vz*fz,lx=c.vx-fx*f,lz=c.vz-fz*f;const f0=f,braking=th<0&&f>1;
 c.steer=(c.steer||0)+(st-(c.steer||0))*Math.min(1,dt*7);c.gear=1+Math.min(4,Math.max(0,f)/(max/5)|0);
 if(th>0)f+=c.acc*m*th*[1.25,1.1,.95,.82,.7][c.gear-1]*dt*(f<0?2:1);else if(th<0)f+=th*(f>0?c.acc*2.2:c.acc*.6)*dt;
 f*=Math.exp(-((th?.1:.6)+Math.abs(c.steer)*.18)*dt);f=Math.max(-10,Math.min(max,f));
@@ -231,7 +231,7 @@ const over=Math.abs(c.steer*f)/max,k=Math.exp(-(hand?1.2:c.grip*(1-.65*over)*(br
 c.a-=(hand?1.6:braking?1.15:1)*c.steer*c.turn/(1+Math.abs(f)/45)*dt*Math.max(-1,Math.min(1,f/7));c.vx=fx*f+lx;c.vz=fz*f+lz;const p=c.g.position;p.x+=c.vx*dt;p.z+=c.vz*dt;
 for(const o of[1.4,-1.4]){const q=V(p.x+fx*o,p.z+fz*o),qx=q.x,qz=q.z;let n=collide(q,1.2);
 for(const e of all)if(e!=c&&e.g.visible){const dx=q.x-e.g.position.x,dz=q.z-e.g.position.z,d=Math.hypot(dx,dz);const R=e.rad||2.8;if(d<R&&d>.01){n=V(dx/d,dz/d);q.x+=n.x*(R-d);q.z+=n.z*(R-d)}}
-if(n){p.x+=q.x-qx;p.z+=q.z-qz;const v=c.vx*n.x+c.vz*n.z;if(v<0){c.vx-=n.x*v*1.3;c.vz-=n.z*v*1.3;if(v<-6&&c==P.car){crash(-v);S.dmg[c.i]=Math.min(100,(S.dmg[c.i]||0)-(v+6)*1.5);c.a-=(n.x*Math.cos(c.a)-n.z*Math.sin(c.a))*o*v*.004}if(v<-12)hurt((-v-12)*1.4)}}}
+if(n){p.x+=q.x-qx;p.z+=q.z-qz;const v=c.vx*n.x+c.vz*n.z;if(v<0){c.vx-=n.x*v*1.3;c.vz-=n.z*v*1.3;if(v<-6&&c==P.car){crash(-v);S.dmg[c.i]=Math.min(100,(S.dmg[c.i]||0)+(-v-6)*1.5);if(S.dmg[c.i]>=100)explodeCar(c);c.a-=(n.x*Math.cos(c.a)-n.z*Math.sin(c.a))*o*v*.004}if(v<-12)hurt((-v-12)*1.4)}}}
 c.g.rotation.y=c.a;const B=c.body;c.odo=(c.odo||0)+f*dt;
 c.vp=(c.vp||0)+((-Math.max(-40,Math.min(40,(f-f0)/dt))*.0022-B.rotation.x)*70-(c.vp||0)*9)*dt;B.rotation.x+=c.vp*dt;B.rotation.z=-c.steer*Math.min(Math.abs(f),30)*.0028;const road=roads.some(r=>Math.abs(p.x-r)<7||Math.abs(p.z-r)<7),bump=Math.sin(p.x*1.9)*Math.sin(p.z*2.3)*(road?.05:.14)*Math.min(1,Math.abs(f)/10);c.hv=(c.hv||0)+((bump-B.position.y)*130-(c.hv||0)*11)*dt;B.position.y+=c.hv*dt;
 c.tailM.emissiveIntensity=braking||hand?3.5:.5;const blink=performance.now()%700<350;c.turns[0].emissiveIntensity=st<-.3&&blink?3:0;c.turns[1].emissiveIntensity=st>.3&&blink?3:0;
@@ -250,6 +250,7 @@ const P={y:0,vy:0,car:null,t:0,...person(0xc0453a,0x22252b)};
 const pos=()=>(P.car?P.car.g:P.g).position;
 function hurt(n){S.hp-=n;if(S.hp<=0){S.hp=100;S.money=Math.max(0,S.money-100);if(P.car)exit();P.g.position.set(0,0,0);Missions.fail('Вы попали в больницу (−$100)')}}
 function exit(){const c=P.car;if(Math.hypot(c.vx,c.vz)>6)return UI.say('Сначала притормозите');const p=c.g.position;P.g.position.set(p.x+Math.cos(c.a)*2.6,0,p.z-Math.sin(c.a)*2.6);collide(P.g.position,.5);c.vx=c.vz=0;P.car=null;P.g.visible=true}
+function explodeCar(c){if(c.wrecked)return;c.wrecked=true;c.vx=c.vz=0;burst(c);if(P.car===c)exit();UI.say('Машина уничтожена! Доберитесь до сервиса и отремонтируйте её.') }
 
 /* ===== Economy Manager ===== */
 const PAINT=[null,0xd7dbe0,0x0b0c10,0xb3121b,0x0f5f6b,0xf2b705,0x3a2a6b],repaint=c=>c.paint.color.set(PAINT[S.paint[c.i]|0]??c.base);
@@ -358,7 +359,7 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 
 /* ===== Loop ===== */
 let hour=16.8;const mc=$('map').getContext('2d'),clock=new THREE.Clock(),camT=new THREE.Vector3();
-const services=[{p:V(60,-120),c:0xff8800,n:'Заправить',cost:i=>Math.ceil((100-(S.fuel[i]??100))*1.5),done:i=>S.fuel[i]=100},{p:V(60,110),c:0x40c8ff,n:'Отремонтировать',cost:i=>Math.ceil((S.dmg[i]||0)*6),done:i=>S.dmg[i]=0}];
+const services=[{p:V(60,-120),c:0xff8800,n:'Заправить',cost:i=>Math.ceil((100-(S.fuel[i]??100))*1.5),done:i=>S.fuel[i]=100},{p:V(60,110),c:0x40c8ff,n:'Отремонтировать',cost:i=>Math.ceil((S.dmg[i]||0)*6),done:i=>{S.dmg[i]=0;const c=cars[i];if(c){c.wrecked=false;c.vx=c.vz=0}}}];
 for(const s of services)beacon(s.c,2.5).position.set(s.p.x,4,s.p.z);
 const service=()=>{const c=P.car,s=c&&services.find(s=>dist(pos(),s.p)<10);return s&&s.cost(c.i)>0?s:null};
 const SALON=V(-100,0);beacon(0xff66cc,2).position.set(SALON.x,4,SALON.z);
@@ -383,7 +384,10 @@ const old=envRT;envRT=pm.fromScene(envScene,0,1,1000);scene.environment=envRT.te
 /* фары: свет всегда в сцене, меняется только яркость */
 const head=new THREE.SpotLight(0xfff1d0,0,55,.55,.6,1.6);scene.add(head,head.target);
 const smokeM=new THREE.MeshBasicMaterial({color:0x666666,transparent:true,opacity:.35,depthWrite:false}),puffs=[...Array(8)].map(()=>{const o=new THREE.Mesh(sph,smokeM);scene.add(o);return o});
-function smoke(){const c=P.car,on=!!c&&(S.dmg[c.i]||0)>40,t=performance.now()/1000;puffs.forEach((o,k)=>{o.visible=on;if(!on)return;const a=(t*1.3+k/8)%1;o.position.set(c.g.position.x+Math.sin(c.a)*1.8+Math.sin(k*9)*a*.6,1.2+a*2.4,c.g.position.z+Math.cos(c.a)*1.8);o.scale.setScalar(.4+a*1.4)})}
+const blastM=new THREE.MeshBasicMaterial({color:0xff7a18,transparent:true,opacity:.9,depthWrite:false}),blast=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),blastM);blast.visible=false;scene.add(blast);const sparks=Array.from({length:12},(_,i)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.16,6,5),new THREE.MeshBasicMaterial({color:i%3?0xffa126:0xffe07a}));o.visible=false;scene.add(o);return o});let sparkVel=[],blastT=0;
+function burst(c){const p=c.g.position;blast.position.set(p.x,1.2,p.z);blast.scale.setScalar(.8);blastM.opacity=.9;blast.visible=true;blastT=.55;sparks.forEach((o,i)=>{o.visible=true;o.position.set(p.x,1.2,p.z);sparkVel[i]=new THREE.Vector3((Math.random()-.5)*7,2+Math.random()*7,(Math.random()-.5)*7)})}
+function updateBurst(dt){if(blastT>0){blastT-=dt;blast.scale.setScalar(1+(0.55-blastT)*8);blastM.opacity=Math.max(0,blastT/.55);if(blastT<=0)blast.visible=false}sparks.forEach((o,i)=>{if(!o.visible)return;const v=sparkVel[i];o.position.addScaledVector(v,dt);v.y-=12*dt;if(o.position.y<.15)o.visible=false})}
+function smoke(){const c=P.car||cars.find(v=>v.wrecked),on=!!c&&((S.dmg[c.i]||0)>40||c.wrecked),t=performance.now()/1000;puffs.forEach((o,k)=>{o.visible=on;if(!on)return;const a=(t*1.3+k/8)%1;o.position.set(c.g.position.x+Math.sin(c.a)*1.8+Math.sin(k*9)*a*.6,1.2+a*2.4,c.g.position.z+Math.cos(c.a)*1.8);o.scale.setScalar(.4+a*1.4)})}
 function headlight(){const c=P.car,dark=1-U.lum.value;head.intensity=c?dark*500:0;if(c){const p=c.g.position,x=Math.sin(c.a),z=Math.cos(c.a);head.position.set(p.x+x*2.3,1.1,p.z+z*2.3);head.target.position.set(p.x+x*18,0,p.z+z*18)}}
 /* адаптивное разрешение и счётчик */
 let frame=0,fc=0,ft=performance.now(),fps='';
@@ -420,7 +424,7 @@ let saveT=0;
 const jb=document.querySelector('[data-k=Space]');
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.1);
 if(!paused){for(let i=0,n=Math.ceil(dt/.034);i<n;i++)step(dt/n);sayT-=dt;if((saveT+=dt)>5){saveT=0;Save.write()}}else press={};
-sky(paused?0:dt);scene.fog.near=80-50*wet;scene.fog.far=(320-140*wet)*[.75,1,1.3][S.quality];sun.intensity*=1-.6*Math.max(wet,S.weather==3?.75:0);camera(dt);headlight();smoke();cars.forEach(c=>c.drv.visible=P.car==c);renderer.render(scene,cam);perf();if(++frame%4)return;sound();minimap();jb.textContent=P.car?'Ручник':'Прыжок';
+sky(paused?0:dt);scene.fog.near=80-50*wet;scene.fog.far=(320-140*wet)*[.75,1,1.3][S.quality];sun.intensity*=1-.6*Math.max(wet,S.weather==3?.75:0);camera(dt);headlight();smoke();updateBurst(dt);cars.forEach(c=>c.drv.visible=P.car==c);renderer.render(scene,cam);perf();if(++frame%4)return;sound();minimap();jb.textContent=P.car?'Ручник':'Прыжок';
 $('money').textContent='$'+Math.floor(S.money);$('hp').firstChild.style.width=S.hp+'%';$('clock').textContent=`❤ ${Math.ceil(S.hp)} · ${String(hour|0).padStart(2,'0')}:${String(hour%1*60|0).padStart(2,'0')}${S.fps?' · '+fps:''}`;
 $('spd').style.display=P.car?'':'none';if(P.car)$('spd').style.setProperty('--v',Math.hypot(P.car.vx,P.car.vz)/P.car.max*270+'deg'),$('spd').textContent=Math.round(Math.hypot(P.car.vx,P.car.vz)*3.6)+' км/ч · '+(P.car.gear||1)+'\n⛽'+Math.ceil(S.fuel[P.car.i]??100)+'\n🔧'+Math.round(100-(S.dmg[P.car.i]||0));
 const sv=!paused&&service(),near=!paused&&(P.car?(sv?sv.n+' за $'+sv.cost(P.car.i):''):!Missions.cur&&list.find(m=>dist(P.g.position,m.s)<3.5)?.n||cars.find(c=>c.g.visible&&dist(P.g.position,c.g.position)<4.5)?.name),h=sayT>0?msg:!paused&&dist(pos(),SALON)<8?'E: Автосалон':near?'E: '+near:'';
