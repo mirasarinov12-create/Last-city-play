@@ -339,13 +339,37 @@ for(let a=-7;a<=7;a+=1.4)box(.15,.9,.15,0xffffff,x+a,.55,z+q*8);box(14,.1,.1,0xf
 function park(x,z){box(44,.14,44,0x5d8a3c,x,.03,z);box(44,.02,4,0xcdbf9f,x,.11,z);box(4,.02,44,0xcdbf9f,x,.115,z);
 inst(cyl,M(0x3a7ca5,.05,.6),x+11,.12,z+11,7,.06,7);inst(cyl,M(0xd8d2c4),x,.5,z,3,1,3);inst(ico,M(0xbfe3f5),x,2,z,.8,1.3,.8);solid(x,z,5,5);
 for(let a=-18;a<=18;a+=9)for(let b=-18;b<=18;b+=9)if(a&&b&&!(a==9&&b==9))((a+b)%18?palm:tree)(x+a,z+b)}
+function civicSign(label,bg){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 58px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,256,66);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new Std({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.22})}
+const hospitalBoard=civicSign('БОЛЬНИЦА','#245b78'),schoolBoard=civicSign('ШКОЛА','#315d45');
 for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const cx=i*60,cz=j*60;
 const col=j==2&&i>-2&&i!=1?0x7fa05a:i==2?0x8d877e:i==-2?0xd8c6a8:0xb9b6ae;box(46,.12,46,0,cx,.02,cz,scene,walks[col]||=new Std({color:col,map:paving,roughness:.85}));for(const q of[-23,23]){const curb=Math.abs(i)<2&&q<0?0xb5332a:0xd5d2c8;box(46,.22,.4,curb,cx,.08,cz+q);box(.4,.22,46,curb,cx+q,.08,cz)}inst(cyl,M(0xe0b818),cx+21,.55,cz-19,.3,.9,.3);inst(cyl,M(0x4b5058),cx-21,.6,cz+19,.45,1,.45);if((i+j)&1&&(i||j)){box(.5,11,.5,0x555a60,cx+19,5.5,cz+19);box(10,4,.4,0,cx+19,12,cz+19,scene,signs[(i+j+8)%6])}
 if(i<2)for(const t of[-15,-5,5,15]){const plant=i<1?palm:tree;plant(cx+t,cz-21.5);plant(cx+21.5,cz+t);inst(ico,M(0x3f7d3a),cx-21.5,.6,cz+t,.9,.8,1.6);solid(cx-21.5,cz+t,1.8,2.2);box(2.4,.3,.7,0x8b5a2b,cx+t+4,.6,cz+21);solid(cx+t+4,cz+21,2.6,.9);box(.5,1,.5,0x2f6f4f,cx+t+6,.5,cz+21)}
 if(!i&&!j){for(let k=-18;k<=18;k+=6)box(.2,.02,9,0xffffff,cx+k,.1,cz-14);continue}
+if(i===0&&j===-2){
+ building(cx,cz-2,27,16,14,0xe4edf2,0,'civic');
+ box(16,.55,5,0x245b78,cx,3,cz+8.8);
+ for(const q of[-1,1])box(.55,3.2,.55,0xe9f1f5,cx+q*6.8,1.6,cz+8.8);
+ inst(unit,hospitalBoard,cx,8.2,cz+6.18,13,2.1,.22);
+ box(2.6,.48,.28,0xe84a4a,cx,8.2,cz+6.02);
+ box(.48,2.6,.3,0xe84a4a,cx,8.2,cz+6.0);
+ box(10,.12,7,0x34434f,cx+15,0.12,cz+10);
+ for(const q of[-1,1]){box(.18,.025,6,0xf4f4ee,cx+15+q*3,.2,cz+10);box(3,.025,.18,0xf4f4ee,cx+15,.2,cz+7+q*3)}
+ solid(cx,cz+9,16,4);
+ continue;
+}
 if(i==1&&j==-2){box(22,.6,14,0xd83a32,cx,6,cz);box(22.3,.25,14.3,0xffffff,cx,5.6,cz);for(const q of[-9,9]){box(.6,6,.6,0xdddddd,cx+q,3,cz);solid(cx+q,cz,.6,.6);box(1.2,2,1,0xf0c030,cx+q/2,1,cz);solid(cx+q/2,cz,1.2,1)}building(cx,cz-16,20,9,6,0xf2e2b0);continue}
 if(i==1&&j==2){building(cx,cz+12,24,12,8,0x8aa0b5,0,'ind');inst(unit,signs[6],cx,6.2,cz+5.7,12,2,.2);continue}
 if(i==-1&&j==-2){park(cx,cz);continue}
+if(i===-1&&j===1){
+ building(cx,cz-5,27,16,12,0xd8d5c8,0,'civic');
+ inst(unit,schoolBoard,cx,7.5,cz+3.18,13,1.9,.22);
+ box(31,.12,13,0x397c53,cx,0.12,cz+14);
+ for(const q of[-1,1]){box(29,.035,.16,0xf5f5f0,cx,.22,cz+14+q*5.3);box(.16,.035,10.6,0xf5f5f0,cx+q*14.5,.22,cz+14)}
+ box(.18,5,.18,0x9da9b4,cx-17,2.5,cz-15);
+ box(2.6,1.4,.08,0xe8f0f5,cx-15.8,4.1,cz-15);
+ for(const q of[-1,1]){box(.18,1.6,.18,0xf2f2ed,cx+q*16,0.8,cz+20);box(.18,1.6,.18,0xf2f2ed,cx+q*16,0.8,cz+8)}
+ continue;
+}
 if(j==2&&i>-2){for(const a of[-11,11])for(const b of[-11,11])house(cx+a,cz+b,b);continue}
 if(i==-2){for(const b of[-11,11])building(cx,cz+b,34,14,R(7,12),b<0?0xf0b36a:0x7fc4c0);continue}
 for(const a of[-11,11])for(const b of[-11,11]){
