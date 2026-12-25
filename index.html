@@ -314,7 +314,11 @@ const fleetFiles={
  bus:'https://tevy.dev/models/city-bus/v1/lod0.glb'
 };
 function fleetTemplate(file){
- if(!fleetCache.has(file))fleetCache.set(file,new Promise((resolve,reject)=>fleetLoader.load(file,resolve,undefined,reject)));
+ if(!fleetCache.has(file)){
+  const request=new Promise((resolve,reject)=>fleetLoader.load(file,resolve,undefined,reject));
+  fleetCache.set(file,request);
+  request.catch(()=>{if(fleetCache.get(file)===request)fleetCache.delete(file)});
+ }
  return fleetCache.get(file);
 }
 function fleetModelScale(size,isBus=false){return isBus?Math.min(2.65/size.x,10.2/size.z,2.9/size.y):Math.min(2.3/size.x,5.2/size.z,2.05/size.y)}
@@ -339,7 +343,8 @@ function replaceFleetVehicle(vehicle,file,paintColor,isBus=false){
   root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   const wheels=[];
   root.traverse(o=>{if(o.isObject3D&&isFleetWheelNode(o.name))wheels.push(o)});
-  if(wheels.length<4)console.warn('Vehicle model wheel nodes not found:',file,wheels.length);
+  if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots: '+file+' ('+wheels.length+')');
+  if(!Number.isFinite(scale)||scale<=0)throw new Error('Vehicle model has invalid scale: '+file);
   vehicle.body.children.forEach(o=>{o.visible=false});
   vehicle.wheels?.forEach(o=>{o.visible=false});
   vehicle.body.add(root);
