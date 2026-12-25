@@ -534,6 +534,14 @@ test('bus keeps fallback wheels when its external model has no named wheel pivot
   assert.ok(html.includes('if(wheels.length>=4)vehicle.wheels?.forEach(o=>{o.visible=false})'));
 });
 
+test('buildings include rooftop service details and residential balconies', () => {
+  assert.ok(html.includes('Rooftop service equipment and parapets'));
+  assert.ok(html.includes('Residential balconies with slim rails'));
+  assert.ok(html.includes('const floors=Math.max(1,Math.floor((h-5)/3.8))'));
+  assert.ok(html.includes('inst(unit,balcony'));
+  assert.ok(html.includes('inst(unit,rail'));
+});
+
 test('expanded city world has a 7-by-7 block grid and eight connected road axes', () => {
   assert.ok(html.includes('const roads=[-210,-150,-90,-30,30,90,150,210]'));
   assert.ok(html.includes('for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)'));
