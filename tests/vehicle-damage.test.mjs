@@ -287,7 +287,7 @@ test('touch joystick and action buttons release cleanly when pointer capture is 
  
 test('vehicle driver model includes visible arms, hands and legs around the steering position', () => {
   assert.ok(html.includes('driverShirt=M(0x2f6fbd)'));
-  assert.ok(html.includes('d(sph,driverSkin,.42,y+h*.34,re+.015'));
+  assert.ok(html.includes('d(sph,driverSkin,.42+side*.16,y+h*.34,re+.015'));
   assert.ok(html.includes('d(sph,driverPants,.42+side*.13'));
   assert.ok(html.includes('mergeParts(drv)'));
 });
@@ -295,9 +295,9 @@ test('vehicle driver model includes visible arms, hands and legs around the stee
 test('vehicle exit candidates try both sides and both ends of the car', () => {
   const start = html.indexOf('function vehicleExitCandidates(x,z,a){');
   assert.notEqual(start, -1, 'exit candidate helper must exist');
-  const end = html.indexOf('\\n}', start);
+  const end = html.indexOf('\\n', start);
   assert.notEqual(end, -1, 'exit candidate helper must close');
-  const source = html.slice(start, end + 2);
+  const source = html.slice(start, end);
   const candidates = new Function(source + '; return vehicleExitCandidates;')()(10,20,0);
   assert.deepEqual(candidates.map(p => [p.x,p.z]), [[12.6,20],[7.4,20],[10,22.6],[10,17.4]]);
 });
