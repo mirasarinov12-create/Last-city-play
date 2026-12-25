@@ -972,6 +972,7 @@ test('low graphics keeps nearby parked vehicles visible and available to approac
 
 test('hiding the game tab pauses play, clears held input and saves progress', () => {
   assert.ok(html.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(html.includes("addEventListener('blur',()=>{if(!paused&&!P.dead)UI.main()"));
   assert.ok(html.includes("if(document.hidden){if(!paused&&!P.dead)UI.main()"));
   assert.ok(html.includes('for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()'));
 });
