@@ -61,6 +61,7 @@ body.t #spd{bottom:auto;right:auto;left:10px;top:142px}body.t #mis{top:calc(250p
 <div id="respawnFade"></div><div id="load">ЗАГРУЗКА ГОРОДА…</div><div id="menu"><div id="box"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),PI=Math.PI,V=(x,z)=>({x,z}),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('t');
 
@@ -300,8 +301,68 @@ for(const x of[-1.15,1.15])for(const z of[-2.7,2.7]){const h=new THREE.Group(),w
 mergeParts(b);scene.add(g);return{g,body:b,wheels}}
 const amb={ax:0,r:30,d:1,s:-60,v:0,max:14,...model(1,0xf2f2f2)},siren=[0xff2020,0x2060ff].map(e=>new Std({color:0x222222,emissive:e}));
 for(const k of[0,1])box(.6,.2,.45,0,k-.5,2.62,0,amb.body,siren[k]);box(2.29,.25,3.6,0xd01818,0,1.1,0,amb.body);
-traffic.unshift(amb,{ax:1,r:-30,d:1,s:0,v:0,max:8,rad:4,...bus()});
+
+/* ===== External CC0 vehicle fleet ===== */
+const fleetLoader=new GLTFLoader(),fleetCache=new Map();
+const fleetFiles={
+ sedan:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/sedan.glb',
+ hatchback:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/hatchback.glb',
+ suv:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/suv.glb',
+ sports:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/sports_car.glb',
+ taxi:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/taxi.glb',
+ van:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/van.glb',
+ bus:'https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-vehicles-kit/files/glb/bus.glb'
+};
+function fleetTemplate(file){
+ if(!fleetCache.has(file))fleetCache.set(file,new Promise((resolve,reject)=>fleetLoader.load(file,resolve,undefined,reject)));
+ return fleetCache.get(file);
+}
+function replaceFleetVehicle(vehicle,file,paintColor,isBus=false){
+ fleetTemplate(file).then(gltf=>{
+  if(!vehicle?.body||!vehicle?.g)return;
+  const root=gltf.scene.clone(true);
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   o.castShadow=true;o.receiveShadow=true;
+   if(Array.isArray(o.material))o.material=o.material.map(m=>m.clone());
+   else if(o.material)o.material=o.material.clone();
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   for(const m of mats)if(m?.name?.toLowerCase().includes('paint')&&m.color)m.color.setHex(paintColor);
+  });
+  root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  if(!size.x||!size.y||!size.z)throw new Error('Vehicle model has empty bounds: '+file);
+  const scale=isBus?Math.min(2.65/size.x,10.2/size.z,2.9/size.y):Math.min(2.3/size.x,5.2/size.z,2.05/size.y);
+  root.scale.setScalar(scale);
+  root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const wheels=[];
+  root.traverse(o=>{if(o.isObject3D&&/^wheel_/i.test(o.name))wheels.push(o)});
+  if(wheels.length<4)console.warn('Vehicle model wheel nodes not found:',file,wheels.length);
+  vehicle.body.children.forEach(o=>{o.visible=false});
+  vehicle.wheels?.forEach(o=>{o.visible=false});
+  vehicle.body.add(root);
+  vehicle.wheels=wheels;
+  if(isBus)vehicle.rad=5.3;
+  vehicle.externalModel=true;
+ }).catch(error=>console.warn('Keeping built-in vehicle model; external GLB failed:',file,error));
+}
+
+const cityBus={ax:1,r:-30,d:1,s:0,v:0,max:8,rad:4,...bus()};
+traffic.unshift(amb,cityBus);
+replaceFleetVehicle(cityBus,fleetFiles.bus,0xe8780f,true);
 const parked=[[-128,-60,3],[-112,-60,4],[-124,0,5],[-116,60,0],[-128,60,2]].map(([x,z,t])=>{const c=model(t,[0x8a1c1c,0x2e5d8a,0xd8d8d8,0x2f6b45,0x555a66][t%5]);c.g.position.set(x,0,z);return c});
+
+traffic.slice(2).forEach((c,i)=>{
+ const choices=['sedan','hatchback','suv','taxi','sports'];
+ const colors=[0x2e80df,0x253c68,0xf2f2ee,0x2775c8,0x6c9ed8];
+ replaceFleetVehicle(c,fleetFiles[choices[i%choices.length]],colors[i%colors.length]);
+});
+parked.forEach((c,i)=>{
+ const choices=['sports','taxi','van','suv','hatchback'];
+ const colors=[0x8a1c1c,0x2e5d8a,0xd8d8d8,0x2f6b45,0x555a66];
+ replaceFleetVehicle(c,fleetFiles[choices[i%choices.length]],colors[i%colors.length]);
+});
+
 all.push(...cars,...traffic,...parked);
 function stepSuspension(offset,velocity,target,dt){const step=Math.max(0,Math.min(.05,Number(dt)||0)),travel=.22,spring=92,damping=14;let acceleration=(Math.max(-.08,Math.min(.08,Number(target)||0))-offset)*spring-velocity*damping;velocity+=acceleration*step;offset+=velocity*step;if(offset>travel){offset=travel;velocity=Math.min(0,velocity)}else if(offset< -travel){offset=-travel;velocity=Math.max(0,velocity)}return{offset,velocity}}
 function damageAfterImpact(currentDamage, impactSpeed) {
