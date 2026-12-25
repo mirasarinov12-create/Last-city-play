@@ -368,8 +368,8 @@ test('pedestrians have varied walking pace and occasional natural pauses', () =>
 });
 
 
-const fleetScaleMatch = html.match(/function fleetModelScale\(size,isBus=false\)\{[^\\n]+\}/);
-const fleetWheelMatch = html.match(/function isFleetWheelNode\(name\)\{[^\\n]+\}/);
+const fleetScaleMatch = html.match(/function fleetModelScale\(size,isBus=false\)\{.*\}/);
+const fleetWheelMatch = html.match(/function isFleetWheelNode\(name\)\{.*\}/);
 assert.ok(fleetScaleMatch && fleetWheelMatch, 'game source must define fleet model sizing and wheel-node helpers');
 const fleetModelScale = new Function(fleetScaleMatch[0] + '; return fleetModelScale;')();
 const isFleetWheelNode = new Function(fleetWheelMatch[0] + '; return isFleetWheelNode;')();
