@@ -341,6 +341,7 @@ inst(cyl,M(0x3a7ca5,.05,.6),x+11,.12,z+11,7,.06,7);inst(cyl,M(0xd8d2c4),x,.5,z,3
 for(let a=-18;a<=18;a+=9)for(let b=-18;b<=18;b+=9)if(a&&b&&!(a==9&&b==9))((a+b)%18?palm:tree)(x+a,z+b)}
 function civicSign(label,bg){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 58px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,256,66);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new Std({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.22})}
 const hospitalBoard=civicSign('БОЛЬНИЦА','#245b78'),schoolBoard=civicSign('ШКОЛА','#315d45');
+const fuelBoard=civicSign('АЗС  •  LAST CITY','#a83a24'),parkingBoard=civicSign('P  •  ПАРКОВКА','#24543d');
 for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const cx=i*60,cz=j*60;
 const col=j==2&&i>-2&&i!=1?0x7fa05a:i==2?0x8d877e:i==-2?0xd8c6a8:0xb9b6ae;box(46,.12,46,0,cx,.02,cz,scene,walks[col]||=new Std({color:col,map:paving,roughness:.85}));for(const q of[-23,23]){const curb=Math.abs(i)<2&&q<0?0xb5332a:0xd5d2c8;box(46,.22,.4,curb,cx,.08,cz+q);box(.4,.22,46,curb,cx+q,.08,cz)}inst(cyl,M(0xe0b818),cx+21,.55,cz-19,.3,.9,.3);inst(cyl,M(0x4b5058),cx-21,.6,cz+19,.45,1,.45);if((i+j)&1&&(i||j)){box(.5,11,.5,0x555a60,cx+19,5.5,cz+19);box(10,4,.4,0,cx+19,12,cz+19,scene,signs[(i+j+8)%6])}
 if(i<2)for(const t of[-15,-5,5,15]){const plant=i<1?palm:tree;plant(cx+t,cz-21.5);plant(cx+21.5,cz+t);inst(ico,M(0x3f7d3a),cx-21.5,.6,cz+t,.9,.8,1.6);solid(cx-21.5,cz+t,1.8,2.2);box(2.4,.3,.7,0x8b5a2b,cx+t+4,.6,cz+21);solid(cx+t+4,cz+21,2.6,.9);box(.5,1,.5,0x2f6f4f,cx+t+6,.5,cz+21)}
@@ -357,9 +358,41 @@ if(i===0&&j===-2){
  solid(cx,cz+9,16,4);
  continue;
 }
+if(i===-3&&j===0){
+ building(cx-8,cz+11,13,10,7,0xe4d8c2,0,'civic');
+ box(19,.65,13,0x35424b,cx+8,4.5,cz-3);
+ for(const x of[-8,8])for(const z of[-4,4]){box(.5,4,.5,0xe5e5df,cx+8+x,2,cz-3+z);solid(cx+8+x,cz-3+z,.7,.7)}
+ inst(unit,fuelBoard,cx+8,8.3,cz-9.65,15,2.1,.22);
+ for(const x of[3,11]){
+  box(1.7,.55,1.7,0xd6d8d8,cx+x,.42,cz-3);
+  box(1.15,1.65,1.05,0xf0eee7,cx+x,1.45,cz-3);
+  box(1.2,.22,1.1,0xd43d31,cx+x,2.18,cz-3);
+  box(.12,.7,.12,0x202a31,cx+x+.52,1.55,cz-3);
+  solid(cx+x,cz-3,1.9,1.9);
+ }
+ box(4,.14,8,0x424b51,cx+8,4.05,cz-3);
+ continue;
+}
 if(i==1&&j==-2){box(22,.6,14,0xd83a32,cx,6,cz);box(22.3,.25,14.3,0xffffff,cx,5.6,cz);for(const q of[-9,9]){box(.6,6,.6,0xdddddd,cx+q,3,cz);solid(cx+q,cz,.6,.6);box(1.2,2,1,0xf0c030,cx+q/2,1,cz);solid(cx+q/2,cz,1.2,1)}building(cx,cz-16,20,9,6,0xf2e2b0);continue}
 if(i==1&&j==2){building(cx,cz+12,24,12,8,0x8aa0b5,0,'ind');inst(unit,signs[6],cx,6.2,cz+5.7,12,2,.2);continue}
 if(i==-1&&j==-2){park(cx,cz);continue}
+if(i===3&&j===0){
+ box(42,.16,34,0x343a40,cx,.12,cz);
+ for(const z of[-9,9])for(let k=-2;k<=2;k++){
+  const x=cx+k*8;
+  box(.16,.035,8,0xf2f1e9,x,.23,cz+z);
+ }
+ for(const x of[-20,20])box(.16,.035,18,0xf2f1e9,cx+x,.23,cz);
+ box(42,.12,.18,0xf2f1e9,cx,.23,cz-17);
+ box(42,.12,.18,0xf2f1e9,cx,.23,cz+17);
+ inst(unit,parkingBoard,cx+17,7.2,cz-14.8,5.5,1.7,.2);
+ for(const x of[-18,18])for(const z of[-13,13]){
+  box(.35,7,.35,0x46515b,cx+x,3.5,cz+z);
+  box(1.5,.18,1.5,0xffe6a1,cx+x,7,cz+z);
+  solid(cx+x,cz+z,.6,.6);
+ }
+ continue;
+}
 if(i===-1&&j===1){
  building(cx,cz-5,27,16,12,0xd8d5c8,0,'civic');
  inst(unit,schoolBoard,cx,7.5,cz+3.18,13,1.9,.22);
