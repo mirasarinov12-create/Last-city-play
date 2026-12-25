@@ -98,7 +98,24 @@ const facades=[];
 const shopGlass=new Std({color:0x9bd8ef,roughness:.16,metalness:.25,transparent:true,opacity:.88}),shopFrame=M(0x263c4b,.25,.65),awningA=M(0xe9f2f4,.65,.4),awningB=M(0x2878bd,.55,.4);
 const signs=['КАФЕ','МАРКЕТ','АПТЕКА','КИНО','БАНК','LAST CITY','АВТОСЕРВИС'].map((t,i)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle=['#7a1f2b','#14532d','#065f46','#4c1d95','#1e3a8a','#111827','#9a3412'][i];g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(t,128,44);const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;return new Std({map:x,emissive:0xffffff,emissiveMap:x,emissiveIntensity:.3})});
 let sn=0;
-function tree(x,z){inst(cyl,M(0x6b4a2b),x,1.4,z,.22,2.8,.22);for(const[a,y,c,r]of[[0,3.9,0,1.5],[.8,3.2,.4,1],[-.7,3.3,-.5,1.1]])inst(ico,M(a?0x35702f:0x46893c),x+a,y,z+c,r,r,r);solid(x,z,.5,.5)}
+const treeTrunk=new THREE.CylinderGeometry(.16,.34,3.2,9),treeBranch=new THREE.CylinderGeometry(.055,.12,1.45,7),treeCanopy=new THREE.IcosahedronGeometry(1,2);
+const treeBark=M(0x705039,.95),treeLeafA=M(0x376d35,.92),treeLeafB=M(0x4c843d,.9),treeLeafC=M(0x65934a,.92);
+function tree(x,z){
+ inst(treeTrunk,treeBark,x,1.6,z,.82,1,.82);
+ for(const[a,ang,y]of[[-.55,-.7,2.25],[.52,.75,2.45],[-.28,1.9,2.8],[.32,-2.1,2.7]]){
+  inst(treeBranch,treeBark,x+a*.48,y,z+Math.sin(ang)*.42,.72,.8,.72,ang);
+ }
+ const crown=[
+  [0,4.05,0,1.12,1.22,1.08,treeLeafA],
+  [-.72,3.72,.12,.72,.82,.76,treeLeafB],
+  [.68,3.82,-.16,.78,.9,.8,treeLeafC],
+  [-.28,4.55,-.48,.72,.82,.72,treeLeafC],
+  [.35,4.48,.48,.76,.84,.74,treeLeafB],
+  [0,5.05,0,.62,.68,.62,treeLeafA]
+ ];
+ for(const[a,y,c,sx,sy,sz,mat]of crown)inst(treeCanopy,mat,x+a,y,z+c,sx,sy,sz);
+ solid(x,z,.65,.65)
+}
 const frond=new THREE.PlaneGeometry(1,1,6,1);{const a=frond.attributes.position;for(let i=0;i<a.count;i++){const t=a.getX(i)+.5;a.setXYZ(i,a.getY(i)*(1-t)*(i%2?1:.55),-t*t*.45,t)}frond.computeVertexNormals()}
 const leaf=new Std({color:0x4f8a32,side:2,roughness:.7});
 function palm(x,z){const h=R(8,11);for(let i=0;i<7;i++)inst(cyl,M(i%2?0x8a6b48:0x765a3c),x,(i+.5)*h/7,z,.34-i*.025,h/7,.34-i*.025);for(let i=0;i<10;i++)inst(frond,leaf,x,h,z,2.4,4,R(3.4,4.6),i*.63,i%2?-.35:.1);solid(x,z,.7,.7)}
