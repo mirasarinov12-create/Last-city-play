@@ -375,9 +375,9 @@ const fleetModelScale = new Function(fleetScaleMatch[0] + '; return fleetModelSc
 const isFleetWheelNode = new Function(fleetWheelMatch[0] + '; return isFleetWheelNode;')();
 
 test('city bus GLB is fitted to the traffic bus dimensions', () => {
-  const scale = fleetModelScale({x:2.8,y:3.1,z:11.16}, true);
+  const scale = fleetModelScale({x:2.89,y:3.1,z:12.4}, true);
   assert.ok(scale > 0 && scale < 1);
-  assert.ok(Math.abs(2.8*scale-2.65)<1e-8 || Math.abs(11.16*scale-10.2)<1e-8 || Math.abs(3.1*scale-2.9)<1e-8);
+  assert.ok(Math.abs(2.89*scale-2.65)<1e-8 || Math.abs(12.4*scale-10.2)<1e-8 || Math.abs(3.1*scale-2.9)<1e-8);
 });
 
 test('car GLB models fit the existing traffic vehicle envelope', () => {
@@ -397,9 +397,10 @@ test('fleet wheel detection accepts named wheel pivots only', () => {
 });
 
 test('traffic fleet uses the verified CC0 GLB model endpoints', () => {
-  for (const model of ['sedan','hatchback','suv','sports_car','taxi','van','bus']) {
+  for (const model of ['sedan','hatchback','suv','sports_car','taxi','van']) {
     assert.ok(html.includes('/files/glb/' + model + '.glb'), 'missing fleet model URL: ' + model);
   }
+  assert.ok(html.includes('https://tevy.dev/models/city-bus/v1/lod0.glb'));
   assert.ok(html.includes('vehicle.body.add(root)'));
   assert.ok(html.includes('vehicle.externalModel=true'));
 });
