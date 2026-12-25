@@ -260,7 +260,7 @@ if(playerImpact>12)hurt((playerImpact-12)*1.4);
 c.g.rotation.y=c.a;const B=c.body;c.odo=(c.odo||0)+f*dt;
 c.vp=(c.vp||0)+((-Math.max(-40,Math.min(40,(f-f0)/dt))*.0022-B.rotation.x)*70-(c.vp||0)*9)*dt;B.rotation.x+=c.vp*dt;B.rotation.z=-c.steer*Math.min(Math.abs(f),30)*.0028;const road=roads.some(r=>Math.abs(p.x-r)<7||Math.abs(p.z-r)<7),bump=Math.sin(p.x*1.9)*Math.sin(p.z*2.3)*(road?.05:.14)*Math.min(1,Math.abs(f)/10);c.hv=(c.hv||0)+((bump-B.position.y)*130-(c.hv||0)*11)*dt;B.position.y+=c.hv*dt;
 c.tailM.emissiveIntensity=braking||hand?3.5:.5;const blink=performance.now()%700<350;c.turns[0].emissiveIntensity=st<-.3&&blink?3:0;c.turns[1].emissiveIntensity=st>.3&&blink?3:0;
-const dg=S.dmg[c.i]||0;c.paint.clearcoat=1-dg/100;c.paint.roughness=.32+dg*.004;
+const finish=paintDamageValues(S.dmg[c.i]||0);c.paint.clearcoat=finish.clearcoat;c.paint.roughness=finish.roughness;
 c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotation.y=n%2?-c.steer*.5/(1+Math.abs(f)/40):0})}
 
 /* ===== Player Controller ===== */
@@ -277,7 +277,8 @@ function hurt(n){S.hp-=n;if(S.hp<=0){S.hp=100;S.money=Math.max(0,S.money-100);if
 function exit(){const c=P.car;if(Math.hypot(c.vx,c.vz)>6)return UI.say('Сначала притормозите');const p=c.g.position;P.g.position.set(p.x+Math.cos(c.a)*2.6,0,p.z-Math.sin(c.a)*2.6);collide(P.g.position,.5);c.vx=c.vz=0;P.car=null;P.g.visible=true}
 
 /* ===== Economy Manager ===== */
-const PAINT=[null,0xd7dbe0,0x0b0c10,0xb3121b,0x0f5f6b,0xf2b705,0x3a2a6b],repaint=c=>c.paint.color.set(PAINT[S.paint[c.i]|0]??c.base);
+function paintDamageValues(damage){const d=Number.isFinite(Number(damage))?Math.max(0,Math.min(100,Number(damage))):0;return{clearcoat:.65*(1-d/100),roughness:.38+d*.004}}
+const PAINT=[null,0xd7dbe0,0x0b0c10,0xb3121b,0x0f5f6b,0xf2b705,0x3a2a6b],repaint=c=>{c.paint.color.set(PAINT[S.paint[c.i]|0]??c.base);const finish=paintDamageValues(S.dmg[c.i]||0);c.paint.clearcoat=finish.clearcoat;c.paint.roughness=finish.roughness};
 const Economy={upgrade(i){const l=S.up[i]||0,cost=500*(l+1);if(l>=3)return UI.say('Максимальный уровень');if(S.money<cost)return UI.say('Не хватает денег');S.money-=cost;S.up[i]=l+1;Save.write();beep(700,.2,.15);UI.car(i)},
 paint(i){S.paint[i]=((S.paint[i]|0)+1)%PAINT.length;repaint(cars[i]);Save.write();UI.car(i)},add(n){S.money+=n;[523,659,784].forEach((f,i)=>beep(f,.25,.15,'triangle',i*.1));Save.write()},
 buy(i){const c=types[i];if(S.owned.includes(i)){if(P.car?.i==i)return;cars[i].g.position.set(-17.5+i*5,0,-13);cars[i].vx=cars[i].vz=cars[i].a=0;cars[i].g.rotation.y=0;UI.say(c[0]+' доставлен на парковку')}else if(S.money<c[1])UI.say('Не хватает денег');else{S.money-=c[1];S.owned.push(i);cars[i].g.visible=true;Save.write();UI.say('Куплено: '+c[0]+'. Ждёт на парковке')}UI.shop()}};
