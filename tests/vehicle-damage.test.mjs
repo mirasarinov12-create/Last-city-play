@@ -534,6 +534,13 @@ test('bus keeps fallback wheels when its external model has no named wheel pivot
   assert.ok(html.includes('if(wheels.length>=4)vehicle.wheels?.forEach(o=>{o.visible=false})'));
 });
 
+test('expanded districts include covered bus stop shelters', () => {
+  assert.ok(html.includes('Covered bus stops add a visible public-transport layer'));
+  assert.ok(html.includes('for(let ri=0;ri<roads.length;ri++)for(const t of[-120,0,120])'));
+  assert.ok(html.includes('inst(unit,stopGlass'));
+  assert.ok(html.includes('inst(unit,stopSeat'));
+});
+
 test('buildings include rooftop service details and residential balconies', () => {
   assert.ok(html.includes('Rooftop service equipment and parapets'));
   assert.ok(html.includes('Residential balconies with slim rails'));
