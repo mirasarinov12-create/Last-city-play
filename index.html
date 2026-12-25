@@ -441,6 +441,7 @@ $('mis').innerHTML=`<b>${m.n}</b> ${this.k}/${m.p.length}${m.t?' · '+Math.ceil(
 const sig=[0,1].map(()=>[0xff2020,0xffbb00,0x20ff60].map(c=>new Std({color:0x151515,emissive:c})));
 for(const x of roads)for(const z of roads)for(const q of[-1,1]){const px=x+8*q,pz=z+8*q;box(.25,6.4,.25,0x2b2f33,px,3.2,pz);for(const ax of[0,1]){const lx=ax?px:px-5*q,lz=ax?pz-5*q:pz;box(ax?.16:5,.16,ax?5:.16,0x2b2f33,(px+lx)/2,6.2,(pz+lz)/2);box(.55,1.7,.55,0x111111,lx,5.6,lz);sig[ax].forEach((m,k)=>box(ax?.66:.34,.34,ax?.34:.66,0,lx,6.15-k*.55,lz,scene,m))}}
 const blocks=[-120,-60,0,60,120],peds=Array.from({length:touch?12:26},(_,n)=>({x:blocks[n%5],z:blocks[(n*3+n/5|0)%5],u:n*31%160,fall:0,respawn:0,...person([0x3b82f6,0xf59e0b,0x10b981,0xec4899,0xe5e7eb][n%5],0x374151)}));
+function pedestrianTrafficYield(vehicle,pedestrian,dirX,dirZ){const dx=pedestrian.x-vehicle.x,dz=pedestrian.z-vehicle.z,ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX);if(ahead<=0||ahead>=13||lateral>=2.4)return 1;return Math.max(0,(ahead-6.5)/6.5)}
 const rg=new THREE.BufferGeometry(),ra=[];for(let i=0;i<700;i++){const x=R(-40,40),y=R(0,20),z=R(-40,40);for(const o of[0,20])ra.push(x,y+o,z,x,y+o+.8,z)}rg.setAttribute('position',new THREE.Float32BufferAttribute(ra,3));
 const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xaac4e8,transparent:true,opacity:.5}));rain.frustumCulled=false;scene.add(rain);
 const tv=new THREE.Vector3(),CN=[[-20,-20],[20,-20],[20,20],[-20,20]];
@@ -450,7 +451,7 @@ sig.forEach((a,i)=>a.forEach((m,k)=>m.emissiveIntensity=(k==2?green[i]:k==1?yell
 for(const c of traffic){if(!c.g.visible)continue;const zAx=c.ax==0,hx=zAx?0:c.d,hz=zAx?c.d:0,p=c.g.position;
 tv.set(zAx?c.r-3.5*c.d:c.s,0,zAx?c.s:c.r+3.5*c.d);if(p.distanceTo(tv)>12)p.copy(tv);else p.lerp(tv,Math.min(1,dt*7));
 let go=1;for(const q of roads){const gap=(q-c.d*10-c.s)*c.d;if(gap>0&&gap<2.5&&!green[c.ax])go=0;const e=(q-c.s)*c.d;if(e>6&&e<14&&c.q!==q){c.q=q;c.turn=pick([-1,0,0,1])}}
-for(const o of[{g:{position:pos()}},...all,...peds.filter(q=>q.go)]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}
+for(const o of[{g:{position:pos()}},...all]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))
 const want=c.max*go*(c.turn?.6:1);c.v+=(want-c.v)*Math.min(1,dt*(want>c.v?1.2:6));const s0=c.s;c.s+=c.v*c.d*dt;
 if(c.turn){const nh=c.turn>0?[-hz,hx]:[hz,-hx],ax=nh[0]?1:0,nd=nh[0]||nh[1],at=c.q+(ax?3.5:-3.5)*nd;if((at-s0)*c.d>=0&&(at-c.s)*c.d<0){const old=c.r;c.s=zAx?c.r-3.5*c.d:c.r+3.5*c.d;c.r=c.q;c.q=old;c.ax=ax;c.d=nd;c.turn=0;c.turns_=(c.turns_||0)+1}}
 if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;c.wheels.forEach(w=>w.rotation.x+=c.v*dt*2)}
