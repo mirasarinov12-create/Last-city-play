@@ -295,7 +295,7 @@ test('vehicle driver model includes visible arms, hands and legs around the stee
 test('vehicle exit candidates try both sides and both ends of the car', () => {
   const start = html.indexOf('function vehicleExitCandidates(x,z,a){');
   assert.notEqual(start, -1, 'exit candidate helper must exist');
-  const end = html.indexOf('\\n', start);
+  const end = html.indexOf('\n', start);
   assert.notEqual(end, -1, 'exit candidate helper must close');
   const source = html.slice(start, end);
   const candidates = new Function(source + '; return vehicleExitCandidates;')()(10,20,0);
