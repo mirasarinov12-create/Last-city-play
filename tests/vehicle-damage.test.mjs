@@ -834,9 +834,9 @@ test('the player can view the persistent traffic record from the game menu', () 
 });
 
 
-const trafficFineMatch = html.match(/function trafficFineForSpeed\\(speedKmh\\)\\{[^\\n]+\\}/);
-assert.ok(trafficFineMatch, 'game source must define trafficFineForSpeed(speedKmh)');
-const trafficFineForSpeed = new Function(trafficFineMatch[0] + '; return trafficFineForSpeed;')();
+const speedFineMatch = html.match(/function trafficFineForSpeed\\(speedKmh\\)\\{[^\\n]+\\}/);
+assert.ok(speedFineMatch, 'game source must define trafficFineForSpeed(speedKmh)');
+const trafficFineForSpeed = new Function(speedFineMatch[0] + '; return trafficFineForSpeed;')();
 
 test('speeding fines use clear city-speed brackets', () => {
   assert.equal(trafficFineForSpeed(89), 0);
