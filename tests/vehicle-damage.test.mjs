@@ -534,6 +534,16 @@ test('bus keeps fallback wheels when its external model has no named wheel pivot
   assert.ok(html.includes('if(wheels.length>=4)vehicle.wheels?.forEach(o=>{o.visible=false})'));
 });
 
+test('expanded city world has a 7-by-7 block grid and eight connected road axes', () => {
+  assert.ok(html.includes('const roads=[-210,-150,-90,-30,30,90,150,210]'));
+  assert.ok(html.includes('for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)'));
+  assert.ok(html.includes('box(520,1,520,0x4c6b3c'));
+  assert.ok(html.includes('for(const s of[-226,226])'));
+  assert.ok(html.includes('mc.fillRect(r-7,-217,14,434)'));
+  assert.ok(html.includes('roads[n%roads.length]'));
+  assert.ok(html.includes('roads[Math.random()*roads.length|0]'));
+});
+
 test('building shells use a shared chamfered instanced geometry and varied roof crowns', () => {
   assert.ok(html.includes('function buildingShellGeometry()'));
   assert.ok(html.includes('const buildingGeo=buildingShellGeometry()'));
