@@ -865,7 +865,7 @@ function policeUpdate(dt){
     unit.chaseRefresh-=dt;
     if(unit.chaseRefresh<=0){unit.chasePath=buildPoliceRoute(unit.g.position,player,roads);unit.chaseIndex=0;unit.chaseRefresh=trafficOfficer?0.8:1.8}
     const target=unit.chasePath[unit.chaseIndex];
-    if(target&&movePoliceVehicle(unit,target,trafficOfficer?9:13+wantedLevel*2.2,dt))unit.chaseIndex++;
+    if(target&&movePoliceVehicle(unit,target,13+wantedLevel*2.2,dt)){unit.chaseIndex++;if(trafficOfficer)unit.v=Math.min(unit.v,9)}
     else if(!target)unit.v=Math.max(0,unit.v-dt*16);
    }
   }else{
@@ -913,7 +913,7 @@ if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,
 }
 }
 k=q.u/40|0;const f=q.u%40-20,[lx,lz]=[[f,-20],[20,f],[-f,20],[-20,-f]][k];x=q.x+lx;z=q.z+lz;ang=[PI/2,0,-PI/2,PI][k]}
-m.set(x,.08,z);if(wantedLevel>0||trafficStopRequested){let officer=null,officerDistance=28;for(const unit of policeUnits)if(unit.responding){const d=dist(m,unit.g.position);if(d<officerDistance){officer=unit;officerDistance=d}}if(officer){ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0}}q.g.rotation.set(0,ang,0);const sw=walk?Math.sin(T*(car&&car<12?14:7)+q.u)*.6:0;q.limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?sw:-sw)}
+m.set(x,.08,z);if(wantedLevel>0){let officer=null,officerDistance=28;for(const unit of policeUnits)if(unit.responding){const d=dist(m,unit.g.position);if(d<officerDistance){officer=unit;officerDistance=d}}if(officer){ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0}}if(trafficStopRequested&&trafficStopOfficer&&dist(m,trafficStopOfficer.g.position)<28){ang=Math.atan2(x-trafficStopOfficer.g.position.x,z-trafficStopOfficer.g.position.z);walk=0}q.g.rotation.set(0,ang,0);const sw=walk?Math.sin(T*(car&&car<12?14:7)+q.u)*.6:0;q.limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?sw:-sw)}
 policeUpdate(dt);siren.forEach((m,k)=>m.emissiveIntensity=(T*4|0)%2==k?3:.1);
 const want=S.weather==2||(!S.weather&&T%120>80)?1:0;wet+=(want-wet)*Math.min(1,dt*.5);rain.visible=wet>.05;const p=pos();rain.position.set(p.x,-(T*28%20),p.z);const rd=M(0x2b2d33);rd.roughness=.8-.62*wet;rd.metalness=.55*wet;
 if(!ev&&(evT-=dt)<0){const a=roads[Math.random()*roads.length|0],b=R(-195,195);ev={p:Math.random()<.5?V(a,b):V(b,a),t:45};crate.position.set(ev.p.x,4,ev.p.z);crate.visible=true;UI.say('Городское событие: потерянный груз (золотой столб), 45 с')}
@@ -958,7 +958,7 @@ traffic.slice(0,LOW?0:touch?3:5).forEach(c=>{const a=new THREE.PositionalAudio(e
 let note=0,nextNote=0;
 let birdAt=0;function sound(){ear.setMasterVolume(S.sound&&!paused?1:0);if(ac.state!='running')return;const t=ac.currentTime,c=P.car,v=c?Math.hypot(c.vx,c.vz):0,gear=Math.min(4,v/11|0);cityBed.g.gain.setTargetAtTime(S.sound&&!paused ? .032 : 0,t,.8);if(!paused&&S.sound&&t>birdAt){birdAt=t+7+Math.random()*8;beep(1750+Math.random()*650,.16,.018,'sine');beep(2200+Math.random()*500,.11,.012,'sine',.12)}
 eng.o.frequency.setTargetAtTime(55+(v-gear*11)*6+gear*10,t,.05);eng.g.gain.setTargetAtTime(c?.1:0,t,.1);horn.g.gain.setTargetAtTime(c&&keys.KeyH?.12:0,t,.02);wind.g.gain.setTargetAtTime(wet*.12,t,.3);
-if((wantedLevel>0||trafficStopRequested)&&!paused&&S.sound&&t>policeAudioAt&&policeUnits.some(unit=>unit.responding&&dist(unit.g.position,pos())<120)){beep(policeTone?780:620,.34,.028,'sawtooth');policeTone=1-policeTone;policeAudioAt=t+.42}
+if((wantedLevel>0&&!paused&&S.sound&&t>policeAudioAt&&policeUnits.some(unit=>unit.responding&&dist(unit.g.position,pos())<120))||(trafficStopRequested&&!paused&&S.sound&&t>policeAudioAt&&policeUnits.some(unit=>unit.responding&&dist(unit.g.position,pos())<120))){beep(policeTone?780:620,.34,.028,'sawtooth');policeTone=1-policeTone;policeAudioAt=t+.42}
  if(c&&S.radio&&!paused&&t>nextNote){const root=[220,175,196,165][(note/8|0)%4],m=[0,7,12,15,19,15,12,7][note%8];beep(root*2**(m/12),.3,.05,'triangle');if(note%4==0)beep(root/2,.45,.12);if(note%2==0)beep(60,.09,.2);note++;nextNote=t+.22}}
 
 /* ===== Input ===== */
