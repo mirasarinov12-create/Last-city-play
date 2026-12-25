@@ -340,7 +340,7 @@ test('garage does not spawn a car on top of the player or into occupied parking'
 });
 
 
-const pedestrianYieldMatch = html.match(/function pedestrianTrafficYield\\(vehicle,pedestrian,dirX,dirZ\\)\\{[^\\n]+\\}/);
+const pedestrianYieldMatch = html.match(/function pedestrianTrafficYield\(vehicle,pedestrian,dirX,dirZ\)\{[^\n]+\}/);
 assert.ok(pedestrianYieldMatch, 'traffic must have a pedestrian-yield helper');
 const pedestrianTrafficYield = new Function(pedestrianYieldMatch[0] + '; return pedestrianTrafficYield;')();
 
