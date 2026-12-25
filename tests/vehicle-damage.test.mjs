@@ -893,7 +893,7 @@ test('police interaction requires a nearby officer and a stopped player', () => 
   assert.equal(policeStopAllowed(8, 0, .2), false);
 });
 
-const speedingStopMatch = html.match(/function speedingStopReady\(speedKmh,patrolDistance,elapsed,cooldown=0\)\{[^\n]+\}/);
+const speedingStopMatch = html.match(/function speedingStopReady\(speedKmh,patrolDistance,elapsed,cooldown=0,minimumSpeed=90\)\{[^\n]+\}/);
 assert.ok(speedingStopMatch, 'game source must define speedingStopReady');
 const speedingStopReady = new Function(speedingStopMatch[0] + '; return speedingStopReady;')();
 
