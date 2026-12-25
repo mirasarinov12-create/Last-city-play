@@ -436,3 +436,11 @@ test('external vehicle models are validated before built-in visuals are hidden',
   assert.ok(validate >= 0 && hide > validate);
   assert.ok(html.includes('if(!Number.isFinite(scale)||scale<=0)throw new Error'));
 });
+
+
+test('player car wheels extend visibly beyond the body shell', () => {
+  assert.ok(html.includes('tyreG=new THREE.TorusGeometry(.38,.15,14,30).rotateY(PI/2)'));
+  assert.ok(html.includes('for(const x of[-1.23,1.23])'));
+  assert.ok(html.includes('h.position.set(x,r+.025,z)'));
+  assert.ok(html.includes('lipG=new THREE.TorusGeometry(.32,.026,7,30).rotateY(PI/2)'));
+});
