@@ -460,7 +460,20 @@ for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position
 if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');continue}
 let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
 if(q.go){const o=q.go,[cx,cz]=CN[o.k];if(o.t>0||green[o.dx?1:0])o.t+=dt*3.5/20;else walk=0;x=cx+o.dx*20*o.t;z=cz+o.dz*20*o.t;ang=Math.atan2(o.dx,o.dz);x+=q.x;z+=q.z;if(o.t>=1){q.x+=o.dx*60;q.z+=o.dz*60;q.u=o.nk*40;q.go=0;q.done=(q.done||0)+1}}
-else{const k0=q.u/40|0;if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}else{q.u=(q.u+dt*sp)%160;let k=q.u/40|0;if(k!=k0){const pause=pedestrianPauseDuration(Math.random());if(pause){q.u=k*40;q.pause=pause;walk=0}else if(Math.random()<.45){const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}}}}}}
+else{
+let k=q.u/40|0;
+if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}
+else{
+q.u=(q.u+dt*sp)%160;k=q.u/40|0;
+if(k!==k0){
+const pause=pedestrianPauseDuration(Math.random());
+if(pause){q.u=k*40;q.pause=pause;walk=0}
+else if(Math.random()<.45){
+const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;
+if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}
+}
+}
+}
 k=q.u/40|0;const f=q.u%40-20,[lx,lz]=[[f,-20],[20,f],[-f,20],[-20,-f]][k];x=q.x+lx;z=q.z+lz;ang=[PI/2,0,-PI/2,PI][k]}
 m.set(x,.08,z);q.g.rotation.set(0,ang,0);const sw=walk?Math.sin(T*(car&&car<12?14:7)+q.u)*.6:0;q.limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?sw:-sw)}
 siren.forEach((m,k)=>m.emissiveIntensity=(T*4|0)%2==k?3:.1);
