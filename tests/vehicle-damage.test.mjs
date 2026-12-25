@@ -970,6 +970,11 @@ test('low graphics keeps nearby parked vehicles visible and available to approac
 });
 
 
+test('courier activity adds four flexible delivery stops and a timed reward', () => {
+  assert.ok(html.includes("{n:'Курьер',c:0xffb35c,s:V(-22,-18),pay:850,any:1,t:130"));
+  assert.ok(html.includes("p:[V(-120,60),V(120,-60),V(60,150),V(-150,-120)],d:'Развезите посылки по четырём адресам'"));
+});
+
 test('hiding the game tab pauses play, clears held input and saves progress', () => {
   assert.ok(html.includes("document.addEventListener('visibilitychange'"));
   assert.ok(html.includes("addEventListener('blur',()=>{if(!paused&&!P.dead)UI.main()"));
