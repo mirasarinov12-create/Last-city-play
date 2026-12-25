@@ -1,0 +1,33 @@
+name: LAST CITY development checks
+
+on:
+  push:
+    branches: [chatgpt-development]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate game JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one game module, found {len(scripts)}")
+          Path("/tmp/last-city.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/last-city.mjs
+      - name: Run regression tests
+        run: node --test tests/vehicle-damage.test.mjs
