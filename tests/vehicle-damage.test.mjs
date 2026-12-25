@@ -957,5 +957,5 @@ test('mobile touch buttons receive their positions from responsive CSS', () => {
 });
 
 test('failed service payment does not eject the player or continue to another interaction', () => {
-  assert.ok(html.includes("if(S.money<n)return UI.say('Не хватает денег: нужно $'+n)"));
+  assert.ok(html.includes("}return UI.say('Не хватает денег: нужно $'+n)}if(P.car)return exit();"));
 });
