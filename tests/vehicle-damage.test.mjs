@@ -160,3 +160,30 @@ test('ordinary impacts create a small reusable spark burst', () => {
   assert.ok(html.includes('function impactBurst(c,hit,speed)'));
   assert.ok(html.includes('impactSparks.forEach((o,i)=>'));
 });
+
+test('third impact leaves a deeper cavity than early dents', () => {
+  const bounds = {z0:-2.3,z1:2.35,midZ:.025,doorW:1.1,doorLen:1.25,frontW:.7,rearW:.7};
+  const mild = calculateDentVertex(0,.7,2.35,bounds,{front:2});
+  const detached = calculateDentVertex(0,.7,2.35,bounds,{front:3});
+  assert.ok(detached[2] < mild[2] - .05);
+});
+
+test('side dents do not erase the height deformation from front and rear hits', () => {
+  const bounds = {z0:-2.3,z1:2.35,midZ:.025,doorW:1.1,doorLen:1.25,frontW:.7,rearW:.7};
+  const frontOnly = calculateDentVertex(0,.7,2.35,bounds,{front:2});
+  const combined = calculateDentVertex(0,.7,2.35,bounds,{front:2,left:2});
+  assert.ok(combined[1] <= frontOnly[1]);
+});
+
+test('vehicle shell vertices are rewritten and normals refreshed after damage', () => {
+  assert.ok(html.includes('attr.array[i]=p[0];attr.array[i+1]=p[1];attr.array[i+2]=p[2]'));
+  assert.ok(html.includes('source.mesh.geometry.computeVertexNormals()'));
+  assert.ok(html.includes('source.mesh.geometry.computeBoundingSphere()'));
+});
+
+test('detached panel leaves a visible scar while the body is pushed inward', () => {
+  assert.ok(html.includes('panel.scar.visible=true'));
+  assert.ok(html.includes("part.scar.visible=true"));
+  assert.ok(html.includes('frontDepth=(dents.front||0)>=3?.34'));
+  assert.ok(html.includes("leftDepth=(dents.left||0)>=3?.3"));
+});
