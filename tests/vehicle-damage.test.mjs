@@ -775,3 +775,60 @@ test('police siren audio only plays while a responding unit is nearby', () => {
   assert.ok(html.includes('wantedLevel>0&&!paused&&S.sound&&t>policeAudioAt'));
   assert.ok(html.includes('unit.responding&&dist(unit.g.position,pos())<120'));
 });
+
+
+const trafficFineMatch = html.match(/function trafficFineFor\\(speedKmh,limitKmh,priorOffences=0\\)\\{[^\\n]+\\}/);
+assert.ok(trafficFineMatch, 'game source must define trafficFineFor');
+const trafficFineFor = new Function(trafficFineMatch[0] + '; return trafficFineFor;')();
+
+test('small first speeding offence becomes a warning, repeat speeding receives a fine', () => {
+  assert.equal(trafficFineFor(65, 60, 0), 0);
+  assert.equal(trafficFineFor(75, 60, 0), 0);
+  assert.equal(trafficFineFor(75, 60, 1), 75);
+});
+
+test('traffic fines scale with excess speed and repeated offences', () => {
+  assert.equal(trafficFineFor(85, 60, 0), 140);
+  assert.equal(trafficFineFor(105, 60, 0), 350);
+  assert.equal(trafficFineFor(90, 60, 3), 492);
+});
+
+test('traffic fine calculation safely normalizes invalid values', () => {
+  assert.equal(trafficFineFor(Number.NaN, 60, 0), 0);
+  assert.equal(trafficFineFor(90, Number.NaN, 0), 0);
+  assert.equal(trafficFineFor(90, 60, Number.NaN), 240);
+  assert.equal(trafficFineFor(20, 60, 0), 0);
+});
+
+const paymentMatch = html.match(/function trafficPaymentAfter\\(balance,fine\\)\\{[^\\n]+\\}/);
+assert.ok(paymentMatch, 'game source must define trafficPaymentAfter');
+const trafficPaymentAfter = new Function(paymentMatch[0] + '; return trafficPaymentAfter;')();
+
+test('traffic citation payment debits the exact fine without allowing a negative balance', () => {
+  assert.deepEqual(trafficPaymentAfter(500, 150), { paid: true, balance: 350 });
+  assert.deepEqual(trafficPaymentAfter(100, 150), { paid: false, balance: 100 });
+  assert.deepEqual(trafficPaymentAfter(0, 0), { paid: true, balance: 0 });
+});
+
+test('traffic enforcement uses police proximity and a sustained speeding check', () => {
+  assert.ok(html.includes('function trafficEnforcementUpdate(dt)'));
+  assert.ok(html.includes('function resolveTrafficCitation()'));
+  assert.ok(html.includes('speedingTimer'));
+  assert.ok(html.includes('trafficStop'));
+  assert.ok(html.includes('function trafficSpeedLimitAt(point)'));
+});
+
+test('traffic citations and total fines are stored in the existing save data', () => {
+  assert.ok(html.includes('trafficViolations:0'));
+  assert.ok(html.includes('finePaid:0'));
+  assert.ok(html.includes('s.trafficViolations=num('));
+  assert.ok(html.includes('s.finePaid=num('));
+  assert.ok(html.includes('S.trafficViolations++'));
+  assert.ok(html.includes('S.finePaid+='));
+});
+
+test('the player can view the persistent traffic record from the game menu', () => {
+  assert.ok(html.includes('ШТРАФЫ И ПРАВИЛА'));
+  assert.ok(html.includes('Оплачено штрафов'));
+  assert.ok(html.includes('Нарушений'));
+});
