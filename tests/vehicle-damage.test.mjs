@@ -187,3 +187,11 @@ test('detached panel leaves a visible scar while the body is pushed inward', () 
   assert.ok(html.includes('frontDepth=(dents.front||0)>=3?.34'));
   assert.ok(html.includes("leftDepth=(dents.left||0)>=3?.3"));
 });
+
+
+test('downtown buildings include framed glass storefronts and striped awnings', () => {
+  assert.ok(html.includes('const shopGlass=new Std('));
+  assert.ok(html.includes('Ground-floor shopfront: framed blue display windows'));
+  assert.ok(html.includes('const bays=Math.max(2,Math.min(4,Math.floor(w/5)))'));
+  assert.ok(html.includes('bi%2?0x2878bd:0xe9f2f4'));
+});
