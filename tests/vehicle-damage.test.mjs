@@ -694,3 +694,8 @@ test('moving NPC traffic can damage the player on foot', () => {
   assert.ok(html.includes("if(!P.car&&c.v>8&&dist(p,pos())<2.3){hurt((c.v-6)*2.2)"));
   assert.ok(html.includes('P.invuln=1.05'));
 });
+
+test('death screen cannot be dismissed before the player chooses to respawn', () => {
+  assert.ok(html.includes('close(){if(P.dead)return;paused=false'));
+  assert.ok(html.includes('main(){if(P.dead)return;this.open(\'LAST CITY\''));
+});
