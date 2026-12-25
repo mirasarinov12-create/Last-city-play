@@ -24,6 +24,35 @@ button{font:600 15px system-ui;color:#fff;background:#253248;border:1px solid #5
 #joy{position:fixed;left:20px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#fff2}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff8}
 .tb{position:fixed;width:66px;height:66px;border-radius:50%;background:#253248cc;touch-action:none}
+
+/* Portrait-first mobile HUD */
+@media (pointer:coarse) and (orientation:portrait){
+  body.t #stat{left:10px;top:calc(10px + env(safe-area-inset-top,0px));max-width:calc(100vw - 154px);padding:7px 10px}
+  body.t #money{font-size:20px}
+  body.t #hp{width:min(140px,42vw)}
+  body.t #map{top:calc(10px + env(safe-area-inset-top,0px));right:10px;left:auto;bottom:auto;width:128px;height:128px;padding:3px}
+  body.t #pbtn{top:calc(112px + env(safe-area-inset-top,0px));left:10px;min-height:42px;padding:7px 11px}
+  body.t #spd{left:10px;top:calc(166px + env(safe-area-inset-top,0px));right:auto;bottom:auto;width:94px;height:94px;font-size:14px}
+  body.t #mis{top:calc(148px + env(safe-area-inset-top,0px));left:116px;right:10px;transform:none;width:auto;max-width:none;font-size:12px;padding:7px 9px}
+  body.t #hint{left:50%;bottom:calc(190px + env(safe-area-inset-bottom,0px));max-width:70vw;white-space:normal;text-align:center}
+  body.t #joy{left:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:126px;height:126px}
+  body.t #knob{left:38px;top:38px;width:50px;height:50px}
+  body.t .tb{width:60px;height:60px;font-size:13px;padding:5px;border-radius:50%}
+  body.t .tb[data-k="KeyH"]{right:94px;bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+  body.t .tb[data-k="KeyE"]{right:18px;bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+  body.t .tb[data-k="Space"]{right:94px;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  body.t .tb[data-k="KeyW"]{right:18px;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  body.t .tb[data-k="KeyS"]{right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+@media (pointer:coarse) and (orientation:landscape){
+  body.t #map{width:112px;height:112px}
+  body.t #mis{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:42vw}
+  body.t #spd{top:calc(130px + env(safe-area-inset-top,0px))}
+  body.t #joy{width:100px;height:100px}
+  body.t #knob{left:28px;top:28px}
+  body.t .tb{width:56px;height:56px}
+}
+
 body.t #spd{bottom:auto;right:auto;left:10px;top:142px}body.t #mis{top:calc(250px + env(safe-area-inset-top,0px))}body.t #joy{bottom:calc(24px + env(safe-area-inset-bottom,0px))}body.t .tb{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .p{background:linear-gradient(145deg,#111a2be6,#0b0f16b0);border:1px solid #ffffff1f}
 #map{border-radius:16px}body:not(.t) #map{top:auto;right:auto;left:10px;bottom:10px;width:180px;height:180px}
