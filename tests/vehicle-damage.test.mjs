@@ -556,3 +556,11 @@ test('shared environment render target is declared once and PMREM is lazy', () =
   assert.ok(html.includes('let pm=null'));
   assert.ok(html.includes('pm||(pm=new THREE.PMREMGenerator(renderer))'));
 });
+
+const moduleMatch = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+assert.ok(moduleMatch, 'game must contain its main JavaScript module');
+
+test('the complete game module parses without duplicate declarations', () => {
+  const source = moduleMatch[1].replace(/^import .*;[ \\t]*$/gm, '');
+  assert.doesNotThrow(() => new Function(source));
+});
