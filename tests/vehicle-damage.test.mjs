@@ -253,8 +253,10 @@ test('a destroyed starter car cannot softlock a new player with no other vehicle
 
 test('hospital respawn exits the vehicle and restores the player safely', () => {
   assert.ok(html.includes('P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true'));
-  assert.ok(html.includes('P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=0'));
+  assert.ok(html.includes('P.g.position.set(60,.08,-120)'));
+  assert.ok(html.includes('P.y=P.vy=0'));
   assert.ok(html.includes('P.respawnFlash=1.6'));
+  assert.ok(html.includes('S.hp=100;P.dead=false'));
 });
 
 test('mission beacons are hidden unless the player is nearby', () => {
