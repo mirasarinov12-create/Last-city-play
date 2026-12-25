@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const html = await readFile(new URL('../LAST CITY (1).html', import.meta.url), 'utf8')
+  .catch(() => readFile(new URL('../index.html', import.meta.url), 'utf8'));
+const match = html.match(/function damageAfterImpact\(currentDamage, impactSpeed\) \{[\s\S]*?\n\}/);
+assert.ok(match, 'game source must define damageAfterImpact(currentDamage, impactSpeed)');
+const damageAfterImpact = new Function(match[0] + '; return damageAfterImpact;')();
+
+test('low-speed contact does not add vehicle damage', () => {
+  assert.equal(damageAfterImpact(25, 6), 25);
+  assert.equal(damageAfterImpact(25, 3), 25);
+});
+
+test('collision impact increases existing vehicle damage', () => {
+  assert.equal(damageAfterImpact(30, 14), 42);
+});
+
+test('vehicle damage is capped at 100 percent', () => {
+  assert.equal(damageAfterImpact(90, 20), 100);
+  assert.equal(damageAfterImpact(100, 50), 100);
+});
+
+test('invalid values are safely normalized', () => {
+  assert.equal(damageAfterImpact(-10, 14), 12);
+  assert.equal(damageAfterImpact(40, Number.NaN), 40);
+  assert.equal(damageAfterImpact(Number.NaN, 14), 12);
+});
+
+const hitMatch = html.match(/function nextPanelHitCount\(currentHits,impactSpeed\)\{[\s\S]*?\}/);
+assert.ok(hitMatch, 'game source must define nextPanelHitCount(currentHits, impactSpeed)');
+const nextPanelHitCount = new Function(hitMatch[0] + '; return nextPanelHitCount;')();
+
+test('body panel comes off after its third strong collision', () => {
+  assert.equal(nextPanelHitCount(0, 12), 1);
+  assert.equal(nextPanelHitCount(1, 12), 2);
+  assert.equal(nextPanelHitCount(2, 12), 3);
+});
+
+test('light contact does not count toward panel detachment', () => {
+  assert.equal(nextPanelHitCount(1, 7.9), 1);
+  assert.equal(nextPanelHitCount(0, 6), 0);
+});
+
+test('panel hit counter is capped at three', () => {
+  assert.equal(nextPanelHitCount(3, 20), 3);
+  assert.equal(nextPanelHitCount(99, 20), 3);
+});
+
+const packMatch = html.match(/function packPanelHits\(parts\)\{[\s\S]*?\}/);
+const unpackMatch = html.match(/function unpackPanelHit\(mask,index\)\{[\s\S]*?\}/);
+assert.ok(packMatch && unpackMatch, 'game source must define panel damage save helpers');
+const packPanelHits = new Function(packMatch[0] + '; return packPanelHits;')();
+const unpackPanelHit = new Function(unpackMatch[0] + '; return unpackPanelHit;')();
+
+test('detached body panel hit counts survive save encoding', () => {
+  const mask = packPanelHits([{hits:1},{hits:2},{hits:3},{hits:0}]);
+  assert.equal(mask, 57);
+  assert.deepEqual([0,1,2,3].map(i => unpackPanelHit(mask,i)), [1,2,3,0]);
+});
+
+test('panel hit save decoding clamps corrupted values', () => {
+  assert.equal(unpackPanelHit(-5,0), 0);
+  assert.equal(unpackPanelHit(999,3), 3);
+  assert.equal(unpackPanelHit(Number.NaN,2), 0);
+});
+
+test('repair removes already detached parts from active debris simulation', () => {
+  assert.ok(html.includes('if(restored.has(debris[i].object))debris.splice(i,1)'));
+  assert.ok(html.includes('wheel.visible=true'));
+  assert.ok(html.includes('S.panelHits[i]=0'));
+});
+
+const yawMatch = html.match(/function impactYawDelta\(angle,hit,nx,nz,speed\)\{[\s\S]*?\}/);
+assert.ok(yawMatch, 'game source must define impactYawDelta');
+const impactYawDelta = new Function(yawMatch[0] + '; return impactYawDelta;')();
+
+test('side collision produces a yaw response', () => {
+  assert.ok(Math.abs(impactYawDelta(0,{f:0,s:1},0,-1,10)-.04)<1e-8);
+  assert.ok(Math.abs(impactYawDelta(0,{f:0,s:-1},0,1,10)-.04)<1e-8);
+});
+
+test('centered front collision does not add artificial yaw', () => {
+  assert.equal(impactYawDelta(0,{f:1,s:0},0,-1,10),0);
+});
+
+test('separating or invalid impact speed cannot add yaw', () => {
+  assert.equal(impactYawDelta(0,{f:0,s:1},0,-1,-5),0);
+  assert.equal(impactYawDelta(0,{f:0,s:1},0,-1,Number.NaN),0);
+  assert.equal(impactYawDelta(0,{f:0,s:1},0,-1,Number.POSITIVE_INFINITY),0);
+});
+
+test('critically damaged visible vehicles receive an animated fire effect', () => {
+  assert.ok(html.includes('length:7'));
+  assert.ok(html.includes('(S.dmg[v.i]||0)>=80'));
+  assert.ok(html.includes('smoke();fire();updateBurst(dt)'));
+});
+
+const paintMatch = html.match(/function paintDamageValues\(damage\)\{[^\n]+\}/);
+assert.ok(paintMatch, 'game source must define paintDamageValues');
+const paintDamageValues = new Function(paintMatch[0] + '; return paintDamageValues;')();
+
+test('paint finish resets to factory values after repair', () => {
+  assert.deepEqual(paintDamageValues(0), {clearcoat:.65,roughness:.38});
+  assert.deepEqual(paintDamageValues(100), {clearcoat:0,roughness:.78});
+});
+
+test('paint damage values handle invalid values and clamp the range', () => {
+  assert.deepEqual(paintDamageValues(Number.NaN), {clearcoat:.65,roughness:.38});
+  assert.deepEqual(paintDamageValues(150), {clearcoat:0,roughness:.78});
+});
+
+const smoothDentMatch = html.match(/function dentSmooth\(value,min,max\)\{[^\n]+\}/);
+const dentMatch = html.match(/function calculateDentVertex\(x,y,z,bounds,dents\)\{[\s\S]*?\n\}/);
+assert.ok(smoothDentMatch && dentMatch, 'game source must define body dent geometry helpers');
+const calculateDentVertex = new Function(smoothDentMatch[0] + '\n' + dentMatch[0] + '; return calculateDentVertex;')();
+const dentBounds = {z0:-2.3,z1:2.35,midZ:.025,doorW:1.1,doorLen:1.25,frontW:.7,rearW:.7};
+
+test('front collision visibly dents the original body shell', () => {
+  const original = [0,.7,2.35];
+  const dented = calculateDentVertex(...original,dentBounds,{front:2});
+  assert.ok(dented[2] < original[2]);
+  assert.ok(dented[1] < original[1]);
+});
+
+test('rear collision visibly dents the rear body shell', () => {
+  const original = [0,.7,-2.3];
+  const dented = calculateDentVertex(...original,dentBounds,{rear:2});
+  assert.ok(dented[2] > original[2]);
+});
+
+test('left and right door impacts deform toward the center', () => {
+  const left = calculateDentVertex(-1.1,.75,0,dentBounds,{left:2});
+  const right = calculateDentVertex(1.1,.75,0,dentBounds,{right:2});
+  assert.ok(left[0] > -1.1);
+  assert.ok(right[0] < 1.1);
+});
+
+test('undamaged vertices stay at their original positions', () => {
+  const original = [.2,.7,.1];
+  assert.deepEqual(calculateDentVertex(...original,dentBounds,{}),original);
+});
+
+test('body dent geometry is restored on repair and reapplied from saves', () => {
+  assert.ok(html.includes('bodyDamageSources=b.children.filter(o=>o.isMesh&&o.material===paint)'));
+  assert.ok(html.includes('attr.array.set(source.basePositions)'));
+  assert.ok(html.includes('updateVehicleBodyDamage(c);if(c.wrecked)'));
+  assert.ok(html.includes('restoreVehicleBody(c);const restored=new Set'));
+});
+
+test('detached body panels are larger and visibly change before they break off', () => {
+  assert.ok(html.includes("addDamagePanel('left',.075,.58,doorLen"));
+  assert.ok(html.includes('function updateDamagePanelVisual(panel)'));
+  assert.ok(html.includes("panel.mesh.position.x+=h*.045"));
+});
+
+test('ordinary impacts create a small reusable spark burst', () => {
+  assert.ok(html.includes('length:12'));
+  assert.ok(html.includes('function impactBurst(c,hit,speed)'));
+  assert.ok(html.includes('impactSparks.forEach((o,i)=>'));
+});
