@@ -366,3 +366,40 @@ test('pedestrians have varied walking pace and occasional natural pauses', () =>
   assert.ok(html.includes('pace:.86+(n%6)*.055'));
   assert.ok(html.includes('if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}'));
 });
+
+
+const fleetScaleMatch = html.match(/function fleetModelScale\(size,isBus=false\)\{[^\\n]+\}/);
+const fleetWheelMatch = html.match(/function isFleetWheelNode\(name\)\{[^\\n]+\}/);
+assert.ok(fleetScaleMatch && fleetWheelMatch, 'game source must define fleet model sizing and wheel-node helpers');
+const fleetModelScale = new Function(fleetScaleMatch[0] + '; return fleetModelScale;')();
+const isFleetWheelNode = new Function(fleetWheelMatch[0] + '; return isFleetWheelNode;')();
+
+test('city bus GLB is fitted to the traffic bus dimensions', () => {
+  const scale = fleetModelScale({x:2.8,y:3.1,z:11.16}, true);
+  assert.ok(scale > 0 && scale < 1);
+  assert.ok(Math.abs(2.8*scale-2.65)<1e-8 || Math.abs(11.16*scale-10.2)<1e-8 || Math.abs(3.1*scale-2.9)<1e-8);
+});
+
+test('car GLB models fit the existing traffic vehicle envelope', () => {
+  const scale = fleetModelScale({x:1.88,y:1.45,z:4.76}, false);
+  assert.ok(scale > 0);
+  assert.ok(1.88*scale <= 2.3 + 1e-8);
+  assert.ok(4.76*scale <= 5.2 + 1e-8);
+  assert.ok(1.45*scale <= 2.05 + 1e-8);
+});
+
+test('fleet wheel detection accepts named wheel pivots only', () => {
+  assert.equal(isFleetWheelNode('Wheel_FL'), true);
+  assert.equal(isFleetWheelNode('wheel_RR'), true);
+  assert.equal(isFleetWheelNode('Body'), false);
+  assert.equal(isFleetWheelNode(''), false);
+  assert.equal(isFleetWheelNode(null), false);
+});
+
+test('traffic fleet uses the verified CC0 GLB model endpoints', () => {
+  for (const model of ['sedan','hatchback','suv','sports_car','taxi','van','bus']) {
+    assert.ok(html.includes('/files/glb/' + model + '.glb'), 'missing fleet model URL: ' + model);
+  }
+  assert.ok(html.includes('vehicle.body.add(root)'));
+  assert.ok(html.includes('vehicle.externalModel=true'));
+});
