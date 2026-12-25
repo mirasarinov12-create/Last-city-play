@@ -3,6 +3,8 @@ name: Deploy LAST CITY to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,18 +13,19 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: last-city-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Validate game JavaScript
         run: |
           python - <<'PY'
@@ -35,8 +38,19 @@ jobs:
           Path("/tmp/last-city.mjs").write_text(scripts[0], encoding="utf-8")
           PY
           node --check /tmp/last-city.mjs
-      - name: Run vehicle damage regression tests
+      - name: Run regression tests
         run: node --test tests/vehicle-damage.test.mjs
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact

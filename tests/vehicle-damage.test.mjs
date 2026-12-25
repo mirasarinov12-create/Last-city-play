@@ -431,10 +431,11 @@ test('external GLB wheels do not overwrite wheel references used by reset snapsh
 });
 
 test('external vehicle models are validated before built-in visuals are hidden', () => {
-  const validate = html.indexOf("if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
+  const validate = html.indexOf("if(!isBus&&wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
   const hide = html.indexOf('vehicle.body.children.forEach(o=>{o.visible=false})');
   assert.ok(validate >= 0 && hide > validate);
   assert.ok(html.includes('if(!Number.isFinite(scale)||scale<=0)throw new Error'));
+  assert.ok(html.includes('if(wheels.length>=4)vehicle.wheels?.forEach(o=>{o.visible=false})'));
 });
 
 
@@ -452,4 +453,111 @@ test('mobile HUD has a dedicated portrait-first layout with safe-area spacing', 
   assert.ok(html.includes('body.t .tb[data-k="KeyW"]'));
   assert.ok(html.includes('body.t #joy{left:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px))'));
   assert.ok(html.includes('@media (pointer:coarse) and (orientation:landscape)'));
+});
+
+
+
+const footprintMatch = html.match(/function buildingFootprint\(w,d,cut\)\{[\s\S]*?\n\}/);
+test('building footprint cuts corners instead of using a plain rectangle', () => {
+  assert.ok(footprintMatch, 'game source must define a chamfered building footprint');
+  const buildingFootprint = new Function(footprintMatch[0] + '; return buildingFootprint;')();
+  const points = buildingFootprint(20, 12, 1);
+  assert.equal(points.length, 8);
+  assert.ok(points.every(([x,z]) => Math.abs(x) <= 10 && Math.abs(z) <= 6));
+  assert.ok(points.some(([x,z]) => Math.abs(x) < 10 && Math.abs(z) === 6));
+  assert.ok(points.some(([x,z]) => Math.abs(x) === 10 && Math.abs(z) < 6));
+});
+
+const buildIndexMatch = html.match(/function buildSolidIndex\(solids,cellSize=32\)\{[\s\S]*?\n\}/);
+const queryIndexMatch = html.match(/function querySolidIndex\(index,x,z,r=0\)\{[\s\S]*?\n\}/);
+test('spatial solid index finds colliders that touch a cell boundary', () => {
+  assert.ok(buildIndexMatch && queryIndexMatch, 'game source must define spatial solid indexing helpers');
+  const buildSolidIndex = new Function(buildIndexMatch[0] + '; return buildSolidIndex;')();
+  const querySolidIndex = new Function(queryIndexMatch[0] + '; return querySolidIndex;')();
+  const near = {a:9,b:12,c:-1,d:1};
+  const far = {a:25,b:27,c:25,d:27};
+  const index = buildSolidIndex([near,far],10);
+  assert.deepEqual(querySolidIndex(index,8.5,0,.75),[near]);
+  assert.deepEqual(querySolidIndex(index,100,100,1),[]);
+});
+test('spatial solid index returns a wide collider only once', () => {
+  assert.ok(buildIndexMatch && queryIndexMatch, 'game source must define spatial solid indexing helpers');
+  const buildSolidIndex = new Function(buildIndexMatch[0] + '; return buildSolidIndex;')();
+  const querySolidIndex = new Function(queryIndexMatch[0] + '; return querySolidIndex;')();
+  const wide = {a:-5,b:25,c:-5,d:25};
+  const index = buildSolidIndex([wide],10);
+  const found = querySolidIndex(index,8,8,4);
+  assert.equal(found.length,1);
+  assert.equal(found[0],wide);
+});
+
+const qualityMatch = html.match(/function qualityProfile\(quality,isTouch,dpr\)\{[\s\S]*?\n\}/);
+test('medium and high quality cap GPU cost without disabling desktop shadows', () => {
+  assert.ok(qualityMatch, 'game source must define a quality profile');
+  const qualityProfile = new Function(qualityMatch[0] + '; return qualityProfile;')();
+  const mediumTouch = qualityProfile(1,true,3);
+  const highTouch = qualityProfile(2,true,3);
+  const highDesktop = qualityProfile(2,false,2);
+  assert.equal(mediumTouch.pixelRatio,.9);
+  assert.equal(mediumTouch.shadowMapSize,512);
+  assert.equal(highTouch.pixelRatio,1.05);
+  assert.equal(highTouch.shadowMapSize,1024);
+  assert.equal(highDesktop.pixelRatio,1.6);
+  assert.equal(highDesktop.shadowMapSize,1024);
+  assert.equal(highTouch.shadows,true);
+  assert.equal(highTouch.antialias,false);
+});
+test('low quality avoids expensive shadows and multisample antialiasing', () => {
+  assert.ok(qualityMatch, 'game source must define a quality profile');
+  const qualityProfile = new Function(qualityMatch[0] + '; return qualityProfile;')();
+  const low = qualityProfile(0,true,3);
+  assert.equal(low.shadows,false);
+  assert.equal(low.antialias,false);
+  assert.equal(low.pixelRatio,.75);
+});
+
+test('collision and camera obstruction checks use nearby spatial candidates', () => {
+  assert.ok(html.includes('for(const s of querySolidIndex(solidIndex,p.x,p.z,r))'));
+  assert.ok(html.includes('querySolidIndex(solidIndex,x,z,2).some('));
+  assert.ok(html.includes('const solidIndex=buildSolidIndex(solids,32);flush()'));
+});
+
+test('GLTF fleet loader enables KTX2 and Meshopt decoding for the city bus', () => {
+  assert.ok(html.includes("import { KTX2Loader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/KTX2Loader.js'"));
+  assert.ok(html.includes("import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js'"));
+  assert.ok(html.includes('.detectSupport(renderer)'));
+  assert.ok(html.includes('setKTX2Loader(ktx2Loader).setMeshoptDecoder(MeshoptDecoder)'));
+});
+
+test('bus keeps fallback wheels when its external model has no named wheel pivots', () => {
+  assert.ok(html.includes("if(!isBus&&wheels.length<4)"));
+  assert.ok(html.includes('if(wheels.length>=4)vehicle.wheels?.forEach(o=>{o.visible=false})'));
+});
+
+test('building shells use a shared chamfered instanced geometry and varied roof crowns', () => {
+  assert.ok(html.includes('function buildingShellGeometry()'));
+  assert.ok(html.includes('const buildingGeo=buildingShellGeometry()'));
+  assert.ok(html.includes('inst(buildingGeo,m,x,h/2,z,w,h,d)'));
+  assert.ok(html.includes('inst(buildingGeo,m,crownX,h+crownH/2,crownZ,crownW,crownH,crownD)'));
+  assert.ok(html.includes('const buildingMaterials=new Map()'));
+});
+
+test('portrait minimap is larger and renders at a higher backing resolution', () => {
+  assert.ok(html.includes('<canvas class="p" id="map" width="360" height="360">'));
+  assert.ok(html.includes('const mapScale=mc.width/140'));
+  assert.ok(html.includes('mc.setTransform(mapScale,0,0,mapScale,0,0)'));
+  assert.ok(html.includes('width:clamp(152px,40vw,180px);height:clamp(152px,40vw,180px)'));
+});
+
+test('failed external model files are visible in the HUD diagnostic', () => {
+  assert.ok(html.includes('const fleetLoadedFiles=new Set(),fleetFailedFiles=new Set()'));
+  assert.ok(html.includes('fleetFailedFiles.add(file)'));
+  assert.ok(html.includes('fleetLoadedFiles.add(file)'));
+  assert.ok(html.includes("' · GLB: '+fleetFailedFiles.size+' ошибок'"));
+});
+
+
+test('instanced scene batches upload matrices and compute culling bounds', () => {
+  assert.ok(html.includes('o.instanceMatrix.needsUpdate=true'));
+  assert.ok(html.includes('o.computeBoundingBox();o.computeBoundingSphere()'));
 });
