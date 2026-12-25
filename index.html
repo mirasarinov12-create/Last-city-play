@@ -133,7 +133,7 @@ const M=(c,r=.8,m=0)=>mats[c+'_'+r+m]||=new Std({color:c,roughness:r,metalness:m
 const unit=new THREE.BoxGeometry(1,1,1);
 const batch=new Map(),dm=new THREE.Object3D(),ico=new THREE.IcosahedronGeometry(1,1),cyl=new THREE.CylinderGeometry(1,1,1,8);
 function inst(geo,m,x,y,z,a,b,c,ry=0,rx=0){const k=geo.uuid+m.uuid+(x>0)+2*(z>0);if(!batch.has(k))batch.set(k,[geo,m,[]]);dm.position.set(x,y,z);dm.scale.set(a,b,c);dm.rotation.set(rx,ry,0,'YXZ');dm.updateMatrix();batch.get(k)[2].push(dm.matrix.clone())}
-function flush(){for(const[g,m,a]of batch.values()){const o=new THREE.InstancedMesh(g,m,a.length);a.forEach((x,i)=>o.setMatrixAt(i,x));o.castShadow=o.receiveShadow=true;scene.add(o)}}
+function flush(){for(const[g,m,a]of batch.values()){const o=new THREE.InstancedMesh(g,m,a.length);a.forEach((x,i)=>o.setMatrixAt(i,x));o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();o.castShadow=o.receiveShadow=true;scene.add(o)}}
 function box(w,h,d,c,x,y,z,p=scene,mat){if(p===scene)return inst(unit,mat||M(c),x,y,z,w,h,d);const o=new THREE.Mesh(unit,mat||M(c));o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
 const solid=(x,z,w,d)=>solids.push({a:x-w/2,b:x+w/2,c:z-d/2,d:z+d/2});
 function tex(n,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=1000;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
