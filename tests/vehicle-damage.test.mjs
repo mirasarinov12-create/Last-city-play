@@ -260,3 +260,26 @@ test('hospital respawn exits the vehicle and restores the player safely', () => 
 test('mission beacons are hidden unless the player is nearby', () => {
   assert.ok(html.includes('l.b.visible=!m&&dist(pos(),l.s)<34'));
 });
+
+
+test('main menu exposes a dedicated controls guide for keyboard and touch', () => {
+  assert.ok(html.includes("['Управление',()=>this.controls()]"));
+  assert.ok(html.includes("controls(){this.open('Управление',[])") );
+  assert.ok(html.includes('Стик: движение'));
+  assert.ok(html.includes('Клавиатура и мышь'));
+});
+
+test('menu is scrollable and menu buttons remain usable on small touch screens', () => {
+  assert.ok(html.includes('max-height:calc(100dvh - 32px)'));
+  assert.ok(html.includes('overflow-y:auto;overscroll-behavior:contain'));
+  assert.ok(html.includes('min-height:44px'));
+  assert.ok(html.includes('env(safe-area-inset-bottom,0px)'));
+});
+
+test('touch joystick and action buttons release cleanly when pointer capture is lost', () => {
+  assert.ok(html.includes('j.onpointerup=j.onpointercancel=j.onlostpointercapture=end'));
+  assert.ok(html.includes('b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0'));
+  assert.ok(html.includes('function resetTouchInput(){joy.x=joy.z=0'));
+  assert.ok(html.includes("addEventListener('blur',()=>{for(const k in keys)keys[k]=0;resetTouchInput()})"));
+  assert.ok(html.includes("open(title,items){paused=true;resetTouchInput()"));
+});

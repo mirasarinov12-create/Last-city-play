@@ -16,21 +16,21 @@ canvas{display:block}
 #mis{left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));text-align:center;width:max-content;max-width:92%}
 #spd{right:10px;bottom:10px;font-size:28px;font-weight:700}
 #hint{left:50%;transform:translateX(-50%);bottom:170px;white-space:nowrap}
-button{font:600 15px system-ui;color:#fff;background:#253248;border:1px solid #567;border-radius:10px;padding:11px 14px;cursor:pointer}
+button{font:600 15px system-ui;color:#fff;background:#253248;border:1px solid #567;border-radius:10px;padding:11px 14px;min-height:44px;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
 #pbtn{position:fixed;left:10px;top:calc(96px + env(safe-area-inset-top,0px));padding:7px 12px}
 #menu{position:fixed;inset:0;background:#070a10e6;display:none;place-items:center;z-index:9;overflow:auto;padding:16px;touch-action:pan-y}
-#box{display:flex;flex-direction:column;gap:8px;width:min(340px,100%);text-align:center}
+#box{display:flex;flex-direction:column;gap:8px;width:min(340px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:4px;text-align:center}
 #touch{display:none}body.t #touch{display:block}
 #joy{position:fixed;left:20px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#fff2}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff8}
 .tb{position:fixed;width:66px;height:66px;border-radius:50%;background:#253248cc;touch-action:none}
-body.t #spd{bottom:auto;right:auto;left:10px;top:142px}body.t #mis{top:calc(250px + env(safe-area-inset-top,0px))}
+body.t #spd{bottom:auto;right:auto;left:10px;top:142px}body.t #mis{top:calc(250px + env(safe-area-inset-top,0px))}body.t #joy{bottom:calc(24px + env(safe-area-inset-bottom,0px))}body.t .tb{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .p{background:linear-gradient(145deg,#111a2be6,#0b0f16b0);border:1px solid #ffffff1f}
 #map{border-radius:16px}body:not(.t) #map{top:auto;right:auto;left:10px;bottom:10px;width:180px;height:180px}
 #spd{width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:19px;background:radial-gradient(#0b0f16 58%,#0000 60%),conic-gradient(from 225deg,#38e1b0 var(--v,0deg),#ffffff22 0 270deg,#0000 0)}
 #menu{background:radial-gradient(circle at 50% 20%,#1d3a63cc,#05070cf2)}
 #box h2{font-size:34px;letter-spacing:5px;font-weight:900;color:#ffd166;text-shadow:0 4px 24px #ff7a1a88}
-#box button{white-space:pre-line;background:linear-gradient(180deg,#2b3d5c,#1a263b);border-color:#ffffff30}#box button:hover{border-color:#ffd166}
+#box button{white-space:pre-line;background:linear-gradient(180deg,#2b3d5c,#1a263b);border-color:#ffffff30}#box button:hover{border-color:#ffd166}#box small{display:block;color:#cbd5e1;line-height:1.65;padding:8px 4px 12px}
 #box button:first-of-type{background:linear-gradient(180deg,#ffb03a,#e2661a);color:#160b02}
 #load{position:fixed;inset:0;z-index:20;display:grid;place-content:center;background:#05070c;font:900 28px system-ui;letter-spacing:4px}
 #respawnFade{position:fixed;inset:0;z-index:8;background:#050914;opacity:0;pointer-events:none;transition:opacity .12s}
@@ -447,10 +447,12 @@ function resetWorld(){debris.forEach(part=>scene.remove(part.object));debris.len
 /* ===== UI Manager ===== */
 let paused=true,sayT=0,msg='';
 const UI={say(t){msg=t;sayT=3},
-open(title,items){paused=true;document.exitPointerLock?.();$('menu').style.display='grid';const b=$('box');b.innerHTML=`<h2>${title}</h2>`;for(const[t,f]of items){const e=document.createElement('button');e.textContent=t;e.onclick=f;b.append(e)}},
+open(title,items){paused=true;resetTouchInput();document.exitPointerLock?.();$('menu').style.display='grid';const b=$('box');b.innerHTML=`<h2>${title}</h2>`;for(const[t,f]of items){const e=document.createElement('button');e.textContent=t;e.onclick=f;b.append(e)}},
 close(){paused=false;$('menu').style.display='none';for(const k in keys)keys[k]=0},
-main(){this.open('LAST CITY',[['▶ Играть',()=>this.close()],['Гараж и салон',()=>this.shop()],['Настройки',()=>this.settings()],...(Missions.cur?[['Отменить задание',()=>{Missions.fail('Задание отменено');this.close()}]]:[])]);
-$('box').insertAdjacentHTML('beforeend',`<small>Выполнено заданий: ${Object.keys(S.done).length}/5<br>WASD: ходить и ехать · Shift: бег · Пробел: прыжок / ручник<br>E: действие · мышь: камера · H: гудок · Esc: меню</small>`)},
+main(){this.open('LAST CITY',[['▶ Играть',()=>this.close()],['Гараж и салон',()=>this.shop()],['Настройки',()=>this.settings()],['Управление',()=>this.controls()],...(Missions.cur?[['Отменить задание',()=>{Missions.fail('Задание отменено');this.close()}]]:[])]);
+$('box').insertAdjacentHTML('beforeend',`<small>Выполнено заданий: ${Object.keys(S.done).length}/5<br>${touch?'Стик: движение · проведите пальцем по экрану: камера':'WASD: ходить и ехать · Shift: бег · мышь: камера'}<br>${touch?'Кнопки справа: действие, газ, тормоз и прыжок / ручник':'Пробел: прыжок / ручник · E: действие · H: гудок'}<br>Esc: меню</small>`)},
+controls(){this.open('Управление',[]);$('box').insertAdjacentHTML('beforeend',`<small>${touch?'<b>Телефон</b><br>Левый стик: движение и поворот персонажа.<br>Проведите пальцем по свободной части экрана: обзор камеры.<br>Газ и тормоз: управление машиной.<br>E: действие или посадка в машину.<br>Прыжок / ручник: кнопка справа.<br>H: звуковой сигнал.':'<b>Клавиатура и мышь</b><br>WASD: движение и управление машиной.<br>Shift: бег.<br>Пробел: прыжок или ручник.<br>E: действие, посадка и выход из машины.<br>H: звуковой сигнал.<br>Мышь: обзор камеры.<br>Esc: пауза и меню.'}</small>`);this.addBack(()=>this.main())},
+addBack(fn){const b=document.createElement('button');b.textContent='Назад';b.onclick=fn;$('box').append(b)},
 shop(){this.open('Гараж · $'+S.money,[...types.map((t,i)=>[`${t[0]} — ${S.owned.includes(i)?'в гараже':'$'+t[1]}\nСкорость ${Math.round(t[4]*3.6)} · Разгон ${t[3]} · Сцепление ${t[6]}`,()=>this.car(i)]),['Назад',()=>this.main()]])},
 car(i){const t=types[i],l=S.up[i]||0;this.open(t[0]+'',[...(S.owned.includes(i)?[['Подать на парковку',()=>Economy.buy(i)],['Сменить цвет кузова',()=>Economy.paint(i)],[l<3?`Двигатель ${l}/3 → улучшить за $${500*(l+1)}`:'Двигатель 3/3',()=>Economy.upgrade(i)]]:[['Купить за $'+t[1],()=>Economy.buy(i)]]),['Назад',()=>this.shop()]]);$('box').insertAdjacentHTML('beforeend',`<small>Баланс: $${Math.floor(S.money)}</small>`)},
 settings(){const set=(k,n)=>()=>{S[k]=n;Save.write();resize();crowd();this.settings()};
@@ -473,16 +475,17 @@ if(c&&S.radio&&!paused&&t>nextNote){const root=[220,175,196,165][(note/8|0)%4],m
 
 /* ===== Input ===== */
 const keys={},joy=V(0,0);let yaw=0,pitch=.22,press={};
+function resetTouchInput(){joy.x=joy.z=0;const knob=$('knob');if(knob)knob.style.transform='';for(const b of document.querySelectorAll('.tb'))keys[b.dataset.k]=0}
 addEventListener('keydown',e=>{if(e.code=='Escape')return paused?UI.close():UI.main();if(!e.repeat)press[e.code]=1;keys[e.code]=1;if(e.code=='Space')e.preventDefault()});
-addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;resetTouchInput()});
 const cv=renderer.domElement,look=(x,y)=>{const s=[.6,1,1.7][S.sens]*.005;yaw-=x*s;pitch=Math.max(.05,Math.min(1.2,pitch+y*s))};
 let drag=null,lx,ly,looked=0;
 cv.onpointerdown=e=>{drag=e.pointerId;lx=e.clientX;ly=e.clientY;if(e.pointerType=='mouse')cv.requestPointerLock?.()?.catch?.(()=>{})};
 addEventListener('pointermove',e=>{if(document.pointerLockElement){look(e.movementX,e.movementY);looked=2}else if(e.pointerId===drag){look(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY;looked=2}});
 addEventListener('pointerup',e=>{if(e.pointerId===drag)drag=null});
-for(const b of document.querySelectorAll('.tb')){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=1;press[k]=1};b.onpointerup=b.onpointercancel=()=>keys[k]=0}
+for(const b of document.querySelectorAll('.tb')){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=1;press[k]=1};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0}
 {const j=$('joy'),k=$('knob'),mv=e=>{const r=j.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;const d=Math.max(1,Math.hypot(x,y));joy.x=x/d;joy.z=y/d;k.style.transform=`translate(${joy.x*35}px,${joy.z*35}px)`},end=()=>{joy.x=joy.z=0;k.style.transform=''};
-j.onpointerdown=e=>{j.setPointerCapture(e.pointerId);mv(e)};j.onpointermove=e=>{if(j.hasPointerCapture(e.pointerId))mv(e)};j.onpointerup=j.onpointercancel=end}
+j.onpointerdown=e=>{j.setPointerCapture(e.pointerId);mv(e)};j.onpointermove=e=>{if(j.hasPointerCapture(e.pointerId))mv(e)};j.onpointerup=j.onpointercancel=j.onlostpointercapture=end}
 $('pbtn').onclick=()=>UI.main();
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!paused)UI.main()});
 
