@@ -701,3 +701,77 @@ test('death screen cannot be dismissed before the player chooses to respawn', ()
   assert.ok(html.includes('close(){if(P.dead)return;paused=false'));
   assert.ok(html.includes('main(){if(P.dead)return;this.open(\'LAST CITY\''));
 });
+
+
+const wantedLevelMatch = html.match(/function wantedLevelAfter\(current,added=1\)\{[^\n]+\}/);
+assert.ok(wantedLevelMatch, 'game source must define wantedLevelAfter');
+const wantedLevelAfter = new Function(wantedLevelMatch[0] + '; return wantedLevelAfter;')();
+
+test('wanted level rises after theft and is capped at three stars', () => {
+  assert.equal(wantedLevelAfter(0), 1);
+  assert.equal(wantedLevelAfter(1), 2);
+  assert.equal(wantedLevelAfter(2), 3);
+  assert.equal(wantedLevelAfter(3), 3);
+});
+
+test('wanted level helper safely normalizes invalid inputs', () => {
+  assert.equal(wantedLevelAfter(Number.NaN), 1);
+  assert.equal(wantedLevelAfter(1, Number.NaN), 1);
+  assert.equal(wantedLevelAfter(-8, 2), 2);
+});
+
+const wantedTimerMatch = html.match(/function wantedTimerAfter\(timer,dt,spotted\)\{[^\n]+\}/);
+assert.ok(wantedTimerMatch, 'game source must define wantedTimerAfter');
+const wantedTimerAfter = new Function(wantedTimerMatch[0] + '; return wantedTimerAfter;')();
+
+test('wanted timer pauses and receives a short grace period while police can see the player', () => {
+  assert.equal(wantedTimerAfter(2, 1, true), 7);
+  assert.equal(wantedTimerAfter(12, 1, true), 12);
+});
+
+test('wanted timer counts down after the player leaves the police search area', () => {
+  assert.equal(wantedTimerAfter(12, 4, false), 8);
+  assert.equal(wantedTimerAfter(2, 5, false), 0);
+});
+
+const roadPointMatch = html.match(/function nearestPoliceRoadPoint\(point,axes\)\{[\s\S]*?\n\}/);
+const policeRouteMatch = html.match(/function buildPoliceRoute\(start,target,axes\)\{[\s\S]*?\n\}/);
+assert.ok(roadPointMatch && policeRouteMatch, 'police route helpers must exist');
+const buildPoliceRoute = new Function(
+  roadPointMatch[0] + '\n' + policeRouteMatch[0] + '; return buildPoliceRoute;'
+)();
+
+test('police route follows road intersections and approaches along a road axis', () => {
+  const axes = [-90,-30,30,90];
+  const route = buildPoliceRoute({x:-90,z:-90},{x:0,z:0},axes);
+  assert.deepEqual(route, [{x:-30,z:-90},{x:-30,z:-30},{x:-30,z:0}]);
+  assert.ok(route.every(p => axes.includes(p.x) || axes.includes(p.z)));
+});
+
+test('police route handles a target on the same road without inventing a detour', () => {
+  const axes = [-90,-30,30,90];
+  const route = buildPoliceRoute({x:-30,z:-90},{x:20,z:-90},axes);
+  assert.deepEqual(route, [{x:20,z:-90}]);
+});
+
+test('police patrol cars, pursuit, lights and wanted HUD are integrated into the game loop', () => {
+  assert.ok(html.includes('function createPoliceUnit(points,index)'));
+  assert.ok(html.includes('const policeUnits=['));
+  assert.ok(html.includes('function policeUpdate(dt)'));
+  assert.ok(html.includes('movePoliceVehicle(unit,target,13+wantedLevel*2.2,dt)'));
+  assert.ok(html.includes('unit.policeLights[0].emissiveIntensity'));
+  assert.ok(html.includes("$('#wanted').textContent=wantedLevel"));
+  assert.ok(html.includes('policeUnits.forEach(c=>dot(c.g.position'));
+  assert.ok(html.includes('all.push(...cars,...traffic,...parked,...policeUnits)'));
+});
+
+test('taking an NPC vehicle raises wanted level and police react to nearby pedestrians', () => {
+  assert.ok(html.includes('stolenCars.push(c);createCarOwner(c);raiseWantedLevel()'));
+  assert.ok(html.includes('if(wantedLevel>0){let officer=null,officerDistance=28'));
+  assert.ok(html.includes('ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0'));
+});
+
+test('police siren audio only plays while a responding unit is nearby', () => {
+  assert.ok(html.includes('wantedLevel>0&&!paused&&S.sound&&t>policeAudioAt'));
+  assert.ok(html.includes('unit.responding&&dist(unit.g.position,pos())<120'));
+});
