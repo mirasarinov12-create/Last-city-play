@@ -916,7 +916,7 @@ test('police stop supports paying, a one-time warning and refusing the fine', ()
 });
 
 test('speeding summons a nearby patrol and adds a stop action to the HUD', () => {
-  assert.ok(html.includes('speedingStopReady(speedKmh,nearestPatrolDistance,speedingTimer,fineCooldown)'));
+  assert.ok(html.includes('speedingStopReady(speedKmh,nearestPatrolDistance,speedingTimer,fineCooldown,minimumSpeed)'));
   assert.ok(html.includes('trafficStopRequested=true'));
   assert.ok(html.includes('policeUpdate(dt)'));
   assert.ok(html.includes('Поговорить с полицейским'));
@@ -928,7 +928,7 @@ test('police stop state is cleared when the world resets', () => {
 });
 
 test('speeding detection respects road-specific limits and first-offence tolerance', () => {
-  const match = html.match(/function speedingStopReady\\(speedKmh,patrolDistance,elapsed,cooldown=0,minimumSpeed=90\\)\\{[^\\n]+\\}/);
+  const match = html.match(/function speedingStopReady\(speedKmh,patrolDistance,elapsed,cooldown=0,minimumSpeed=90\)\{[^\n]+\}/);
   assert.ok(match, 'speedingStopReady must accept a road-specific threshold');
   const ready = new Function(match[0] + '; return speedingStopReady;')();
   assert.equal(ready(67, 20, 2, 0, 68), false);
