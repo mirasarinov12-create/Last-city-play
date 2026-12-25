@@ -926,3 +926,14 @@ test('speeding summons a nearby patrol and adds a stop action to the HUD', () =>
 test('police stop state is cleared when the world resets', () => {
   assert.ok(html.includes('trafficStopRequested=false;trafficFine=0;trafficStopReason='));
 });
+
+test('speeding detection respects road-specific limits and first-offence tolerance', () => {
+  const match = html.match(/function speedingStopReady\\(speedKmh,patrolDistance,elapsed,cooldown=0,minimumSpeed=90\\)\\{[^\\n]+\\}/);
+  assert.ok(match, 'speedingStopReady must accept a road-specific threshold');
+  const ready = new Function(match[0] + '; return speedingStopReady;')();
+  assert.equal(ready(67, 20, 2, 0, 68), false);
+  assert.equal(ready(68, 20, 1.5, 0, 68), true);
+  assert.equal(ready(43, 20, 1.5, 0, 43), true);
+  assert.equal(ready(90, 20, 1.5, 0, 68), true);
+  assert.ok(html.includes('minimumSpeed=speedLimit+8'));
+});
