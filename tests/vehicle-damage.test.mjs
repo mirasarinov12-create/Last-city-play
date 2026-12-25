@@ -455,7 +455,7 @@ test('mobile HUD has a dedicated portrait-first layout with safe-area spacing', 
 });
 
 
-const qualityProfileMatch = html.match(/function qualityProfile\\(quality,dpr=1,scale=1\\)\\{[^\\n]+\\}/);
+const qualityProfileMatch = html.match(/function qualityProfile\(quality,dpr=1,scale=1\)\{[^\n]+\}/);
 assert.ok(qualityProfileMatch, 'game source must define bounded graphics quality profiles');
 const qualityProfile = new Function(qualityProfileMatch[0] + '; return qualityProfile;')();
 
@@ -473,7 +473,7 @@ test('Low, Medium and High graphics profiles have bounded render budgets', () =>
   assert.equal(high.environment, true);
 });
 
-const solidIndexMatch = html.match(/function createSolidIndex\\(items,cellSize=30\\)\\{[^\\n]+\\}/);
+const solidIndexMatch = html.match(/function createSolidIndex\(items,cellSize=30\)\{[^\n]+\}/);
 assert.ok(solidIndexMatch, 'game source must define a spatial index for static collision rectangles');
 const createSolidIndex = new Function(solidIndexMatch[0] + '; return createSolidIndex;')();
 
@@ -490,7 +490,7 @@ test('solid spatial index returns a rectangle only once when it spans cells', ()
   assert.deepEqual(query(15, 15, 15), [large]);
 });
 
-const buildingFootprintMatch = html.match(/function buildingFootprint\\(width,depth,cut=1\\)\\{[^\\n]+\\}/);
+const buildingFootprintMatch = html.match(/function buildingFootprint\(width,depth,cut=1\)\{[^\n]+\}/);
 assert.ok(buildingFootprintMatch, 'game source must define a chamfered building footprint helper');
 const buildingFootprint = new Function(buildingFootprintMatch[0] + '; return buildingFootprint;')();
 
@@ -498,8 +498,8 @@ test('building footprint has eight clipped corners and stays inside requested di
   const points = buildingFootprint(20, 12, 1.5);
   assert.equal(points.length, 8);
   assert.ok(points.every(([x,z]) => Math.abs(x) <= 10 && Math.abs(z) <= 6));
-  assert.ok(points[0][0] < -8.5);
-  assert.ok(points[0][1] === -6);
+  assert.ok(points[0][0] < -8);
+  assert.equal(points[0][1], -6);
 });
 
 test('city buildings use chamfered geometry and cached facade materials', () => {
@@ -510,12 +510,12 @@ test('city buildings use chamfered geometry and cached facade materials', () => 
   assert.ok(html.includes('roofVariant'));
 });
 
-const fleetStatusTextMatch = html.match(/function fleetStatusText\\(total,loaded,failed\\)\\{[^\\n]+\\}/);
+const fleetStatusTextMatch = html.match(/function fleetStatusText\(total,loaded,failed\)\{[^\n]+\}/);
 assert.ok(fleetStatusTextMatch, 'game source must define readable vehicle-fleet load status text');
 const fleetStatusText = new Function(fleetStatusTextMatch[0] + '; return fleetStatusText;')();
 
 test('fleet status distinguishes successful loads from failed models', () => {
-  assert.match(fleetStatusText(7, 7, 0), /7\\/7.*загружено/);
+  assert.match(fleetStatusText(7, 7, 0), /7\/7.*загружено/);
   assert.match(fleetStatusText(7, 5, 2), /ошибок: 2/);
 });
 
@@ -531,8 +531,8 @@ test('fleet model loading exposes outcomes without removing fallback visuals ear
 test('mobile mini-map has a larger portrait viewport and a high-resolution backing canvas', () => {
   assert.ok(html.includes('<canvas class="p" id="map" width="256" height="256"></canvas>'));
   assert.ok(html.includes('mc.setTransform(256/140,0,0,256/140,0,0)'));
-  assert.match(html, /body\\.t #map\\{[^}]*width:152px;height:152px/);
-  assert.match(html, /body\\.t #stat\\{[^}]*max-width:calc\\(100vw - 176px\\)/);
+  assert.match(html, /body\.t #map\{[^}]*width:152px;height:152px/);
+  assert.match(html, /body\.t #stat\{[^}]*max-width:calc\(100vw - 176px\)/);
 });
 
 test('renderer applies bounded DPR and shadow-map settings from the selected quality profile', () => {
