@@ -605,6 +605,7 @@ parked.forEach((c,i)=>{
 
 all.push(...cars,...traffic,...parked);
 function stepSuspension(offset,velocity,target,dt){const step=Math.max(0,Math.min(.05,Number(dt)||0)),travel=.22,spring=92,damping=14;let acceleration=(Math.max(-.08,Math.min(.08,Number(target)||0))-offset)*spring-velocity*damping;velocity+=acceleration*step;offset+=velocity*step;if(offset>travel){offset=travel;velocity=Math.min(0,velocity)}else if(offset< -travel){offset=-travel;velocity=Math.max(0,velocity)}return{offset,velocity}}
+function damagePlayerHealth(currentHealth,impactDamage){const hp=Number.isFinite(Number(currentHealth))?Math.max(0,Math.min(100,Number(currentHealth))):100,damage=Number.isFinite(Number(impactDamage))?Math.max(0,Number(impactDamage)):0;return Math.max(0,hp-damage)}
 function damageAfterImpact(currentDamage, impactSpeed) {
  const current=Number.isFinite(Number(currentDamage))?Math.max(0,Math.min(100,Number(currentDamage))):0;
  const impact=Number.isFinite(Number(impactSpeed))?Math.max(0,Number(impactSpeed)):0;
@@ -735,9 +736,9 @@ function person(shirt,pants){
  add(sph,shirtMat,0,1.88,-.12).scale.set(.23,.22,.15);
  limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}
 }
-const P={y:0,vy:0,car:null,t:0,invuln:0,respawnFlash:0,...person(0xc0453a,0x22252b)};
+const P={y:0,vy:0,car:null,t:0,invuln:0,respawnFlash:0,dead:false,...person(0xc0453a,0x22252b)};
 const pos=()=>(P.car?P.car.g:P.g).position;
-function hurt(n){if(P.invuln>0)return;S.hp=Math.max(0,S.hp-n);if(S.hp<=0){S.hp=100;S.money=Math.max(0,S.money-100);if(P.car){P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true}P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=0;P.invuln=2.5;P.respawnFlash=1.6;Missions.fail('Вы потеряли сознание. Больница: −$100');Save.write()}}
+function hurt(n){if(P.invuln>0||P.dead)return;S.hp=damagePlayerHealth(S.hp,n);P.invuln=1.05;if(S.hp<=0)die()}
 function vehicleExitCandidates(x,z,a){const rx=Math.cos(a),rz=-Math.sin(a),fx=Math.sin(a),fz=Math.cos(a);return[[rx,rz],[-rx,-rz],[fx,fz],[-fx,-fz]].map(([dx,dz])=>({x:x+dx*2.6,z:z+dz*2.6}))}
 function exitSpotClear(p,r,c){for(const s of solids){const x=Math.max(s.a,Math.min(p.x,s.b)),z=Math.max(s.c,Math.min(p.z,s.d));if(Math.hypot(p.x-x,p.z-z)<r-.001)return false}for(const v of all)if(v!==c&&v.g.visible&&Math.hypot(p.x-v.g.position.x,p.z-v.g.position.z)<2.7)return false;return true}
 function garageParkingSpot(c){for(let n=0;n<cars.length;n++){const i=(c.i+n)%cars.length,p={x:-17.5+i*5,z:-13};if(P.g.visible&&Math.hypot(p.x-P.g.position.x,p.z-P.g.position.z)<3.2)continue;if(exitSpotClear(p,2.2,c))return p}return null}
@@ -795,7 +796,7 @@ let go=1;for(const q of roads){const gap=(q-c.d*10-c.s)*c.d;if(gap>0&&gap<2.5&&!
 for(const o of[{g:{position:pos()}},...all]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))
 const want=c.max*go*(c.turn?.6:1);c.v+=(want-c.v)*Math.min(1,dt*(want>c.v?1.2:6));const s0=c.s;c.s+=c.v*c.d*dt;
 if(c.turn){const nh=c.turn>0?[-hz,hx]:[hz,-hx],ax=nh[0]?1:0,nd=nh[0]||nh[1],at=c.q+(ax?3.5:-3.5)*nd;if((at-s0)*c.d>=0&&(at-c.s)*c.d<0){const old=c.r;c.s=zAx?c.r-3.5*c.d:c.r+3.5*c.d;c.r=c.q;c.q=old;c.ax=ax;c.d=nd;c.turn=0;c.turns_=(c.turns_||0)+1}}
-if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2)}
+if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2);if(!P.car&&c.v>8&&dist(p,pos())<2.3){hurt((c.v-6)*2.2);c.v*=.18;if(!P.dead)UI.say('Вас задел автомобиль!')}}
 for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
 if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');continue}
 let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
@@ -843,6 +844,8 @@ shop(){this.open('Гараж · $'+S.money,[...types.map((t,i)=>[`${t[0]} — ${
 car(i){const t=types[i],l=S.up[i]||0;this.open(t[0]+'',[...(S.owned.includes(i)?[['Подать на парковку',()=>Economy.buy(i)],['Сменить цвет кузова',()=>Economy.paint(i)],[l<3?`Двигатель ${l}/3 → улучшить за $${500*(l+1)}`:'Двигатель 3/3',()=>Economy.upgrade(i)]]:[['Купить за $'+t[1],()=>Economy.buy(i)]]),['Назад',()=>this.shop()]]);$('box').insertAdjacentHTML('beforeend',`<small>Баланс: $${Math.floor(S.money)}</small>`)},
 settings(){const set=(k,n)=>()=>{S[k]=n;Save.write();resize();crowd();this.settings()};
 this.open('Настройки',[['Графика: '+['LOW','MEDIUM','HIGH'][S.quality]+((!S.quality)!=LOW?' (перезапустите игру)':''),set('quality',(S.quality+1)%3)],['Время: '+['цикл','день','ночь','утро','вечер'][S.time],set('time',(S.time+1)%5)],['Погода: '+['меняется','ясно','дождь','облачно'][S.weather],set('weather',(S.weather+1)%4)],['Звук: '+(S.sound?'вкл':'выкл'),set('sound',1-S.sound)],['Радио в машине: '+(S.radio?'вкл':'выкл'),set('radio',1-S.radio)],['Счётчик FPS: '+(S.fps?'вкл':'выкл'),set('fps',1-S.fps)],['Обзор: '+['близкий','обычный','дальний'][S.view??1],set('view',((S.view??1)+1)%3)],['Камера: '+['медленная','обычная','быстрая'][S.sens],set('sens',(S.sens+1)%3)],['Сбросить прогресс',e=>{const b=e.target;if(b.dataset.ok){try{localStorage.removeItem(Save.k)}catch{}Object.assign(S,Save.def());resetWorld();P.car=null;P.g.visible=true;P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=P.t=0;P.limbs.forEach(m=>m.rotation.set(0,0,0));Missions.cur=null;Save.write();this.main()}else{b.dataset.ok=1;b.textContent='Нажмите ещё раз для сброса'}}],['Назад',()=>this.main()]])}};
+function die(){if(P.dead)return;P.dead=true;S.hp=0;S.money=Math.max(0,S.money-100);if(P.car){P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true}P.g.position.set(60,.08,-120);P.g.rotation.set(0,0,0);P.y=P.vy=0;if(Missions.cur)Missions.fail('Задание провалено: персонаж погиб');Save.write();UI.open('ВЫ ПОГИБЛИ',[['Возродиться в больнице',()=>respawnPlayer()]]);$('box').insertAdjacentHTML('beforeend','<small>Здоровье закончилось. Потеряно $100. Город продолжает жить.</small>')}
+function respawnPlayer(){S.hp=100;P.dead=false;P.invuln=2.5;P.respawnFlash=1.6;P.g.position.set(60,.08,-120);P.g.rotation.set(0,0,0);P.y=P.vy=0;P.car=null;P.g.visible=true;Save.write();UI.close()}
 
 /* ===== Audio Manager ===== */
 const ear=new THREE.AudioListener();cam.add(ear);const ac=ear.context;
@@ -950,7 +953,7 @@ if(t){const a=near(p.x),b=near(t.z);mc.strokeStyle='#ff4fa0';mc.lineWidth=4;mc.b
 dot(V(60,-120),'#f80',5);dot(V(60,110),'#4cf',5);dot(SALON,'#f6c',5);if(!Missions.cur)list.forEach(m=>dot(m.s,'#'+m.c.toString(16).padStart(6,'0'),5));Missions.targets().forEach(q=>dot(q,'#fff',6));if(ev)dot(ev.p,'#fa0',6);cars.forEach(c=>c.g.visible&&dot(c.g.position,'#6cf',3));mc.restore();
 const a=(P.car?P.car.a:P.g.rotation.y);mc.save();mc.translate(70,92);mc.rotate(yaw-a);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,-8);mc.lineTo(5,6);mc.lineTo(-5,6);mc.fill();mc.restore();
 mc.fillStyle='#fff';mc.font='bold 11px sans-serif';if(t)mc.fillText(Math.round(dist(p,t))+' м',8,16)}
-function step(dt){P.invuln=Math.max(0,P.invuln-dt);P.respawnFlash=Math.max(0,P.respawnFlash-dt);$('respawnFade').style.opacity=String(Math.max(0,P.respawnFlash/1.6));const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+function step(dt){if(P.dead)return;P.invuln=Math.max(0,P.invuln-dt);P.respawnFlash=Math.max(0,P.respawnFlash-dt);$('respawnFade').style.opacity=String(Math.max(0,P.respawnFlash/1.6));const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
 if(press.KeyE)interact();looked-=dt;
 if(P.car){drive(P.car,dt,Math.max(-1,Math.min(1,iy-joy.z)),Math.max(-1,Math.min(1,ix)),keys.Space);if(P.car&&looked<0){const d=P.car.a-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4)}}
 else{const fw=iy-joy.z,mx=Math.sin(yaw)*fw-Math.cos(yaw)*ix,mz=Math.cos(yaw)*fw+Math.sin(yaw)*ix,l=Math.hypot(mx,mz),run=keys.ShiftLeft||Math.hypot(joy.x,joy.z)>.95,sp=run?13:6;
