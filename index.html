@@ -348,7 +348,9 @@ function replaceFleetVehicle(vehicle,file,paintColor,isBus=false){
   vehicle.body.children.forEach(o=>{o.visible=false});
   vehicle.wheels?.forEach(o=>{o.visible=false});
   vehicle.body.add(root);
-  vehicle.wheels=wheels;
+  // Keep the original wheel array intact for reset/restore snapshots.
+  // External GLB pivots are visual-only and must not replace the saved wheel objects.
+  vehicle.visualWheels=wheels;
   if(isBus)vehicle.rad=5.3;
   vehicle.externalModel=true;
  }).catch(error=>console.warn('Keeping built-in vehicle model; external GLB failed:',file,error));
@@ -523,7 +525,7 @@ let go=1;for(const q of roads){const gap=(q-c.d*10-c.s)*c.d;if(gap>0&&gap<2.5&&!
 for(const o of[{g:{position:pos()}},...all]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))
 const want=c.max*go*(c.turn?.6:1);c.v+=(want-c.v)*Math.min(1,dt*(want>c.v?1.2:6));const s0=c.s;c.s+=c.v*c.d*dt;
 if(c.turn){const nh=c.turn>0?[-hz,hx]:[hz,-hx],ax=nh[0]?1:0,nd=nh[0]||nh[1],at=c.q+(ax?3.5:-3.5)*nd;if((at-s0)*c.d>=0&&(at-c.s)*c.d<0){const old=c.r;c.s=zAx?c.r-3.5*c.d:c.r+3.5*c.d;c.r=c.q;c.q=old;c.ax=ax;c.d=nd;c.turn=0;c.turns_=(c.turns_||0)+1}}
-if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;c.wheels.forEach(w=>w.rotation.x+=c.v*dt*2)}
+if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2)}
 for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
 if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');continue}
 let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
