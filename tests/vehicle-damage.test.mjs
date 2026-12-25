@@ -431,10 +431,11 @@ test('external GLB wheels do not overwrite wheel references used by reset snapsh
 });
 
 test('external vehicle models are validated before built-in visuals are hidden', () => {
-  const validate = html.indexOf("if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
+  const validate = html.indexOf("if(!isBus&&wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
   const hide = html.indexOf('vehicle.body.children.forEach(o=>{o.visible=false})');
   assert.ok(validate >= 0 && hide > validate);
   assert.ok(html.includes('if(!Number.isFinite(scale)||scale<=0)throw new Error'));
+  assert.ok(html.includes('if(wheels.length>=4)vehicle.wheels?.forEach(o=>{o.visible=false})'));
 });
 
 
