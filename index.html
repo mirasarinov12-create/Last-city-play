@@ -251,7 +251,7 @@ const wheels=[];for(const x of[-1.04,1.04])for(const z of S_.wz){const h=new THR
 const w=(geo,m,dx)=>{const o=new THREE.Mesh(geo,m);o.position.x=dx;o.castShadow=true;h.add(o);return o};
 w(tyreG,dark,0);w(discG,M(0x2a2d33,.4,.8),-.02*q);w(lipG,chrome,.13*q);w(discG,chrome,.14*q).scale.set(.6,.3,.3);
 const n=type==3?5:type==4?10:type==2?6:7;for(let k=0;k<n;k++){const a=k*PI*2/n,o=w(unit,type==3||type>=6?dark:chrome,.11*q);o.scale.set(.05,.27,type==3?.09:.045);o.position.set(.11*q,Math.cos(a)*.15,Math.sin(a)*.15);o.rotation.x=a}
-h.scale.setScalar(r/.485);g.add(h);wheels.push(h);bx(.05,.2,.14,M(0xd01818),x+.04*q,r+.17,z-.08)}
+h.scale.setScalar(r/.485);h.userData.restY=r;h.userData.suspensionOffset=0;h.userData.suspensionVelocity=0;g.add(h);wheels.push(h);bx(.05,.2,.14,M(0xd01818),x+.04*q,r+.17,z-.08)}
 mergeParts(b);wheels.forEach(mergeParts);
 const bodyDamageSources=b.children.filter(o=>o.isMesh&&o.material===paint).map(o=>({mesh:o,basePositions:o.geometry.attributes.position.array.slice()}));
 const damageParts=[],midZ=(z0+z1)/2,[doorW]=val(S_.b,midZ),doorLen=Math.max(.85,Math.min(1.25,z1-z0-2.2));
@@ -273,6 +273,7 @@ for(const k of[0,1])box(.6,.2,.45,0,k-.5,2.62,0,amb.body,siren[k]);box(2.29,.25,
 traffic.unshift(amb,{ax:1,r:-30,d:1,s:0,v:0,max:8,rad:4,...bus()});
 const parked=[[-128,-60,3],[-112,-60,4],[-124,0,5],[-116,60,0],[-128,60,2]].map(([x,z,t])=>{const c=model(t,[0x8a1c1c,0x2e5d8a,0xd8d8d8,0x2f6b45,0x555a66][t%5]);c.g.position.set(x,0,z);return c});
 all.push(...cars,...traffic,...parked);
+function stepSuspension(offset,velocity,target,dt){const step=Math.max(0,Math.min(.05,Number(dt)||0)),travel=.22,spring=92,damping=14;let acceleration=(Math.max(-.08,Math.min(.08,Number(target)||0))-offset)*spring-velocity*damping;velocity+=acceleration*step;offset+=velocity*step;if(offset>travel){offset=travel;velocity=Math.min(0,velocity)}else if(offset< -travel){offset=-travel;velocity=Math.max(0,velocity)}return{offset,velocity}}
 function damageAfterImpact(currentDamage, impactSpeed) {
  const current=Number.isFinite(Number(currentDamage))?Math.max(0,Math.min(100,Number(currentDamage))):0;
  const impact=Number.isFinite(Number(impactSpeed))?Math.max(0,Number(impactSpeed)):0;
@@ -358,7 +359,7 @@ c.g.rotation.y=c.a;const B=c.body;c.odo=(c.odo||0)+f*dt;
 c.vp=(c.vp||0)+((-Math.max(-40,Math.min(40,(f-f0)/dt))*.0022-B.rotation.x)*70-(c.vp||0)*9)*dt;B.rotation.x+=c.vp*dt;B.rotation.z=-c.steer*Math.min(Math.abs(f),30)*.0028;const road=roads.some(r=>Math.abs(p.x-r)<7||Math.abs(p.z-r)<7),bump=Math.sin(p.x*1.9)*Math.sin(p.z*2.3)*(road?.05:.14)*Math.min(1,Math.abs(f)/10);c.hv=(c.hv||0)+((bump-B.position.y)*130-(c.hv||0)*11)*dt;B.position.y+=c.hv*dt;
 c.tailM.emissiveIntensity=braking||hand?3.5:.5;const blink=performance.now()%700<350;c.turns[0].emissiveIntensity=st<-.3&&blink?3:0;c.turns[1].emissiveIntensity=st>.3&&blink?3:0;
 const finish=paintDamageValues(S.dmg[c.i]||0);c.paint.clearcoat=finish.clearcoat;c.paint.roughness=finish.roughness;
-c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotation.y=n%2?-c.steer*.5/(1+Math.abs(f)/40):0})}
+c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotation.y=n%2?-c.steer*.5/(1+Math.abs(f)/40):0;const side=n<2?-1:1,front=n%2===0?1:-1,wx=p.x+Math.cos(c.a)*side*.92+Math.sin(c.a)*front*1.15,wz=p.z-Math.sin(c.a)*side*.92+Math.cos(c.a)*front*1.15,rough=(Math.sin(wx*.83)*Math.sin(wz*.61)+Math.sin((wx+wz)*.37)*.35)*.045,state=stepSuspension(w.userData.suspensionOffset||0,w.userData.suspensionVelocity||0,rough,dt);w.userData.suspensionOffset=state.offset;w.userData.suspensionVelocity=state.velocity;w.position.y=w.userData.restY+state.offset})}
 
 /* ===== Player Controller ===== */
 const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),torsoG=cap(.3,.45),legG=cap(.15,.66),armG=cap(.11,.62),headG=new THREE.SphereGeometry(.26,16,12),hairG=new THREE.SphereGeometry(.285,16,8,0,PI*2,0,PI*.52),pick=a=>a[Math.random()*a.length|0];
@@ -579,5 +580,3 @@ const sv=!paused&&service(),serviceCar=sv?(sv.n==='Отремонтироват�
 $('hint').textContent=h;$('hint').style.display=h?'':'none'});
 UI.main();$('load').remove();
 </script></body></html>
-
-<!-- City storefront visual pass: glass shop windows and striped awnings -->
