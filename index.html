@@ -700,9 +700,9 @@ renderer.toneMappingExposure=1.1;
 function mergeParts(g){const by=new Map();for(const o of[...g.children])if(o.isMesh){o.updateMatrix();const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q);g.remove(o)}
 for(const[m,a]of by){const geo=new THREE.BufferGeometry();for(const[n,k]of[['position',3],['normal',3],['uv',2]]){const d=new Float32Array(a.reduce((t,q)=>t+q.attributes[n].count*k,0));let at=0;for(const q of a){d.set(q.attributes[n].array,at);at+=q.attributes[n].array.length}geo.setAttribute(n,new THREE.BufferAttribute(d,k))}const o=new THREE.Mesh(geo,m);o.castShadow=true;g.add(o)}}
 /* отражения неба: пересчитываются только при смене освещения */
-let envRT=null,envL=-9,envD=-9;const envScene=new THREE.Scene(),pm=new THREE.PMREMGenerator(renderer);
+let envL=-9,envD=-9;const envScene=new THREE.Scene();let pm=null;
 function skyEnv(d,dusk){if(Math.abs(d-envL)<.15&&Math.abs(dusk-envD)<.25)return;envL=d;envD=dusk;if(!envScene.children.length){const g=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x3a3632}));g.position.y=-3;envScene.add(new THREE.Mesh(dome.geometry,dome.material),g)}
-const old=envRT;envRT=pm.fromScene(envScene,0,1,1000);scene.environment=envRT.texture;old?.dispose()}
+const old=envRT,generator=pm||(pm=new THREE.PMREMGenerator(renderer));envRT=generator.fromScene(envScene,0,1,1000);scene.environment=envRT.texture;old?.dispose()}
 /* фары: свет всегда в сцене, меняется только яркость */
 const head=new THREE.SpotLight(0xfff1d0,0,55,.55,.6,1.6);scene.add(head,head.target);
 const smokeM=new THREE.MeshBasicMaterial({color:0x666666,transparent:true,opacity:.35,depthWrite:false}),puffs=[...Array(8)].map(()=>{const o=new THREE.Mesh(sph,smokeM);scene.add(o);return o});
