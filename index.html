@@ -241,6 +241,32 @@ function building(x,z,w,d,h,color,glass,type){
    box(.07,1.5,.08,0xe4edf2,bx,1.48,f+q*.32);
   }
  }
+ // Rooftop service equipment and parapets make silhouettes less repetitive.
+ if(!glass&&type!=='ind'){
+  const roofY=h+crownH+.24,roofX=crownX,roofZ=crownZ;
+  for(const q of[-1,1]){
+   inst(unit,M(0x59636d,.85,.25),roofX+q*crownW*.22,roofY+.55,roofZ,Math.max(1.4,crownW*.2),1.1,Math.max(1.2,crownD*.22));
+   inst(unit,M(0x343d46,.8,.3),roofX+q*crownW*.22,roofY+1.14,roofZ,Math.max(1.1,crownW*.16),.12,Math.max(.9,crownD*.17));
+  }
+  for(const q of[-1,1]){
+   inst(unit,M(0xd8d4cc),x+q*(w/2-.18),h+.48,z,d*.9,.72,.24);
+   inst(unit,M(0xd8d4cc),x,h+.48,z+q*(d/2-.18),w*.9,.72,.24);
+  }
+ }
+ // Residential balconies with slim rails add readable depth to street facades.
+ if(type==='res'){
+  const balcony=M(0x687985,.62,.35),rail=M(0xd9e1e5,.42,.55);
+  const floors=Math.max(1,Math.floor((h-5)/3.8));
+  for(let floor=0;floor<floors;floor++){
+   const y=5.4+floor*3.8;
+   for(const q of[-1,1]){
+    const fz=z+q*(d/2+.82);
+    inst(unit,balcony,x,y-.08,fz,w*.62,.18,1.35);
+    inst(unit,rail,x,y+.42,fz+q*.62,w*.62,.12,.1);
+    for(const k of[-.29,0,.29])inst(unit,rail,x+k*w*.62,y+.2,fz+q*.62,.08,.48,.1);
+   }
+  }
+ }
  if(type=='res')for(let y=6.6;y<h-1.5;y+=3.3)for(const q of[-1,1]){
   box(w*.75,.2,1.2,0xd8d4cc,x,y,z+q*(d/2+.6));
   box(w*.75,.8,.1,0x39414f,x,y+.5,z+q*(d/2+1.15));
