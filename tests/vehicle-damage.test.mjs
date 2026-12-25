@@ -586,3 +586,20 @@ test('instanced scene batches upload matrices and compute culling bounds', () =>
   assert.ok(html.includes('o.instanceMatrix.needsUpdate=true'));
   assert.ok(html.includes('o.computeBoundingBox();o.computeBoundingSphere()'));
 });
+
+
+test('expanded city has a hospital landmark with a readable sign and ambulance bay', () => {
+  assert.ok(html.includes("civicSign('БОЛЬНИЦА'"));
+  assert.ok(html.includes('if(i===0&&j===-2)'));
+  assert.ok(html.includes('hospitalBoard'));
+  assert.ok(html.includes('solid(cx,cz+9,16,4)'));
+  assert.ok(html.includes('0xe84a4a'));
+});
+
+test('expanded city has a school landmark and a marked outdoor sports court', () => {
+  assert.ok(html.includes("civicSign('ШКОЛА'"));
+  assert.ok(html.includes('if(i===-1&&j===1)'));
+  assert.ok(html.includes('schoolBoard'));
+  assert.ok(html.includes('box(31,.12,13,0x397c53'));
+  assert.ok(html.includes('0xf5f5f0,cx,.22,cz+14'));
+});
