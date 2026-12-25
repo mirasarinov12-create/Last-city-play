@@ -282,7 +282,7 @@ test('touch joystick and action buttons release cleanly when pointer capture is 
   assert.ok(html.includes('j.onpointerup=j.onpointercancel=j.onlostpointercapture=end'));
   assert.ok(html.includes('b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0'));
   assert.ok(html.includes('function resetTouchInput(){joy.x=joy.z=0'));
-  assert.ok(html.includes("addEventListener('blur',()=>{for(const k in keys)keys[k]=0;resetTouchInput()})"));
+  assert.ok(html.includes("addEventListener('blur',()=>{if(!paused&&!P.dead)UI.main();for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()})"));
   assert.ok(html.includes("open(title,items){paused=true;resetTouchInput()"));
 });
 
