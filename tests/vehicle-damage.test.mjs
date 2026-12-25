@@ -410,6 +410,20 @@ test('failed external GLB loads are evicted from cache so a later attempt can re
   assert.ok(html.includes('request.catch(()=>{if(fleetCache.get(file)===request)fleetCache.delete(file)}'));
 });
 
+test('player and pedestrian characters keep four animated limb pivots after visual detailing', () => {
+  assert.ok(html.includes('function person(shirt,pants){'));
+  assert.ok(html.includes('Four animated limb pivots stay in the same order'));
+  assert.ok(html.includes('limbs.push(l)'));
+  assert.ok(html.includes('limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}'));
+});
+
+test('player character includes visible face and clothing details', () => {
+  assert.ok(html.includes('const faceWhite=M('));
+  assert.ok(html.includes('add(sph,faceWhite,x,2.225,.235)'));
+  assert.ok(html.includes('Hoodie collar, front zip and pocket seams'));
+  assert.ok(html.includes('A small hood volume behind the neck'));
+});
+
 test('external GLB wheels do not overwrite wheel references used by reset snapshots', () => {
   assert.ok(html.includes('vehicle.visualWheels=wheels'));
   assert.ok(html.includes('(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2)'));
