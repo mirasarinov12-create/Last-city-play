@@ -247,16 +247,21 @@ function calculateDentVertex(x,y,z,bounds,dents){
  const lowY=dentSmooth(y,.32,.5)*(1-dentSmooth(y,1.08,1.38));
  const front=dentSmooth(z,bounds.z1-.82,bounds.z1+.035)*lowY*(1-dentSmooth(Math.abs(x),bounds.frontW*.82,bounds.frontW*1.13));
  const rear=(1-dentSmooth(z,bounds.z0-.035,bounds.z0+.82))*lowY*(1-dentSmooth(Math.abs(x),bounds.rearW*.82,bounds.rearW*1.13));
- dz-=.065*(dents.front||0)*front;
- dz+=.065*(dents.rear||0)*rear;
- dy-=.018*(dents.front||0)*front+.018*(dents.rear||0)*rear;
+ const frontDepth=(dents.front||0)>=3?.34:(dents.front||0)*.065;
+ const rearDepth=(dents.rear||0)>=3?.34:(dents.rear||0)*.065;
+ dz-=frontDepth*front;
+ dz+=rearDepth*rear;
+ dy-=((dents.front||0)>=3?.075:(dents.front||0)*.018)*front+((dents.rear||0)>=3?.075:(dents.rear||0)*.018)*rear;
  const doorStart=bounds.midZ-bounds.doorLen/2,doorEnd=bounds.midZ+bounds.doorLen/2;
  const along=dentSmooth(z,doorStart,doorStart+.28)*(1-dentSmooth(z,doorEnd-.28,doorEnd));
  const sideY=dentSmooth(y,.38,.53)*(1-dentSmooth(y,1.02,1.28));
  const sideEdge=dentSmooth(Math.abs(x),bounds.doorW*.7,bounds.doorW*1.025)*along*sideY;
- dx+=.06*(dents.left||0)*sideEdge;
- dx-=.06*(dents.right||0)*sideEdge;
- dy-=.025*((dents.left||0)+(dents.right||0))*sideEdge;
+ const leftDepth=(dents.left||0)>=3?.3:(dents.left||0)*.06;
+ const rightDepth=(dents.right||0)>=3?.3:(dents.right||0)*.06;
+ dx+=leftDepth*sideEdge;
+ dx-=rightDepth*sideEdge;
+ const sideDrop=((dents.left||0)+(dents.right||0))>=3?.075:((dents.left||0)+(dents.right||0))*.025;
+ dy-=sideDrop*sideEdge;
  const ripple=Math.sin(x*19+z*23+y*11)*.007*sideEdge*((dents.left||0)+(dents.right||0));
  dz+=ripple;
  return [x+dx,y+dy,z+dz]
