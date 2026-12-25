@@ -120,9 +120,45 @@ for(const r of roads)for(let t=-150;t<=150;t+=12){box(14,.1,12.05,0x60666d,r,0,t
 for(const r of roads)for(let t=-150;t<=150;t+=8){if(roads.some(q=>Math.abs(q-t)<13))continue;for(const o of[-.25,.25]){box(.14,.02,8,0xf0b820,r+o,.07,t);box(8,.02,.14,0xf0b820,t,.07,r+o)}for(const o of[-6,6]){box(.16,.02,4,0xeeeeee,r+o,.07,t);box(4,.02,.16,0xeeeeee,t,.07,r+o)}}
 const tri=new THREE.CylinderGeometry(1,1,1,3);
 for(const x of roads)for(const z of roads)for(const q of[-1,1]){const white=M(0xeeeeee);box(.3,.02,2.4,0xeeeeee,x-3.5*q,.07,z-15*q);inst(tri,white,x-3.5*q,.07,z-13*q,.8,.02,.8,q>0?0:PI);box(2.4,.02,.3,0xeeeeee,x-15*q,.07,z+3.5*q);inst(tri,white,x-13*q,.07,z+3.5*q,.8,.02,.8,q*PI/2)}
-for(const x of roads)for(const z of roads)for(let i=-5;i<=5;i+=2){box(.8,.02,2.5,0xdddddd,x+i,.07,z+9);box(2.5,.02,.8,0xdddddd,x+9,.07,z+i)}
+for(const x of roads)for(const z of roads)for(let i=-5;i<=5;i+=2){for(const q of[-1,1]){box(.8,.025,2.5,0xf5f5f0,x+i,.075,z+q*9);box(2.5,.025,.8,0xf5f5f0,x+q*9,.075,z+i)}}
 const bulbM=new Std({color:0xfff2c0,emissive:0xffc860});
-for(const x of roads)for(const z of roads){box(.25,6,.25,0x222222,x+8,3,z+8);box(1,.4,1,0,x+8,6.2,z+8,scene,bulbM);solid(x+8,z+8,.4,.4)}
+const signalBlack=M(0x202b36,.25,.7),signalRed=new Std({color:0xff3434,emissive:0xff1717,emissiveIntensity:.65}),signalAmber=new Std({color:0xffc12d,emissive:0xff9a16,emissiveIntensity:.45}),signalGreen=new Std({color:0x37e477,emissive:0x12b95a,emissiveIntensity:.55});
+for(const x of roads)for(const z of roads){
+ for(const q of[-1,1])for(const side of[-1,1]){
+  const px=x+q*8,pz=z+side*8;
+  box(.22,6,.22,0x303943,px,3,pz);
+  box(1.2,.18,.18,0x303943,px+q*.48,5.8,pz);
+  box(.72,2,.42,0x17232e,px+q*.82,4.8,pz);
+  box(.42,.42,.08,0,px+q*.82,5.38,pz+.23,scene,signalRed);
+  box(.42,.42,.08,0,px+q*.82,4.8,pz+.23,scene,signalAmber);
+  box(.42,.42,.08,0,px+q*.82,4.22,pz+.23,scene,signalGreen);
+  box(.3,6,.3,0x343b43,px,3,pz);
+ }
+ box(.25,6,.25,0x222222,x+8,3,z+8);box(1,.4,1,0,x+8,6.2,z+8,scene,bulbM);
+}
+// Tall pedestrian streetlights and small sidewalk furniture.
+const lampGlow=new Std({color:0xfff0c5,emissive:0xffd98a,emissiveIntensity:.8});
+for(const r of roads)for(let t=-120;t<=120;t+=40)for(const side of[-1,1]){
+ const x=r+side*10.2,z=t;
+ box(.22,7,.22,0x38434d,x,3.5,z);
+ box(2.8,.16,.16,0x38434d,x+side*1.25,6.8,z);
+ box(.9,.16,.65,0,x+side*2.35,6.65,z,scene,lampGlow);
+ box(.24,1.1,.24,0x303943,x,0.55,z);
+}
+for(const r of roads)for(let t=-110;t<=110;t+=55)for(const side of[-1,1]){
+ const x=r+side*10.5,z=t;
+ box(2.8,.22,.85,0x8b6848,x,.72,z);
+ box(2.8,.16,.18,0x594432,x,.88,z-.34);
+ box(2.8,.16,.18,0x594432,x,.88,z+.34);
+ for(const q of[-1,1])box(.16,.65,.16,0x343b43,x+q*1.2,.34,z);
+}
+// Low planters and street trees along the main pedestrian routes.
+for(const r of roads)for(let t=-135;t<=135;t+=90)for(const side of[-1,1]){
+ const x=r+side*13,z=t;
+ box(3.8,.45,3.8,0xb7c6c9,x,.28,z);
+ box(3.3,.28,3.3,0x456e43,x,.62,z);
+ tree(x,z);
+}
 const pyr=new THREE.ConeGeometry(1,1,4).rotateY(PI/4),winM=new Std({color:0x35506e,emissive:0xffc860,roughness:.1});facades.push(winM);
 function house(x,z,s){const c=[0xf1e6d0,0xcfe0e8,0xe9c4a8,0xdfe8c8][Math.random()*4|0],q=Math.sign(s);
 box(10,4.2,8,c,x,2.1,z);inst(pyr,M([0xa3452f,0x4a5568,0x7c4a32][Math.random()*3|0]),x,5.8,z,8,3.2,6.6);box(1,2,1,0x8a4a3a,x+3,6,z);
