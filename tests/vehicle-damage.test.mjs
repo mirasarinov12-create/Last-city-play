@@ -226,3 +226,37 @@ test('each car wheel stores independent suspension state', () => {
   assert.ok(html.includes('h.userData.restY=r;h.userData.suspensionOffset=0;h.userData.suspensionVelocity=0'));
   assert.ok(html.includes('w.userData.suspensionVelocity=state.velocity;w.position.y=w.userData.restY+state.offset'));
 });
+
+
+test('pedestrians stay knocked down before being hidden and respawn later', () => {
+  assert.ok(html.includes('q.fall=22'));
+  assert.ok(html.includes('q.g.visible=false;q.respawn=8'));
+  assert.ok(html.includes('if(!q.g.visible&&q.respawn<=0)continue;'));
+  assert.ok(html.includes('if(q.respawn<=0){q.g.position.set(q.x,.08,q.z)'));
+});
+
+test('benches, planters and park shrubs are registered as collision solids', () => {
+  assert.ok(html.includes('solid(x,z,2.9,1.05)'));
+  assert.ok(html.includes('solid(x,z,3.8,3.8)'));
+  assert.ok(html.includes('solid(cx-21.5,cz+t,1.8,2.2)'));
+});
+
+test('wrecked vehicles keep their selected paint instead of turning black', () => {
+  assert.ok(!html.includes('paint.color.set(0x292929)'));
+  assert.ok(html.includes('if(c.paint)repaint(c)'));
+});
+
+test('a destroyed starter car cannot softlock a new player with no other vehicle', () => {
+  assert.ok(html.includes('S.owned.length===1&&S.owned[0]===0&&(S.dmg[0]||0)>=100'));
+  assert.ok(html.includes('S.dmg[0]=0;S.panelHits[0]=0;S.fuel[0]=100;cars[0].wrecked=false'));
+});
+
+test('hospital respawn exits the vehicle and restores the player safely', () => {
+  assert.ok(html.includes('P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true'));
+  assert.ok(html.includes('P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=0'));
+  assert.ok(html.includes('P.respawnFlash=1.6'));
+});
+
+test('mission beacons are hidden unless the player is nearby', () => {
+  assert.ok(html.includes('l.b.visible=!m&&dist(pos(),l.s)<34'));
+});
