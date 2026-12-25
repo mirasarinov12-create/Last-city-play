@@ -440,8 +440,9 @@ $('mis').innerHTML=`<b>${m.n}</b> ${this.k}/${m.p.length}${m.t?' · '+Math.ceil(
 /* ===== City Life ===== */
 const sig=[0,1].map(()=>[0xff2020,0xffbb00,0x20ff60].map(c=>new Std({color:0x151515,emissive:c})));
 for(const x of roads)for(const z of roads)for(const q of[-1,1]){const px=x+8*q,pz=z+8*q;box(.25,6.4,.25,0x2b2f33,px,3.2,pz);for(const ax of[0,1]){const lx=ax?px:px-5*q,lz=ax?pz-5*q:pz;box(ax?.16:5,.16,ax?5:.16,0x2b2f33,(px+lx)/2,6.2,(pz+lz)/2);box(.55,1.7,.55,0x111111,lx,5.6,lz);sig[ax].forEach((m,k)=>box(ax?.66:.34,.34,ax?.34:.66,0,lx,6.15-k*.55,lz,scene,m))}}
-const blocks=[-120,-60,0,60,120],peds=Array.from({length:touch?12:26},(_,n)=>({x:blocks[n%5],z:blocks[(n*3+n/5|0)%5],u:n*31%160,fall:0,respawn:0,...person([0x3b82f6,0xf59e0b,0x10b981,0xec4899,0xe5e7eb][n%5],0x374151)}));
+const blocks=[-120,-60,0,60,120],peds=Array.from({length:touch?12:26},(_,n)=>({x:blocks[n%5],z:blocks[(n*3+n/5|0)%5],u:n*31%160,pace:.86+(n%6)*.055,pause:0,fall:0,respawn:0,...person([0x3b82f6,0xf59e0b,0x10b981,0xec4899,0xe5e7eb][n%5],0x374151)}));
 function pedestrianTrafficYield(vehicle,pedestrian,dirX,dirZ){const dx=pedestrian.x-vehicle.x,dz=pedestrian.z-vehicle.z,ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX);if(ahead<=0||ahead>=13||lateral>=2.4)return 1;return Math.max(0,(ahead-6.5)/6.5)}
+function pedestrianPauseDuration(roll){return roll<.12?1.2+roll/.12*2:0}
 const rg=new THREE.BufferGeometry(),ra=[];for(let i=0;i<700;i++){const x=R(-40,40),y=R(0,20),z=R(-40,40);for(const o of[0,20])ra.push(x,y+o,z,x,y+o+.8,z)}rg.setAttribute('position',new THREE.Float32BufferAttribute(ra,3));
 const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xaac4e8,transparent:true,opacity:.5}));rain.frustumCulled=false;scene.add(rain);
 const tv=new THREE.Vector3(),CN=[[-20,-20],[20,-20],[20,20],[-20,20]];
@@ -457,9 +458,9 @@ if(c.turn){const nh=c.turn>0?[-hz,hx]:[hz,-hx],ax=nh[0]?1:0,nd=nh[0]||nh[1],at=c
 if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;c.wheels.forEach(w=>w.rotation.x+=c.v*dt*2)}
 for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
 if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');continue}
-let x,z,ang,walk=1;const sp=(car&&car<12?7:1.4+q.g.scale.x*.5);
+let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
 if(q.go){const o=q.go,[cx,cz]=CN[o.k];if(o.t>0||green[o.dx?1:0])o.t+=dt*3.5/20;else walk=0;x=cx+o.dx*20*o.t;z=cz+o.dz*20*o.t;ang=Math.atan2(o.dx,o.dz);x+=q.x;z+=q.z;if(o.t>=1){q.x+=o.dx*60;q.z+=o.dz*60;q.u=o.nk*40;q.go=0;q.done=(q.done||0)+1}}
-else{const k0=q.u/40|0;q.u=(q.u+dt*sp)%160;let k=q.u/40|0;if(k!=k0&&Math.random()<.45){const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}}
+else{const k0=q.u/40|0;if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}else{q.u=(q.u+dt*sp)%160;let k=q.u/40|0;if(k!=k0){const pause=pedestrianPauseDuration(Math.random());if(pause){q.u=k*40;q.pause=pause;walk=0}else if(Math.random()<.45){const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}}}}}
 k=q.u/40|0;const f=q.u%40-20,[lx,lz]=[[f,-20],[20,f],[-f,20],[-20,-f]][k];x=q.x+lx;z=q.z+lz;ang=[PI/2,0,-PI/2,PI][k]}
 m.set(x,.08,z);q.g.rotation.set(0,ang,0);const sw=walk?Math.sin(T*(car&&car<12?14:7)+q.u)*.6:0;q.limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?sw:-sw)}
 siren.forEach((m,k)=>m.emissiveIntensity=(T*4|0)%2==k?3:.1);
