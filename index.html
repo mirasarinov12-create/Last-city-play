@@ -248,7 +248,7 @@ if(type==2)for(const x of[-.75,.75]){bx(.07,.07,1.7,chrome,x,2.3,-.95);bx(.07,.1
 const seat=M(0x2b2f38,.8),drv=new THREE.Group();b.add(drv);
 for(const z of type==1?[re-.55]:[re-.6,rs+.2]){const y=belt(z),h=val(C,z)[1]-y;for(const x of[-.42,.42]){bx(.5,h*.55,.12,seat,x,y+h*.24,z-.08);bx(.24,h*.18,.1,seat,x,y+h*.62,z-.08)}}
 {const y=belt(re-.35),h=val(C,re-.35)[1]-y;bx(1.55,.08,.34,seat,0,belt(re+.2)+.03,re+.22);put(wheelG,dark,.42,y+.1,re+.02).rotation.x=-.4;
-const d=(geo,m,yy,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(.42,yy,re-.45);o.scale.set(sx,sy,sz);drv.add(o)};d(sph,M(0x2f6fbd),y+h*.2,.44,h*.6,.3);d(sph,M(0xd9a47a),y+h*.6,.3,.32,.3);mergeParts(drv)}
+const driverShirt=M(0x2f6fbd),driverSkin=M(0xd9a47a),driverPants=M(0x252b34),d=(geo,m,x,yy,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,yy,z);o.scale.set(sx,sy,sz);o.castShadow=true;drv.add(o);return o};d(sph,driverShirt,.42,y+h*.2,re-.45,.34,h*.46,.23);d(sph,driverSkin,.42,y+h*.6,re-.45,.24,.27,.24);for(const side of[-1,1]){d(sph,driverShirt,.42+side*.18,y+h*.36,re-.23,.09,.1,.3);d(sph,driverSkin,.42+side*.16,y+h*.34,re+.015,.075,.07,.075);d(sph,driverPants,.42+side*.13,y+.055,re-.43,.13,.17,.16)}mergeParts(drv)}
 const wheels=[];for(const x of[-1.04,1.04])for(const z of S_.wz){const h=new THREE.Group(),q=Math.sign(x);h.position.set(x,r,z);
 const w=(geo,m,dx)=>{const o=new THREE.Mesh(geo,m);o.position.x=dx;o.castShadow=true;h.add(o);return o};
 w(tyreG,dark,0);w(discG,M(0x2a2d33,.4,.8),-.02*q);w(lipG,chrome,.13*q);w(discG,chrome,.14*q).scale.set(.6,.3,.3);
@@ -374,7 +374,9 @@ limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}}
 const P={y:0,vy:0,car:null,t:0,invuln:0,respawnFlash:0,...person(0xc0453a,0x22252b)};
 const pos=()=>(P.car?P.car.g:P.g).position;
 function hurt(n){if(P.invuln>0)return;S.hp=Math.max(0,S.hp-n);if(S.hp<=0){S.hp=100;S.money=Math.max(0,S.money-100);if(P.car){P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true}P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=0;P.invuln=2.5;P.respawnFlash=1.6;Missions.fail('Вы потеряли сознание. Больница: −$100');Save.write()}}
-function exit(){const c=P.car;if(Math.hypot(c.vx,c.vz)>6)return UI.say('Сначала притормозите');const p=c.g.position;P.g.position.set(p.x+Math.cos(c.a)*2.6,0,p.z-Math.sin(c.a)*2.6);collide(P.g.position,.5);c.vx=c.vz=0;P.car=null;P.g.visible=true}
+function vehicleExitCandidates(x,z,a){const rx=Math.cos(a),rz=-Math.sin(a),fx=Math.sin(a),fz=Math.cos(a);return[[rx,rz],[-rx,-rz],[fx,fz],[-fx,-fz]].map(([dx,dz])=>({x:x+dx*2.6,z:z+dz*2.6}))}
+function exitSpotClear(p,r,c){for(const s of solids){const x=Math.max(s.a,Math.min(p.x,s.b)),z=Math.max(s.c,Math.min(p.z,s.d));if(Math.hypot(p.x-x,p.z-z)<r-.001)return false}for(const v of all)if(v!==c&&v.g.visible&&Math.hypot(p.x-v.g.position.x,p.z-v.g.position.z)<2.7)return false;return true}
+function exit(){const c=P.car;if(!c)return;if(Math.hypot(c.vx,c.vz)>6)return UI.say('Сначала притормозите');const p=c.g.position;let spot=null;for(const q of vehicleExitCandidates(p.x,p.z,c.a)){const candidate=V(q.x,q.z);collide(candidate,.55);if(exitSpotClear(candidate,.55,c)){spot=candidate;break}}if(!spot)return UI.say('Нет безопасного места для выхода. Немного переместите машину.');P.g.position.set(spot.x,0,spot.z);P.g.rotation.y=c.a;c.vx=c.vz=0;P.car=null;P.g.visible=true}
 
 /* ===== Economy Manager ===== */
 function paintDamageValues(damage){const d=Number.isFinite(Number(damage))?Math.max(0,Math.min(100,Number(damage))):0;return{clearcoat:.65*(1-d/100),roughness:.38+d*.004}}

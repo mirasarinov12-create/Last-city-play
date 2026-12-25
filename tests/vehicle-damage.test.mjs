@@ -283,3 +283,25 @@ test('touch joystick and action buttons release cleanly when pointer capture is 
   assert.ok(html.includes("addEventListener('blur',()=>{for(const k in keys)keys[k]=0;resetTouchInput()})"));
   assert.ok(html.includes("open(title,items){paused=true;resetTouchInput()"));
 });
+
+
+test('vehicle driver model includes visible arms, hands and legs around the steering position', () => {
+  assert.ok(html.includes('driverShirt=M(0x2f6fbd)'));
+  assert.ok(html.includes('d(sph,driverSkin,.42,y+h*.34,re+.015'));
+  assert.ok(html.includes('d(sph,driverPants,.42+side*.13'));
+  assert.ok(html.includes('mergeParts(drv)'));
+});
+
+test('vehicle exit candidates try both sides and both ends of the car', () => {
+  const match = html.match(/function vehicleExitCandidates\\(x,z,a\\)\\{[\\s\\S]*?\\n\\}/);
+  assert.ok(match, 'exit candidate helper must exist');
+  const candidates = new Function(match[0] + '; return vehicleExitCandidates;')()(10,20,0);
+  assert.deepEqual(candidates.map(p => [p.x,p.z]), [[12.6,20],[7.4,20],[10,22.6],[10,17.4]]);
+});
+
+test('player can only exit a stopped vehicle into a clear spot', () => {
+  assert.ok(html.includes('if(Math.hypot(c.vx,c.vz)>6)return UI.say(\'Сначала притормозите\')'));
+  assert.ok(html.includes('if(exitSpotClear(candidate,.55,c))'));
+  assert.ok(html.includes("if(!spot)return UI.say('Нет безопасного места для выхода."));
+  assert.ok(html.includes('P.g.position.set(spot.x,0,spot.z);P.g.rotation.y=c.a'));
+});
