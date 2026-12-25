@@ -983,6 +983,7 @@ for(const b of document.querySelectorAll('.tb')){const k=b.dataset.k;b.onpointer
 j.onpointerdown=e=>{j.setPointerCapture(e.pointerId);mv(e)};j.onpointermove=e=>{if(j.hasPointerCapture(e.pointerId))mv(e)};j.onpointerup=j.onpointercancel=j.onlostpointercapture=end}
 $('pbtn').onclick=()=>UI.main();
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!paused)UI.main()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!paused&&!P.dead)UI.main();for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()}});
 
 /* ===== Loop ===== */
 let hour=16.8;const mc=$('map').getContext('2d'),clock=new THREE.Clock(),camT=new THREE.Vector3();
