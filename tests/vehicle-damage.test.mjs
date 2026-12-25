@@ -937,3 +937,25 @@ test('speeding detection respects road-specific limits and first-offence toleran
   assert.equal(ready(90, 20, 1.5, 0, 68), true);
   assert.ok(html.includes('minimumSpeed=speedLimit+8'));
 });
+
+
+test('mobile HUD keeps portrait and landscape layouts instead of overriding them globally', () => {
+  assert.ok(html.includes('body.t .tb[data-k="KeyH"]{right:94px;bottom:calc(154px'));
+  assert.ok(html.includes('body.t .tb[data-k="KeyH"]{right:84px;bottom:calc(138px'));
+  assert.ok(html.includes('body.t #mis{top:calc(8px + env(safe-area-inset-top,0px))'));
+  assert.ok(!html.includes('style="right:100px;bottom:180px"'));
+  assert.ok(!html.includes('body.t #mis{top:calc(250px + env(safe-area-inset-top,0px))}'));
+  assert.ok(!html.includes('body.t #spd{bottom:auto;right:auto;left:10px;top:142px}'));
+});
+
+test('mobile touch buttons receive their positions from responsive CSS', () => {
+  for (const key of ['KeyH','KeyE','Space','KeyW','KeyS']) {
+    assert.ok(html.includes('data-k="' + key + '"'));
+  }
+  assert.ok(!html.includes('style="right:20px;bottom:180px"'));
+  assert.ok(!html.includes('body.t .tb{bottom:calc(20px + env(safe-area-inset-bottom,0px))}'));
+});
+
+test('failed service payment does not eject the player or continue to another interaction', () => {
+  assert.ok(html.includes("if(S.money<n)return UI.say('Не хватает денег: нужно $'+n)"));
+});
