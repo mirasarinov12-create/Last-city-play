@@ -173,7 +173,7 @@ return[A,B].map(ix=>{const q=g.clone();q.setIndex(ix);return q})}
 const mirror=h=>h.slice().reverse().map(([x,y])=>[-x,y]);
 const wheelG=new THREE.TorusGeometry(.17,.028,6,18),tyreG=new THREE.TorusGeometry(.35,.135,12,26).rotateY(PI/2),lipG=new THREE.TorusGeometry(.29,.028,6,26).rotateY(PI/2),discG=new THREE.CylinderGeometry(.27,.27,.08,20).rotateZ(PI/2),sph=new THREE.SphereGeometry(.5,14,10);
 function model(type,color){const S_=SH[type],r=S_.r,z0=S_.b[0][0],z1=S_.b.at(-1)[0],g=new THREE.Group(),b=new THREE.Group();g.add(b);
-const paint=new Phys({color,roughness:.32,metalness:.5,clearcoat:1,clearcoatRoughness:.03,side:2}),glass=new Phys({color:0x16283a,roughness:.02,metalness:.35,transparent:true,opacity:.42,depthWrite:false}),dark=M(0x0c0e12,.55,.2),chrome=M(0xd5dae0,.22,1),
+const paint=new Phys({color,roughness:.38,metalness:.12,clearcoat:.65,clearcoatRoughness:.12,side:2}),glass=new Phys({color:0x16283a,roughness:.02,metalness:.35,transparent:true,opacity:.42,depthWrite:false}),dark=M(0x0c0e12,.55,.2),chrome=M(0xd5dae0,.22,1),
 tailM=new Std({color:0x700606,emissive:0xff1010,emissiveIntensity:.5}),turns=[0,1].map(()=>new Std({color:0x8a4a00,emissive:0xff9000,emissiveIntensity:0}));
 const put=(geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;b.add(o);return o};
 const bx=(w,h,d,m,x,y,z)=>put(unit,m,x,y,z,w,h,d),bar=(p,q,t,m)=>{const a=new THREE.Vector3(...p),c=new THREE.Vector3(...q),o=put(unit,m,0,0,0,t,t,a.distanceTo(c));o.position.copy(a).add(c).multiplyScalar(.5);o.lookAt(c)};
