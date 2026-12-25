@@ -456,7 +456,7 @@ test('mobile HUD has a dedicated portrait-first layout with safe-area spacing', 
 
 
 
-const footprintMatch = html.match(/function buildingFootprint\\(w,d,cut\\)\\{[\\s\\S]*?\\n\\}/);
+const footprintMatch = html.match(/function buildingFootprint\(w,d,cut\)\{[\s\S]*?\n\}/);
 test('building footprint cuts corners instead of using a plain rectangle', () => {
   assert.ok(footprintMatch, 'game source must define a chamfered building footprint');
   const buildingFootprint = new Function(footprintMatch[0] + '; return buildingFootprint;')();
@@ -467,8 +467,8 @@ test('building footprint cuts corners instead of using a plain rectangle', () =>
   assert.ok(points.some(([x,z]) => Math.abs(x) === 10 && Math.abs(z) < 6));
 });
 
-const buildIndexMatch = html.match(/function buildSolidIndex\\(solids,cellSize=32\\)\\{[\\s\\S]*?\\n\\}/);
-const queryIndexMatch = html.match(/function querySolidIndex\\(index,x,z,r=0\\)\\{[\\s\\S]*?\\n\\}/);
+const buildIndexMatch = html.match(/function buildSolidIndex\(solids,cellSize=32\)\{[\s\S]*?\n\}/);
+const queryIndexMatch = html.match(/function querySolidIndex\(index,x,z,r=0\)\{[\s\S]*?\n\}/);
 test('spatial solid index finds colliders that touch a cell boundary', () => {
   assert.ok(buildIndexMatch && queryIndexMatch, 'game source must define spatial solid indexing helpers');
   const buildSolidIndex = new Function(buildIndexMatch[0] + '; return buildSolidIndex;')();
@@ -490,7 +490,7 @@ test('spatial solid index returns a wide collider only once', () => {
   assert.equal(found[0],wide);
 });
 
-const qualityMatch = html.match(/function qualityProfile\\(quality,isTouch,dpr\\)\\{[\\s\\S]*?\\n\\}/);
+const qualityMatch = html.match(/function qualityProfile\(quality,isTouch,dpr\)\{[\s\S]*?\n\}/);
 test('medium and high quality cap GPU cost without disabling desktop shadows', () => {
   assert.ok(qualityMatch, 'game source must define a quality profile');
   const qualityProfile = new Function(qualityMatch[0] + '; return qualityProfile;')();
