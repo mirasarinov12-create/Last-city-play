@@ -35,6 +35,8 @@ jobs:
           Path("/tmp/last-city.mjs").write_text(scripts[0], encoding="utf-8")
           PY
           node --check /tmp/last-city.mjs
+      - name: Run vehicle damage regression tests
+        run: node --test tests/vehicle-damage.test.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
