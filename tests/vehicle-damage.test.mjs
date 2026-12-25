@@ -444,3 +444,12 @@ test('player car wheels extend visibly beyond the body shell', () => {
   assert.ok(html.includes('h.position.set(x,r+.025,z)'));
   assert.ok(html.includes('lipG=new THREE.TorusGeometry(.32,.026,7,30).rotateY(PI/2)'));
 });
+
+
+test('mobile HUD has a dedicated portrait-first layout with safe-area spacing', () => {
+  assert.ok(html.includes('@media (pointer:coarse) and (orientation:portrait)'));
+  assert.ok(html.includes('body.t #map{top:calc(10px + env(safe-area-inset-top,0px))'));
+  assert.ok(html.includes('body.t .tb[data-k="KeyW"]'));
+  assert.ok(html.includes('body.t #joy{left:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px))'));
+  assert.ok(html.includes('@media (pointer:coarse) and (orientation:landscape)'));
+});
