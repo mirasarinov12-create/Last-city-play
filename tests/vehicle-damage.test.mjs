@@ -734,7 +734,7 @@ test('wanted timer counts down after the player leaves the police search area', 
   assert.equal(wantedTimerAfter(2, 5, false), 0);
 });
 
-const roadPointMatch = html.match(/function nearestPoliceRoadPoint\(point,axes\)\{[\s\S]*?\n\}/);
+const roadPointMatch = html.match(/function nearestPoliceRoadPoint\(point,axes\)\{[^\n]+\}/);
 const policeRouteMatch = html.match(/function buildPoliceRoute\(start,target,axes\)\{[\s\S]*?\n\}/);
 assert.ok(roadPointMatch && policeRouteMatch, 'police route helpers must exist');
 const buildPoliceRoute = new Function(
