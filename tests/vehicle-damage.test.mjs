@@ -404,3 +404,15 @@ test('traffic fleet uses the verified CC0 GLB model endpoints', () => {
   assert.ok(html.includes('vehicle.body.add(root)'));
   assert.ok(html.includes('vehicle.externalModel=true'));
 });
+
+
+test('failed external GLB loads are evicted from cache so a later attempt can retry', () => {
+  assert.ok(html.includes('request.catch(()=>{if(fleetCache.get(file)===request)fleetCache.delete(file)}'));
+});
+
+test('external vehicle models are validated before built-in visuals are hidden', () => {
+  const validate = html.indexOf("if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
+  const hide = html.indexOf('vehicle.body.children.forEach(o=>{o.visible=false})');
+  assert.ok(validate >= 0 && hide > validate);
+  assert.ok(html.includes('if(!Number.isFinite(scale)||scale<=0)throw new Error'));
+});
