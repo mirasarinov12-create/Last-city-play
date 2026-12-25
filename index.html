@@ -42,7 +42,7 @@ button{font:600 15px system-ui;color:#fff;background:#253248;border:1px solid #5
   body.t .tb[data-k="KeyE"]{right:18px;bottom:calc(154px + env(safe-area-inset-bottom,0px))}
   body.t .tb[data-k="Space"]{right:94px;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
   body.t .tb[data-k="KeyW"]{right:18px;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
-  body.t .tb[data-k="KeyS"]{right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  body.t .tb[data-k="KeyS"]{right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}body.t .tb[data-k="KeyF"]{right:18px;top:48%;bottom:auto}
 }
 @media (pointer:coarse) and (orientation:landscape){
   body.t #map{width:112px;height:112px}
@@ -86,7 +86,7 @@ body.t #spd{bottom:auto;right:auto;left:10px;top:142px}body.t #mis{top:calc(250p
 <button class="tb" data-k="KeyE" style="right:20px;bottom:180px">E</button>
 <button class="tb" data-k="Space" style="right:100px;bottom:100px">Прыжок</button>
 <button class="tb" data-k="KeyW" style="right:20px;bottom:100px">Газ</button>
-<button class="tb" data-k="KeyS" style="right:20px;bottom:20px">Тормоз</button></div>
+<button class="tb" data-k="KeyS" style="right:20px;bottom:20px">Тормоз</button><button class="tb" data-k="KeyF" style="right:18px;top:48%;bottom:auto">⚡</button></div>
 <div id="respawnFade"></div><div id="load">ЗАГРУЗКА ГОРОДА…</div><div id="menu"><div id="box"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
@@ -97,8 +97,8 @@ const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),PI=Math.P
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('t');
 
 /* ===== Save Manager ===== */
-const Save={k:'lastcity1',def:()=>({money:2500,owned:[0],done:{},hp:100,quality:touch?0:2,up:{},paint:{},fuel:{},dmg:{},panelHits:{},trafficViolations:0,finePaid:0,warningUsed:false,citations:[],weather:0,sound:1,radio:1,fps:0,time:0,sens:1,view:1}),
-load(){try{const raw=JSON.parse(localStorage.getItem(this.k)||'null');if(!raw||typeof raw!=='object'||Array.isArray(raw))return this.def();const d=this.def(),s={...d,...raw},num=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback,map=(v,min,max)=>Object.fromEntries(Object.entries(v&&typeof v==='object'&&!Array.isArray(v)?v:{}).filter(([k,n])=>/^[0-7]$/.test(k)&&Number.isFinite(Number(n))).map(([k,n])=>[k,num(n,min,max,0)]));s.money=num(s.money,0,1e9,d.money);s.hp=num(s.hp,1,100,d.hp);s.owned=Array.isArray(s.owned)?[...new Set(s.owned.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<8))]:d.owned;if(!s.owned.includes(0))s.owned.unshift(0);s.done=Object.fromEntries(Object.entries(s.done&&typeof s.done==='object'&&!Array.isArray(s.done)?s.done:{}).filter(([k,v])=>typeof k==='string'&&v===true));s.up=map(s.up,0,3);s.paint=map(s.paint,0,6);s.fuel=map(s.fuel,0,100);s.dmg=map(s.dmg,0,100);s.panelHits=map(s.panelHits,0,255);s.trafficViolations=num(s.trafficViolations,0,1e6,0)|0;s.finePaid=num(s.finePaid,0,1e9,0);s.warningUsed=!!s.warningUsed;s.citations=Array.isArray(s.citations)?s.citations.filter(v=>v&&typeof v==='object'&&typeof v.reason==='string'&&Number.isFinite(Number(v.fine))).slice(-8):[];s.quality=num(s.quality,0,2,d.quality)|0;s.weather=num(s.weather,0,3,0)|0;s.sound=num(s.sound,0,1,1)|0;s.radio=num(s.radio,0,1,1)|0;s.fps=num(s.fps,0,1,0)|0;s.time=num(s.time,0,4,0)|0;s.sens=num(s.sens,0,2,1)|0;s.view=num(s.view,0,2,1)|0;return s}catch{return this.def()}},
+const Save={k:'lastcity1',def:()=>({money:2500,owned:[0],done:{},hp:100,quality:touch?0:2,up:{},paint:{},fuel:{},dmg:{},panelHits:{},trafficViolations:0,finePaid:0,warningUsed:false,citations:[],rangeScore:0,weather:0,sound:1,radio:1,fps:0,time:0,sens:1,view:1}),
+load(){try{const raw=JSON.parse(localStorage.getItem(this.k)||'null');if(!raw||typeof raw!=='object'||Array.isArray(raw))return this.def();const d=this.def(),s={...d,...raw},num=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback,map=(v,min,max)=>Object.fromEntries(Object.entries(v&&typeof v==='object'&&!Array.isArray(v)?v:{}).filter(([k,n])=>/^[0-7]$/.test(k)&&Number.isFinite(Number(n))).map(([k,n])=>[k,num(n,min,max,0)]));s.money=num(s.money,0,1e9,d.money);s.hp=num(s.hp,1,100,d.hp);s.owned=Array.isArray(s.owned)?[...new Set(s.owned.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<8))]:d.owned;if(!s.owned.includes(0))s.owned.unshift(0);s.done=Object.fromEntries(Object.entries(s.done&&typeof s.done==='object'&&!Array.isArray(s.done)?s.done:{}).filter(([k,v])=>typeof k==='string'&&v===true));s.up=map(s.up,0,3);s.paint=map(s.paint,0,6);s.fuel=map(s.fuel,0,100);s.dmg=map(s.dmg,0,100);s.panelHits=map(s.panelHits,0,255);s.trafficViolations=num(s.trafficViolations,0,1e6,0)|0;s.finePaid=num(s.finePaid,0,1e9,0);s.warningUsed=!!s.warningUsed;s.citations=Array.isArray(s.citations)?s.citations.filter(v=>v&&typeof v==='object'&&typeof v.reason==='string'&&Number.isFinite(Number(v.fine))).slice(-8):[];s.rangeScore=num(s.rangeScore,0,1e9,0)|0;s.quality=num(s.quality,0,2,d.quality)|0;s.weather=num(s.weather,0,3,0)|0;s.sound=num(s.sound,0,1,1)|0;s.radio=num(s.radio,0,1,1)|0;s.fps=num(s.fps,0,1,0)|0;s.time=num(s.time,0,4,0)|0;s.sens=num(s.sens,0,2,1)|0;s.view=num(s.view,0,2,1)|0;return s}catch{return this.def()}},
 write(){try{localStorage.setItem(this.k,JSON.stringify(S))}catch{}}};
 const S=Save.load(),LOW=!S.quality;addEventListener('pagehide',()=>Save.write());
 /* на LOW вместо PBR лёгкие материалы */
@@ -758,6 +758,53 @@ function person(shirt,pants){
 }
 const P={y:0,vy:0,car:null,t:0,invuln:0,respawnFlash:0,dead:false,...person(0xc0453a,0x22252b)};
 const pos=()=>(P.car?P.car.g:P.g).position;
+// Фантастический импульсный инструмент. Он взаимодействует только с мишенями полигона.
+let pulseCooldown=0,pulseRecoil=0,pulseScore=S.rangeScore||0;
+const pulseTargets=[],pulseFx=[];
+const pulseTool=new THREE.Group();
+const pulseMat=new Std({color:0x273b50,metalness:.55,roughness:.32});
+const pulseGlowMat=new Std({color:0x49e7ff,emissive:0x1499c9,emissiveIntensity:2});
+const pulseBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.4),pulseMat);
+const pulseCore=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.16,12),pulseGlowMat);
+pulseCore.rotation.x=PI/2;pulseCore.position.z=.25;
+const pulseGrip=new THREE.Mesh(new THREE.BoxGeometry(.11,.2,.13),new Std({color:0x101923,roughness:.8}));
+pulseGrip.position.set(0,-.15,.02);pulseTool.add(pulseBody,pulseCore,pulseGrip);
+pulseTool.position.set(.42,1.04,.24);P.g.add(pulseTool);pulseTool.visible=false;
+function makePulseTarget(x,z){
+ const g=new THREE.Group();
+ const frame=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.4,.2),new Std({color:0x29394b,metalness:.3,roughness:.65}));
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.88,.11,8,32),new Std({color:0x44d9ff,emissive:0x087da8,emissiveIntensity:1.5}));
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.52,20,14),new Std({color:0xffc857,emissive:0x9a4b08,emissiveIntensity:.7}));
+ const stand=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,1.55,8),new Std({color:0x53647a}));
+ frame.position.z=.2;ring.position.z=.04;core.position.z=-.08;stand.position.set(0,-1.85,.22);
+ g.add(frame,ring,core,stand);g.position.set(x,2.15,z);scene.add(g);pulseTargets.push({g,core,ring,cooldown:0});
+}
+makePulseTarget(-8,34);makePulseTarget(0,30);makePulseTarget(8,34);
+const pulseRay=new THREE.Raycaster(),pulseCenter=new THREE.Vector2(0,0);
+function pulseFire(){
+ if(paused||P.dead||P.car||pulseCooldown>0)return;
+ pulseCooldown=.48;pulseRecoil=.12;
+ beep(440,.1,.06,'triangle');beep(880,.08,.035,'sine',.035);
+ pulseRay.setFromCamera(pulseCenter,cam);
+ const cores=pulseTargets.filter(t=>t.core.visible).map(t=>t.core);
+ const hits=pulseRay.intersectObjects(cores,false);
+ const end=hits[0]?.point||pulseRay.ray.origin.clone().addScaledVector(pulseRay.ray.direction,32);
+ const geo=new THREE.BufferGeometry().setFromPoints([cam.position.clone(),end.clone()]);
+ const mat=new THREE.LineBasicMaterial({color:0x5cecff,transparent:true,opacity:.95});
+ const line=new THREE.Line(geo,mat);line.frustumCulled=false;scene.add(line);pulseFx.push({line,life:.12});
+ if(hits.length){
+  const target=pulseTargets.find(t=>t.core===hits[0].object);
+  if(target){target.core.visible=false;target.ring.visible=false;target.cooldown=4.5;pulseScore+=100;S.rangeScore=pulseScore;Save.write();UI.say('Мишень поражена! +100 очков · Результат: '+pulseScore)}
+ }else UI.say('Импульс выпущен · Попробуй попасть в центр мишени');
+}
+function pulseUpdate(dt){
+ pulseCooldown=Math.max(0,pulseCooldown-dt);pulseRecoil=Math.max(0,pulseRecoil-dt);
+ pulseTool.visible=!P.car&&!P.dead;
+ pulseTool.position.z=.24+pulseRecoil*.55;
+ pulseTool.rotation.x=-pulseRecoil*1.8;
+ for(const t of pulseTargets)if(t.cooldown>0&&(t.cooldown-=dt)<=0){t.core.visible=true;t.ring.visible=true}
+ for(let i=pulseFx.length-1;i>=0;i--){const q=pulseFx[i];q.life-=dt;q.line.material.opacity=Math.max(0,q.life/.12);if(q.life<=0){scene.remove(q.line);q.line.geometry.dispose();q.line.material.dispose();pulseFx.splice(i,1)}}
+}
 function hurt(n){if(P.invuln>0||P.dead)return;S.hp=damagePlayerHealth(S.hp,n);P.invuln=1.05;if(S.hp<=0)die()}
 function vehicleExitCandidates(x,z,a){const rx=Math.cos(a),rz=-Math.sin(a),fx=Math.sin(a),fz=Math.cos(a);return[[rx,rz],[-rx,-rz],[fx,fz],[-fx,-fz]].map(([dx,dz])=>({x:x+dx*2.6,z:z+dz*2.6}))}
 function exitSpotClear(p,r,c){for(const s of solids){const x=Math.max(s.a,Math.min(p.x,s.b)),z=Math.max(s.c,Math.min(p.z,s.d));if(Math.hypot(p.x-x,p.z-z)<r-.001)return false}for(const v of all)if(v!==c&&v.g.visible&&Math.hypot(p.x-v.g.position.x,p.z-v.g.position.z)<2.7)return false;return true}
@@ -933,10 +980,10 @@ let paused=true,sayT=0,msg='';
 const UI={say(t){msg=t;sayT=3},
 open(title,items){paused=true;resetTouchInput();document.exitPointerLock?.();$('menu').style.display='grid';const b=$('box');b.classList.remove('home');b.innerHTML=`<h2>${title}</h2>`;for(const[t,f]of items){const e=document.createElement('button');e.textContent=t;e.onclick=f;b.append(e)}},
 close(){if(P.dead)return;paused=false;$('menu').style.display='none';for(const k in keys)keys[k]=0},
-main(){if(P.dead)return;this.open('LAST CITY',[['▶  ПРОДОЛЖИТЬ ИГРУ',()=>this.close()],['🚘  ГАРАЖ И АВТОСАЛОН',()=>this.shop()],['🚔  ШТРАФЫ И ПРАВИЛА',()=>this.trafficRecord()],['⚙  НАСТРОЙКИ',()=>this.settings()],['🎮  УПРАВЛЕНИЕ',()=>this.controls()],['📋  ПРОГРЕСС И ЗАДАНИЯ',()=>this.progress()],...(Missions.cur?[['Отменить задание',()=>{Missions.fail('Задание отменено');this.close()}]]:[])]);$('box').classList.add('home');$('box').insertAdjacentHTML('beforeend',`<div class="home-info"><div class="home-kicker">OPEN WORLD · CITY LIFE</div><div class="home-sub">ТВОЙ ГОРОД. ТВОИ ПРАВИЛА.</div><div class="home-stats"><div><b>${Math.floor(S.money)}</b><span>БАЛАНС</span></div><div><b>${Object.keys(S.done).length}/5</b><span>ЗАДАНИЯ</span></div><div><b>${S.owned.length}</b><span>МАШИНЫ</span></div></div><small>${touch?'Левый стик: движение · проведи пальцем по экрану: камера':'WASD: движение · Shift: бег · мышь: камера'}<br>${touch?'Кнопки справа: действие, газ, тормоз и прыжок / ручник':'E: действие · Пробел: прыжок / ручник · H: сигнал'}<br>Esc: открыть меню</small></div>`);},
+main(){if(P.dead)return;this.open('LAST CITY',[['▶  ПРОДОЛЖИТЬ ИГРУ',()=>this.close()],['🚘  ГАРАЖ И АВТОСАЛОН',()=>this.shop()],['🚔  ШТРАФЫ И ПРАВИЛА',()=>this.trafficRecord()],['⚡  ПОЛИГОН И СНАРЯЖЕНИЕ',()=>this.pulseRange()],['⚙  НАСТРОЙКИ',()=>this.settings()],['🎮  УПРАВЛЕНИЕ',()=>this.controls()],['📋  ПРОГРЕСС И ЗАДАНИЯ',()=>this.progress()],...(Missions.cur?[['Отменить задание',()=>{Missions.fail('Задание отменено');this.close()}]]:[])]);$('box').classList.add('home');$('box').insertAdjacentHTML('beforeend',`<div class="home-info"><div class="home-kicker">OPEN WORLD · CITY LIFE</div><div class="home-sub">ТВОЙ ГОРОД. ТВОИ ПРАВИЛА.</div><div class="home-stats"><div><b>${Math.floor(S.money)}</b><span>БАЛАНС</span></div><div><b>${Object.keys(S.done).length}/5</b><span>ЗАДАНИЯ</span></div><div><b>${S.owned.length}</b><span>МАШИНЫ</span></div></div><small>${touch?'Левый стик: движение · проведи пальцем по экрану: камера':'WASD: движение · Shift: бег · мышь: камера'}<br>${touch?'Кнопки справа: действие, газ, тормоз и прыжок / ручник':'E: действие · Пробел: прыжок / ручник · H: сигнал'}<br>Esc: открыть меню</small></div>`);},
 progress(){this.open('ПРОГРЕСС И ЗАДАНИЯ',[]);const b=$('box');b.insertAdjacentHTML('beforeend',`<div class="progress-card"><strong>${Object.keys(S.done).length} ИЗ 5 ЗАДАНИЙ</strong><div class="progress-track"><i style="width:${Math.min(100,Object.keys(S.done).length/5*100)}%"></i></div><small>Завершённые задания сохраняются автоматически.</small></div>`);const names=Array.isArray(list)?list.slice(0,5):[];names.forEach((m,i)=>{const row=document.createElement('div');row.className='progress-row';row.textContent=(S.done[m.n]?'✓ ':'○ ')+(m.n||('Задание '+(i+1)));b.append(row)});if(Missions.cur){const row=document.createElement('div');row.className='progress-row active';row.textContent='Сейчас выполняется: '+(Missions.cur.n||'текущее задание');b.append(row)}this.addBack(()=>this.main())},
-trafficRecord(){this.open('ШТРАФЫ И ПРАВИЛА',[]);const b=$('box'),head=document.createElement('div');head.className='progress-card';head.textContent='Оплачено штрафов: $'+Math.floor(S.finePaid||0)+'\nНарушений: '+(S.trafficViolations||0)+'\nПервое предупреждение: '+(S.warningUsed?'уже использовано':'доступно один раз')+'\nЛимиты скорости: 60 км/ч на дорогах, 35 км/ч вне дорог.';b.append(head);(S.citations||[]).slice().reverse().forEach(q=>{const row=document.createElement('div');row.className='progress-row';row.textContent=q.reason+' · '+(q.paid?'оплачено':'не оплачено')+' · $'+q.fine;b.append(row)});if(!S.citations?.length){const row=document.createElement('small');row.textContent='Записей пока нет.';b.append(row)}this.addBack(()=>this.main())},
-controls(){this.open('Управление',[]);$('box').insertAdjacentHTML('beforeend',`<small>${touch?'<b>Телефон</b><br>Левый стик: движение и поворот персонажа.<br>Проведите пальцем по свободной части экрана: обзор камеры.<br>Газ и тормоз: управление машиной.<br>E: действие или посадка в машину.<br>Прыжок / ручник: кнопка справа.<br>H: звуковой сигнал.':'<b>Клавиатура и мышь</b><br>WASD: движение и управление машиной.<br>Shift: бег.<br>Пробел: прыжок или ручник.<br>E: действие, посадка и выход из машины.<br>H: звуковой сигнал.<br>Мышь: обзор камеры.<br>Esc: пауза и меню.'}</small>`);this.addBack(()=>this.main())},
+pulseRange(){this.open('ПОЛИГОН И СНАРЯЖЕНИЕ',[]);const b=$('box');b.insertAdjacentHTML('beforeend',`<div class="progress-card"><strong>ИМПУЛЬСНЫЙ БЛАСТЕР</strong><small>Фантастическое тренировочное устройство. Взаимодействует только со светящимися мишенями на полигоне. NPC, полиция и транспорт не являются целями.</small><strong>ОЧКИ: ${Math.floor(S.rangeScore||0)}</strong><small>F на клавиатуре или кнопка ⚡ на экране. Прицел находится в центре камеры. Устройство убирается при посадке в машину. Мишени восстанавливаются автоматически.</small></div>`);this.addBack(()=>this.main())},trafficRecord(){this.open('ШТРАФЫ И ПРАВИЛА',[]);const b=$('box'),head=document.createElement('div');head.className='progress-card';head.textContent='Оплачено штрафов: $'+Math.floor(S.finePaid||0)+'\nНарушений: '+(S.trafficViolations||0)+'\nПервое предупреждение: '+(S.warningUsed?'уже использовано':'доступно один раз')+'\nЛимиты скорости: 60 км/ч на дорогах, 35 км/ч вне дорог.';b.append(head);(S.citations||[]).slice().reverse().forEach(q=>{const row=document.createElement('div');row.className='progress-row';row.textContent=q.reason+' · '+(q.paid?'оплачено':'не оплачено')+' · $'+q.fine;b.append(row)});if(!S.citations?.length){const row=document.createElement('small');row.textContent='Записей пока нет.';b.append(row)}this.addBack(()=>this.main())},
+controls(){this.open('Управление',[]);$('box').insertAdjacentHTML('beforeend',`<small>${touch?'<b>Телефон</b><br>Левый стик: движение и поворот персонажа.<br>Проведите пальцем по свободной части экрана: обзор камеры.<br>Газ и тормоз: управление машиной.<br>E: действие или посадка в машину.<br>Прыжок / ручник: кнопка справа.<br>H: звуковой сигнал.<br>⚡: импульсный бластер.':'<b>Клавиатура и мышь</b><br>WASD: движение и управление машиной.<br>Shift: бег.<br>Пробел: прыжок или ручник.<br>E: действие, посадка и выход из машины.<br>H: звуковой сигнал.<br>F: импульсный бластер по мишеням полигона.<br>Мышь: обзор камеры.<br>Esc: пауза и меню.'}</small>`);this.addBack(()=>this.main())},
 addBack(fn){const b=document.createElement('button');b.textContent='Назад';b.onclick=fn;$('box').append(b)},
 shop(){this.open('Гараж · $'+S.money,[...types.map((t,i)=>[`${t[0]} — ${S.owned.includes(i)?'в гараже':'$'+t[1]}\nСкорость ${Math.round(t[4]*3.6)} · Разгон ${t[3]} · Сцепление ${t[6]}`,()=>this.car(i)]),['Назад',()=>this.main()]])},
 car(i){const t=types[i],l=S.up[i]||0;this.open(t[0]+'',[...(S.owned.includes(i)?[['Подать на парковку',()=>Economy.buy(i)],['Сменить цвет кузова',()=>Economy.paint(i)],[l<3?`Двигатель ${l}/3 → улучшить за $${500*(l+1)}`:'Двигатель 3/3',()=>Economy.upgrade(i)]]:[['Купить за $'+t[1],()=>Economy.buy(i)]]),['Назад',()=>this.shop()]]);$('box').insertAdjacentHTML('beforeend',`<small>Баланс: $${Math.floor(S.money)}</small>`)},
@@ -1053,7 +1100,7 @@ dot(V(60,-120),'#f80',5);dot(V(60,110),'#4cf',5);dot(SALON,'#f6c',5);if(!Mission
 const a=(P.car?P.car.a:P.g.rotation.y);mc.save();mc.translate(70,92);mc.rotate(yaw-a);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,-8);mc.lineTo(5,6);mc.lineTo(-5,6);mc.fill();mc.restore();
 mc.fillStyle='#fff';mc.font='bold 11px sans-serif';if(t)mc.fillText(Math.round(dist(p,t))+' м',8,16)}
 function step(dt){if(P.dead)return;P.invuln=Math.max(0,P.invuln-dt);P.respawnFlash=Math.max(0,P.respawnFlash-dt);$('respawnFade').style.opacity=String(Math.max(0,P.respawnFlash/1.6));const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
-if(press.KeyE)interact();looked-=dt;
+if(press.KeyE)interact();pulseUpdate(dt);if(keys.KeyF&&!P.car)pulseFire();looked-=dt;
 if(P.car){drive(P.car,dt,Math.max(-1,Math.min(1,iy-joy.z)),Math.max(-1,Math.min(1,ix)),keys.Space);if(P.car&&looked<0){const d=P.car.a-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4)}}
 else{const fw=iy-joy.z,mx=Math.sin(yaw)*fw-Math.cos(yaw)*ix,mz=Math.cos(yaw)*fw+Math.sin(yaw)*ix,l=Math.hypot(mx,mz),run=keys.ShiftLeft||Math.hypot(joy.x,joy.z)>.95,sp=run?13:6;
 if(l>.05){const n=Math.max(1,l);P.g.position.x+=mx/n*sp*dt;P.g.position.z+=mz/n*sp*dt;P.g.rotation.y=Math.atan2(mx,mz);P.t+=dt*sp*1.4}
