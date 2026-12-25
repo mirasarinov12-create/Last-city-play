@@ -603,3 +603,20 @@ test('expanded city has a school landmark and a marked outdoor sports court', ()
   assert.ok(html.includes('box(31,.12,13,0x397c53'));
   assert.ok(html.includes('0xf5f5f0,cx,.22,cz+14'));
 });
+
+test('expanded city includes a fuel station with canopy, pumps and collision bounds', () => {
+  assert.ok(html.includes("civicSign('АЗС  •  LAST CITY'"));
+  assert.ok(html.includes('if(i===-3&&j===0)'));
+  assert.ok(html.includes('fuelBoard'));
+  assert.ok(html.includes('box(19,.65,13,0x35424b'));
+  assert.ok(html.includes('solid(cx+x,cz-3,1.9,1.9)'));
+});
+
+test('expanded city includes a marked parking lot with lighting and a readable sign', () => {
+  assert.ok(html.includes("civicSign('P  •  ПАРКОВКА'"));
+  assert.ok(html.includes('if(i===3&&j===0)'));
+  assert.ok(html.includes('parkingBoard'));
+  assert.ok(html.includes('box(42,.16,34,0x343a40'));
+  assert.ok(html.includes('box(.16,.035,8,0xf2f1e9'));
+  assert.ok(html.includes('solid(cx+x,cz+z,.6,.6)'));
+});
