@@ -195,3 +195,34 @@ test('downtown buildings include framed glass storefronts and striped awnings', 
   assert.ok(html.includes('const bays=Math.max(2,Math.min(4,Math.floor(w/5)))'));
   assert.ok(html.includes('bi%2?0x2878bd:0xe9f2f4'));
 });
+
+const suspensionMatch = html.match(/function stepSuspension\(offset,velocity,target,dt\)\{[\s\S]*?\n\}/);
+assert.ok(suspensionMatch, 'game source must define stepSuspension(offset, velocity, target, dt)');
+const stepSuspension = new Function(suspensionMatch[0] + '; return stepSuspension;')();
+
+test('wheel suspension compresses toward a bump target', () => {
+  const next = stepSuspension(0, 0, .06, 1/60);
+  assert.ok(next.offset > 0);
+  assert.ok(next.offset <= .22);
+  assert.ok(Number.isFinite(next.velocity));
+});
+
+test('wheel suspension stays within travel limits under extreme input', () => {
+  let state = { offset: 0, velocity: 0 };
+  for (let i = 0; i < 600; i++) state = stepSuspension(state.offset, state.velocity, i % 2 ? 99 : -99, 1/60);
+  assert.ok(state.offset >= -.22 && state.offset <= .22);
+  assert.ok(Number.isFinite(state.velocity));
+});
+
+test('wheel suspension returns toward neutral after leaving a bump', () => {
+  let state = { offset: 0, velocity: 0 };
+  for (let i = 0; i < 60; i++) state = stepSuspension(state.offset, state.velocity, .06, 1/60);
+  const compressed = state.offset;
+  for (let i = 0; i < 120; i++) state = stepSuspension(state.offset, state.velocity, 0, 1/60);
+  assert.ok(Math.abs(state.offset) < Math.abs(compressed));
+});
+
+test('each car wheel stores independent suspension state', () => {
+  assert.ok(html.includes('h.userData.restY=r;h.userData.suspensionOffset=0;h.userData.suspensionVelocity=0'));
+  assert.ok(html.includes('w.userData.suspensionVelocity=state.velocity;w.position.y=w.userData.restY+state.offset'));
+});
