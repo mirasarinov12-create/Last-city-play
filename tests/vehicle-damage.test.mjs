@@ -630,3 +630,36 @@ test('commercial district includes a dedicated market storefront with a readable
   assert.ok(html.includes('box(4.8,2.15,.06,0x9bd8ef'));
   assert.ok(html.includes('solid(cx,cz-2,28,18)'));
 });
+
+
+test('pedestrians have names and can open branching conversations', () => {
+  assert.ok(html.includes("npcNames=['Арман','Данияр','Алия'"));
+  assert.ok(html.includes('function nearestNPC(max=3.6)'));
+  assert.ok(html.includes('function talkToNPC(q)'));
+  assert.ok(html.includes("['Как дела?'"));
+  assert.ok(html.includes("['Что интересного рядом?'"));
+  assert.ok(html.includes("['Как добраться до центра?'"));
+});
+
+test('NPC-owned traffic and parked vehicles can be taken and driven', () => {
+  assert.ok(html.includes('function nearestStealable(max=5.2)'));
+  assert.ok(html.includes('function createCarOwner(c)'));
+  assert.ok(html.includes('function stealVehicle(c)'));
+  assert.ok(html.includes('c.stolen=true'));
+  assert.ok(html.includes('c.i=-1;c.acc=4.4'));
+  assert.ok(html.includes('stolenCars.push(c)'));
+  assert.ok(html.includes('if(!c.g.visible||c.stolen)continue'));
+  assert.ok(html.includes('if(c.stolen){P.car=c;P.g.visible=false'));
+});
+
+test('city ambience adds a quiet ambient bed and occasional bird calls', () => {
+  assert.ok(html.includes('cityBed=noiseSrc(620,0)'));
+  assert.ok(html.includes('cityBed.g.gain.setTargetAtTime(S.sound&&!paused ? .032 : 0'));
+  assert.ok(html.includes('birdAt=t+7+Math.random()*8'));
+  assert.ok(html.includes('beep(1750+Math.random()*650'));
+});
+
+test('resetting the world removes temporary car owners and clears stolen vehicles', () => {
+  assert.ok(html.includes('stolenOwners.forEach(q=>{scene.remove(q.g)'));
+  assert.ok(html.includes('stolenOwners.length=0;stolenCars.length=0'));
+});
