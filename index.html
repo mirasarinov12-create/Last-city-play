@@ -972,7 +972,7 @@ if((wantedLevel>0&&!paused&&S.sound&&t>policeAudioAt&&policeUnits.some(unit=>uni
 const keys={},joy=V(0,0);let yaw=0,pitch=.22,press={};
 function resetTouchInput(){joy.x=joy.z=0;const knob=$('knob');if(knob)knob.style.transform='';for(const b of document.querySelectorAll('.tb'))keys[b.dataset.k]=0}
 addEventListener('keydown',e=>{if(e.code=='Escape')return paused?UI.close():UI.main();if(!e.repeat)press[e.code]=1;keys[e.code]=1;if(e.code=='Space')e.preventDefault()});
-addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;resetTouchInput()});
+addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{if(!paused&&!P.dead)UI.main();for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()});
 const cv=renderer.domElement,look=(x,y)=>{const s=[.6,1,1.7][S.sens]*.005;yaw-=x*s;pitch=Math.max(.05,Math.min(1.2,pitch+y*s))};
 let drag=null,lx,ly,looked=0;
 cv.onpointerdown=e=>{drag=e.pointerId;lx=e.clientX;ly=e.clientY;if(e.pointerType=='mouse')cv.requestPointerLock?.()?.catch?.(()=>{})};
