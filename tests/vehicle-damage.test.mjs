@@ -968,3 +968,10 @@ test('low graphics keeps nearby parked vehicles visible and available to approac
   assert.ok(html.includes('c.g.visible=P.car===c||!low||visible.has(c)'));
   assert.ok(html.includes('updateParkedVisibility()}}else press={}'));
 });
+
+
+test('hiding the game tab pauses play, clears held input and saves progress', () => {
+  assert.ok(html.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(html.includes("if(document.hidden){if(!paused&&!P.dead)UI.main()"));
+  assert.ok(html.includes('for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()'));
+});
