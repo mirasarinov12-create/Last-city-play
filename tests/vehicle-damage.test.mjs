@@ -777,7 +777,7 @@ test('police siren audio only plays while a responding unit is nearby', () => {
 });
 
 
-const trafficFineMatch = html.match(/function trafficFineFor\\(speedKmh,limitKmh,priorOffences=0\\)\\{[^\\n]+\\}/);
+const trafficFineMatch = html.match(/function trafficFineFor\(speedKmh,limitKmh,priorOffences=0\)\{[^\n]+\}/);
 assert.ok(trafficFineMatch, 'game source must define trafficFineFor');
 const trafficFineFor = new Function(trafficFineMatch[0] + '; return trafficFineFor;')();
 
@@ -800,7 +800,7 @@ test('traffic fine calculation safely normalizes invalid values', () => {
   assert.equal(trafficFineFor(20, 60, 0), 0);
 });
 
-const paymentMatch = html.match(/function trafficPaymentAfter\\(balance,fine\\)\\{[^\\n]+\\}/);
+const paymentMatch = html.match(/function trafficPaymentAfter\(balance,fine\)\{[^\n]+\}/);
 assert.ok(paymentMatch, 'game source must define trafficPaymentAfter');
 const trafficPaymentAfter = new Function(paymentMatch[0] + '; return trafficPaymentAfter;')();
 
@@ -834,7 +834,7 @@ test('the player can view the persistent traffic record from the game menu', () 
 });
 
 
-const speedFineMatch = html.match(/function trafficFineForSpeed\\(speedKmh\\)\\{[^\\n]+\\}/);
+const speedFineMatch = html.match(/function trafficFineForSpeed\(speedKmh\)\{[^\n]+\}/);
 assert.ok(speedFineMatch, 'game source must define trafficFineForSpeed(speedKmh)');
 const trafficFineForSpeed = new Function(speedFineMatch[0] + '; return trafficFineForSpeed;')();
 
@@ -853,7 +853,7 @@ test('speeding fine calculation safely handles invalid and extreme values', () =
   assert.equal(trafficFineForSpeed(Number.POSITIVE_INFINITY), 0);
 });
 
-const policeFineMatch = html.match(/function policeFineAmount\\(level,speedFine=0\\)\\{[^\\n]+\\}/);
+const policeFineMatch = html.match(/function policeFineAmount\(level,speedFine=0\)\{[^\n]+\}/);
 assert.ok(policeFineMatch, 'game source must define policeFineAmount(level, speedFine)');
 const policeFineAmount = new Function(policeFineMatch[0] + '; return policeFineAmount;')();
 
@@ -870,7 +870,7 @@ test('police fines clamp wanted level and reject invalid ticket values', () => {
   assert.equal(policeFineAmount(1, Number.NaN), 250);
 });
 
-const wantedFineMatch = html.match(/function wantedLevelAfterFine\\(level\\)\\{[^\\n]+\\}/);
+const wantedFineMatch = html.match(/function wantedLevelAfterFine\(level\)\{[^\n]+\}/);
 assert.ok(wantedFineMatch, 'game source must define wantedLevelAfterFine(level)');
 const wantedLevelAfterFine = new Function(wantedFineMatch[0] + '; return wantedLevelAfterFine;')();
 
@@ -881,7 +881,7 @@ test('paying a police fine reduces the wanted level by one star', () => {
   assert.equal(wantedLevelAfterFine(3), 2);
 });
 
-const stopAllowedMatch = html.match(/function policeStopAllowed\\(distance,playerSpeed,movementInput\\)\\{[^\\n]+\\}/);
+const stopAllowedMatch = html.match(/function policeStopAllowed\(distance,playerSpeed,movementInput\)\{[^\n]+\}/);
 assert.ok(stopAllowedMatch, 'game source must define policeStopAllowed');
 const policeStopAllowed = new Function(stopAllowedMatch[0] + '; return policeStopAllowed;')();
 
@@ -893,7 +893,7 @@ test('police interaction requires a nearby officer and a stopped player', () => 
   assert.equal(policeStopAllowed(8, 0, .2), false);
 });
 
-const speedingStopMatch = html.match(/function speedingStopReady\\(speedKmh,patrolDistance,elapsed,cooldown=0\\)\\{[^\\n]+\\}/);
+const speedingStopMatch = html.match(/function speedingStopReady\(speedKmh,patrolDistance,elapsed,cooldown=0\)\{[^\n]+\}/);
 assert.ok(speedingStopMatch, 'game source must define speedingStopReady');
 const speedingStopReady = new Function(speedingStopMatch[0] + '; return speedingStopReady;')();
 
