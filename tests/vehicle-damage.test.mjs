@@ -832,3 +832,97 @@ test('the player can view the persistent traffic record from the game menu', () 
   assert.ok(html.includes('Оплачено штрафов'));
   assert.ok(html.includes('Нарушений'));
 });
+
+
+const trafficFineMatch = html.match(/function trafficFineForSpeed\\(speedKmh\\)\\{[^\\n]+\\}/);
+assert.ok(trafficFineMatch, 'game source must define trafficFineForSpeed(speedKmh)');
+const trafficFineForSpeed = new Function(trafficFineMatch[0] + '; return trafficFineForSpeed;')();
+
+test('speeding fines use clear city-speed brackets', () => {
+  assert.equal(trafficFineForSpeed(89), 0);
+  assert.equal(trafficFineForSpeed(90), 100);
+  assert.equal(trafficFineForSpeed(109), 100);
+  assert.equal(trafficFineForSpeed(110), 200);
+  assert.equal(trafficFineForSpeed(129), 200);
+  assert.equal(trafficFineForSpeed(130), 350);
+});
+
+test('speeding fine calculation safely handles invalid and extreme values', () => {
+  assert.equal(trafficFineForSpeed(Number.NaN), 0);
+  assert.equal(trafficFineForSpeed(-20), 0);
+  assert.equal(trafficFineForSpeed(Number.POSITIVE_INFINITY), 0);
+});
+
+const policeFineMatch = html.match(/function policeFineAmount\\(level,speedFine=0\\)\\{[^\\n]+\\}/);
+assert.ok(policeFineMatch, 'game source must define policeFineAmount(level, speedFine)');
+const policeFineAmount = new Function(policeFineMatch[0] + '; return policeFineAmount;')();
+
+test('police fine combines a speeding ticket with the current wanted level', () => {
+  assert.equal(policeFineAmount(0, 100), 100);
+  assert.equal(policeFineAmount(1, 0), 250);
+  assert.equal(policeFineAmount(2, 100), 550);
+  assert.equal(policeFineAmount(3, 350), 1050);
+});
+
+test('police fines clamp wanted level and reject invalid ticket values', () => {
+  assert.equal(policeFineAmount(99, 0), 700);
+  assert.equal(policeFineAmount(-5, 100), 100);
+  assert.equal(policeFineAmount(1, Number.NaN), 250);
+});
+
+const wantedFineMatch = html.match(/function wantedLevelAfterFine\\(level\\)\\{[^\\n]+\\}/);
+assert.ok(wantedFineMatch, 'game source must define wantedLevelAfterFine(level)');
+const wantedLevelAfterFine = new Function(wantedFineMatch[0] + '; return wantedLevelAfterFine;')();
+
+test('paying a police fine reduces the wanted level by one star', () => {
+  assert.equal(wantedLevelAfterFine(0), 0);
+  assert.equal(wantedLevelAfterFine(1), 0);
+  assert.equal(wantedLevelAfterFine(2), 1);
+  assert.equal(wantedLevelAfterFine(3), 2);
+});
+
+const stopAllowedMatch = html.match(/function policeStopAllowed\\(distance,playerSpeed,movementInput\\)\\{[^\\n]+\\}/);
+assert.ok(stopAllowedMatch, 'game source must define policeStopAllowed');
+const policeStopAllowed = new Function(stopAllowedMatch[0] + '; return policeStopAllowed;')();
+
+test('police interaction requires a nearby officer and a stopped player', () => {
+  assert.equal(policeStopAllowed(8, 0, 0), true);
+  assert.equal(policeStopAllowed(12, 2.4, 0), true);
+  assert.equal(policeStopAllowed(12.1, 0, 0), false);
+  assert.equal(policeStopAllowed(8, 2.6, 0), false);
+  assert.equal(policeStopAllowed(8, 0, .2), false);
+});
+
+const speedingStopMatch = html.match(/function speedingStopReady\\(speedKmh,patrolDistance,elapsed,cooldown=0\\)\\{[^\\n]+\\}/);
+assert.ok(speedingStopMatch, 'game source must define speedingStopReady');
+const speedingStopReady = new Function(speedingStopMatch[0] + '; return speedingStopReady;')();
+
+test('speeding requires a sustained violation near a patrol and no active cooldown', () => {
+  assert.equal(speedingStopReady(89, 20, 2, 0), false);
+  assert.equal(speedingStopReady(90, 55, 1.5, 0), true);
+  assert.equal(speedingStopReady(110, 56, 2, 0), false);
+  assert.equal(speedingStopReady(110, 20, 1.49, 0), false);
+  assert.equal(speedingStopReady(110, 20, 2, .1), false);
+});
+
+test('police stop supports paying, a one-time warning and refusing the fine', () => {
+  assert.ok(html.includes('function policeStopMenu()'));
+  assert.ok(html.includes('Оплатить штраф'));
+  assert.ok(html.includes('Попросить предупреждение'));
+  assert.ok(html.includes('warningUsed'));
+  assert.ok(html.includes('Отказаться и уехать'));
+  assert.ok(html.includes('trafficStopRequested'));
+  assert.ok(html.includes('function nearestRespondingOfficer'));
+});
+
+test('speeding summons a nearby patrol and adds a stop action to the HUD', () => {
+  assert.ok(html.includes('speedingStopReady(speedKmh,nearestPatrolDistance,speedingTimer,fineCooldown)'));
+  assert.ok(html.includes('trafficStopRequested=true'));
+  assert.ok(html.includes('policeUpdate(dt)'));
+  assert.ok(html.includes('Поговорить с полицейским'));
+  assert.ok(html.includes('Остановитесь, чтобы поговорить с полицией'));
+});
+
+test('police stop state is cleared when the world resets', () => {
+  assert.ok(html.includes('trafficStopRequested=false;trafficFine=0;trafficStopReason='));
+});
