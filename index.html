@@ -243,7 +243,7 @@ for(const[z,back]of[[z0,1],[z1,0]]){const p=sec(z),o=pos.length/3;let cy=0;for(c
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex([...A,...B]);g.computeVertexNormals();
 return[A,B].map(ix=>{const q=g.clone();q.setIndex(ix);return q})}
 const mirror=h=>h.slice().reverse().map(([x,y])=>[-x,y]);
-const wheelG=new THREE.TorusGeometry(.17,.028,6,18),tyreG=new THREE.TorusGeometry(.35,.135,12,26).rotateY(PI/2),lipG=new THREE.TorusGeometry(.29,.028,6,26).rotateY(PI/2),discG=new THREE.CylinderGeometry(.27,.27,.08,20).rotateZ(PI/2),sph=new THREE.SphereGeometry(.5,14,10);
+const wheelG=new THREE.TorusGeometry(.17,.028,6,18),tyreG=new THREE.TorusGeometry(.38,.15,14,30).rotateY(PI/2),lipG=new THREE.TorusGeometry(.32,.026,7,30).rotateY(PI/2),discG=new THREE.CylinderGeometry(.29,.29,.09,24).rotateZ(PI/2),sph=new THREE.SphereGeometry(.5,14,10);
 function model(type,color){const S_=SH[type],r=S_.r,z0=S_.b[0][0],z1=S_.b.at(-1)[0],g=new THREE.Group(),b=new THREE.Group();g.add(b);
 const paint=new Phys({color,roughness:.38,metalness:.12,clearcoat:.65,clearcoatRoughness:.12,side:2}),glass=new Phys({color:0x16283a,roughness:.02,metalness:.35,transparent:true,opacity:.42,depthWrite:false}),dark=M(0x0c0e12,.55,.2),chrome=M(0xd5dae0,.22,1),
 tailM=new Std({color:0x700606,emissive:0xff1010,emissiveIntensity:.5}),turns=[0,1].map(()=>new Std({color:0x8a4a00,emissive:0xff9000,emissiveIntensity:0}));
@@ -278,9 +278,9 @@ const seat=M(0x2b2f38,.8),drv=new THREE.Group();b.add(drv);
 for(const z of type==1?[re-.55]:[re-.6,rs+.2]){const y=belt(z),h=val(C,z)[1]-y;for(const x of[-.42,.42]){bx(.5,h*.55,.12,seat,x,y+h*.24,z-.08);bx(.24,h*.18,.1,seat,x,y+h*.62,z-.08)}}
 {const y=belt(re-.35),h=val(C,re-.35)[1]-y;bx(1.55,.08,.34,seat,0,belt(re+.2)+.03,re+.22);put(wheelG,dark,.42,y+.1,re+.02).rotation.x=-.4;
 const driverShirt=M(0x2f6fbd),driverSkin=M(0xd9a47a),driverPants=M(0x252b34),d=(geo,m,x,yy,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,yy,z);o.scale.set(sx,sy,sz);o.castShadow=true;drv.add(o);return o};d(sph,driverShirt,.42,y+h*.2,re-.45,.34,h*.46,.23);d(sph,driverSkin,.42,y+h*.6,re-.45,.24,.27,.24);for(const side of[-1,1]){d(sph,driverShirt,.42+side*.18,y+h*.36,re-.23,.09,.1,.3);d(sph,driverSkin,.42+side*.16,y+h*.34,re+.015,.075,.07,.075);d(sph,driverPants,.42+side*.13,y+.055,re-.43,.13,.17,.16)}mergeParts(drv)}
-const wheels=[];for(const x of[-1.04,1.04])for(const z of S_.wz){const h=new THREE.Group(),q=Math.sign(x);h.position.set(x,r,z);
+const wheels=[];for(const x of[-1.23,1.23])for(const z of S_.wz){const h=new THREE.Group(),q=Math.sign(x);h.position.set(x,r+.025,z);
 const w=(geo,m,dx)=>{const o=new THREE.Mesh(geo,m);o.position.x=dx;o.castShadow=true;h.add(o);return o};
-w(tyreG,dark,0);w(discG,M(0x2a2d33,.4,.8),-.02*q);w(lipG,chrome,.13*q);w(discG,chrome,.14*q).scale.set(.6,.3,.3);
+w(tyreG,dark,0);w(discG,M(0x2a2d33,.4,.8),-.02*q);w(lipG,chrome,.13*q);w(discG,chrome,.16*q).scale.set(.62,.32,.32);
 const n=type==3?5:type==4?10:type==2?6:7;for(let k=0;k<n;k++){const a=k*PI*2/n,o=w(unit,type==3||type>=6?dark:chrome,.11*q);o.scale.set(.05,.27,type==3?.09:.045);o.position.set(.11*q,Math.cos(a)*.15,Math.sin(a)*.15);o.rotation.x=a}
 h.scale.setScalar(r/.485);h.userData.restY=r;h.userData.suspensionOffset=0;h.userData.suspensionVelocity=0;g.add(h);wheels.push(h);bx(.05,.2,.14,M(0xd01818),x+.04*q,r+.17,z-.08)}
 mergeParts(b);wheels.forEach(mergeParts);
