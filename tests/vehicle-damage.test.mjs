@@ -263,9 +263,9 @@ test('mission beacons are hidden unless the player is nearby', () => {
 
 
 test('main menu exposes a dedicated controls guide for keyboard and touch', () => {
-  assert.ok(html.includes("['Управление',()=>this.controls()]"));
+  assert.ok(html.includes("['🎮  УПРАВЛЕНИЕ',()=>this.controls()]"));
   assert.ok(html.includes("controls(){this.open('Управление',[])") );
-  assert.ok(html.includes('Стик: движение'));
+  assert.ok(html.includes('стик: движение'));
   assert.ok(html.includes('Клавиатура и мышь'));
 });
 
