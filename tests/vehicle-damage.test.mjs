@@ -355,3 +355,31 @@ test('city traffic evaluates every visible pedestrian when choosing speed', () =
   assert.ok(html.includes('for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))'));
   assert.ok(!html.includes('...peds.filter(q=>q.go)'));
 });
+
+test('garage showroom renders responsive vehicle cards with ownership and real vehicle data', () => {
+  assert.ok(html.includes('#box.garage-view'));
+  assert.ok(html.includes('garage-grid'));
+  assert.ok(html.includes('data-car='));
+  assert.ok(html.includes('В ВАШЕМ ГАРАЖЕ'));
+  assert.ok(html.includes('АВТОСАЛОН'));
+  assert.ok(html.includes('СЦЕПЛЕНИЕ'));
+});
+
+test('vehicle detail view exposes performance, condition, engine upgrades and paint choices', () => {
+  assert.ok(html.includes('garage-detail'));
+  assert.ok(html.includes('СОСТОЯНИЕ КУЗОВА'));
+  assert.ok(html.includes('ДВИГАТЕЛЬ'));
+  assert.ok(html.includes('data-paint='));
+  assert.ok(html.includes('ПОДАТЬ НА ПАРКОВКУ'));
+});
+
+const setPaintMatch = html.match(/setPaint\(i,n\)\{[^}]*\}/);
+assert.ok(setPaintMatch, 'Economy must define setPaint(i, n)');
+const setPaint = new Function('S','PAINT','repaint','Save','UI',setPaintMatch[0]+'; return setPaint;');
+test('paint selection only changes a valid color on an owned vehicle', () => {
+  const S={owned:[0],paint:{},money:0},PAINT=[null,1,2],calls=[];
+  const fn=setPaint(S,PAINT,i=>calls.push(i),{write(){}},{car(i){calls.push('ui:'+i)}});
+  fn(1,1);assert.equal(S.paint[1],undefined);
+  fn(0,9);assert.equal(S.paint[0],undefined);
+  fn(0,2);assert.equal(S.paint[0],2);assert.deepEqual(calls,[0,'ui:0']);
+});
