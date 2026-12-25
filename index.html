@@ -406,7 +406,7 @@ update(dt){const m=this.cur,T=this.targets();list.forEach(l=>l.b.visible=!m&&dis
 $('mis').style.display=!m&&performance.now()>25000?'none':'';if(!m)return void($('mis').innerHTML='Подойдите к цветному столбу и нажмите E');
 if(m.t&&(this.time-=dt)<0)return this.fail('Время вышло: '+m.n);
 for(const t of T)if(dist(pos(),t)<5&&(!m.car||P.car)){this.left.splice(this.left.indexOf(t),1);this.k++;UI.say('Точка пройдена');break}
-if(!this.left.length){Economy.add(m.pay);S.done[m.n]=1;Save.write();this.cur=null;return UI.say(`Выполнено! +$${m.pay}`)}
+if(!this.left.length){Economy.add(m.pay);S.done[m.n]=true;Save.write();this.cur=null;return UI.say(`Выполнено! +$${m.pay}`)}
 $('mis').innerHTML=`<b>${m.n}</b> ${this.k}/${m.p.length}${m.t?' · '+Math.ceil(this.time)+' с':''}<br>${typeof m.d=='string'?m.d:m.d[this.k]}${m.car&&!P.car?'<br>Сядьте в машину':''}`}};
 
 /* ===== City Life ===== */
