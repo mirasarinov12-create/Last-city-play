@@ -366,3 +366,19 @@ test('pedestrians have varied walking pace and occasional natural pauses', () =>
   assert.ok(html.includes('pace:.86+(n%6)*.055'));
   assert.ok(html.includes('if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}'));
 });
+
+
+const personMatch = html.match(/function person\\(shirt,pants\\)\\{[\\s\\S]*?limbs\\.forEach\\(mergeParts\\);mergeParts\\(g\\);scene\\.add\\(g\\);return\\{g,limbs\\}\\}/);
+assert.ok(personMatch, 'game source must define the shared player and pedestrian person model');
+
+test('character model includes a readable face and head details', () => {
+  assert.match(personMatch[0], /new THREE\\.SphereGeometry\\(\\.032/);
+  assert.match(personMatch[0], /new THREE\\.BoxGeometry\\(\\.075,\\.014,\\.018\\)/);
+  assert.match(personMatch[0], /hair=M\\(pick/);
+});
+
+test('character model keeps animated limbs and adds footwear details', () => {
+  assert.match(personMatch[0], /limbs\\.push\\(l\\)/);
+  assert.match(personMatch[0], /new THREE\\.BoxGeometry\\(\\.24,\\.17,\\.4\\)/);
+  assert.match(personMatch[0], /limbs\\.forEach\\(mergeParts\\)/);
+});
