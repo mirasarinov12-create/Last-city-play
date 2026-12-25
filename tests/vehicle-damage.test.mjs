@@ -620,3 +620,13 @@ test('expanded city includes a marked parking lot with lighting and a readable s
   assert.ok(html.includes('box(.16,.035,8,0xf2f1e9'));
   assert.ok(html.includes('solid(cx+x,cz+z,.6,.6)'));
 });
+
+
+test('commercial district includes a dedicated market storefront with a readable sign and canopy', () => {
+  assert.ok(html.includes("civicSign('МАРКЕТ 24/7'"));
+  assert.ok(html.includes('if(i===1&&j===1){'));
+  assert.ok(html.includes('inst(unit,marketBoard,cx,5.8,cz+7.35,18,1.9,.24)'));
+  assert.ok(html.includes('box(25,.42,3.2,0x176044'));
+  assert.ok(html.includes('box(4.8,2.15,.06,0x9bd8ef'));
+  assert.ok(html.includes('solid(cx,cz-2,28,18)'));
+});
