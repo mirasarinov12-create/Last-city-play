@@ -338,3 +338,20 @@ test('garage does not spawn a car on top of the player or into occupied parking'
   assert.equal(choose(target), null);
   assert.deepEqual(visited.map(p=>p.x),[-12.5]);
 });
+
+
+const pedestrianYieldMatch = html.match(/function pedestrianTrafficYield\\(vehicle,pedestrian,dirX,dirZ\\)\\{[^\\n]+\\}/);
+assert.ok(pedestrianYieldMatch, 'traffic must have a pedestrian-yield helper');
+const pedestrianTrafficYield = new Function(pedestrianYieldMatch[0] + '; return pedestrianTrafficYield;')();
+
+test('traffic slows for any pedestrian directly ahead, not only crosswalk walkers', () => {
+  assert.equal(pedestrianTrafficYield({x:0,z:0},{x:0,z:5},0,1), 0);
+  assert.ok(pedestrianTrafficYield({x:0,z:0},{x:0,z:10},0,1) > 0);
+  assert.equal(pedestrianTrafficYield({x:0,z:0},{x:0,z:-5},0,1), 1);
+  assert.equal(pedestrianTrafficYield({x:0,z:0},{x:4,z:5},0,1), 1);
+});
+
+test('city traffic evaluates every visible pedestrian when choosing speed', () => {
+  assert.ok(html.includes('for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))'));
+  assert.ok(!html.includes('...peds.filter(q=>q.go)'));
+});
