@@ -410,6 +410,12 @@ test('failed external GLB loads are evicted from cache so a later attempt can re
   assert.ok(html.includes('request.catch(()=>{if(fleetCache.get(file)===request)fleetCache.delete(file)}'));
 });
 
+test('external GLB wheels do not overwrite wheel references used by reset snapshots', () => {
+  assert.ok(html.includes('vehicle.visualWheels=wheels'));
+  assert.ok(html.includes('(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2)'));
+  assert.ok(!html.includes('vehicle.wheels=wheels'));
+});
+
 test('external vehicle models are validated before built-in visuals are hidden', () => {
   const validate = html.indexOf("if(wheels.length<4)throw new Error('Vehicle model needs four named wheel pivots:");
   const hide = html.indexOf('vehicle.body.children.forEach(o=>{o.visible=false})');
