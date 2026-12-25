@@ -959,3 +959,12 @@ test('mobile touch buttons receive their positions from responsive CSS', () => {
 test('failed service payment does not eject the player or continue to another interaction', () => {
   assert.ok(html.includes("}return UI.say('Не хватает денег: нужно $'+n)}if(P.car)return exit();"));
 });
+
+
+test('low graphics keeps nearby parked vehicles visible and available to approach', () => {
+  assert.ok(html.includes('function updateParkedVisibility()'));
+  assert.ok(html.includes('parked.map(c=>({c,d:dist(p,c.g.position)}))'));
+  assert.ok(html.includes('.slice(0,2)'));
+  assert.ok(html.includes('c.g.visible=P.car===c||!low||visible.has(c)'));
+  assert.ok(html.includes('updateParkedVisibility()}}else press={}'));
+});
