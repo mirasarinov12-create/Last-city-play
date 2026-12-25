@@ -393,11 +393,42 @@ c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotatio
 
 /* ===== Player Controller ===== */
 const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),torsoG=cap(.3,.45),legG=cap(.15,.66),armG=cap(.11,.62),headG=new THREE.SphereGeometry(.26,16,12),hairG=new THREE.SphereGeometry(.285,16,8,0,PI*2,0,PI*.52),pick=a=>a[Math.random()*a.length|0];
-function person(shirt,pants){const g=new THREE.Group(),limbs=[],skin=M(pick([0xe0ac82,0xc68642,0x8d5524,0xf1c9a5]));
-const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
-add(torsoG,M(shirt),0,1.48,0).scale.z=.68;add(headG,skin,0,2.2,0);add(hairG,M(pick([0x2a1c12,0x6b4a2b,0x111111,0xc9a36a])),0,2.24,-.03).rotation.x=-.25;
-for(const[x,y,geo,c]of[[-.17,1.05,legG,pants],[.17,1.05,legG,pants],[-.42,1.8,armG,shirt],[.42,1.8,armG,shirt]]){const l=new THREE.Group();l.position.set(x,y,0);add(geo,M(c),0,-.43,0,l);
-if(geo==legG)add(unit,M(0x1b1d22),0,-.98,.07,l).scale.set(.22,.15,.4);else add(headG,skin,0,-.84,0,l).scale.setScalar(.42);g.add(l);limbs.push(l)}
+function person(shirt,pants){
+const g=new THREE.Group(),limbs=[],skin=M(pick([0xe0ac82,0xc68642,0x8d5524,0xf1c9a5])),hair=M(pick([0x2a1c12,0x6b4a2b,0x111111,0xc9a36a])),cloth=M(shirt),trousers=M(pants),dark=M(0x20242b),boot=M(0x17191d),trim=M(0xb8c3d2,.55,.15),eye=M(0x17191d),white=M(0xf2eee5);
+const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
+add(torsoG,cloth,0,1.48,0).scale.set(.9,1,.68);
+add(new THREE.CylinderGeometry(.105,.12,.16,8),skin,0,1.86,0);
+add(headG,skin,0,2.2,0);
+add(hairG,hair,0,2.24,-.03).rotation.x=-.25;
+add(new THREE.SphereGeometry(.075,8,6),skin,-.245,2.19,0);
+add(new THREE.SphereGeometry(.075,8,6),skin,.245,2.19,0);
+for(const x of[-.078,.078]){
+add(new THREE.SphereGeometry(.032,8,6),white,x,2.22,.222);
+add(new THREE.SphereGeometry(.017,8,6),eye,x,2.22,.249);
+add(new THREE.BoxGeometry(.07,.018,.025),hair,x,2.275,.218);
+}
+add(new THREE.SphereGeometry(.035,8,6),skin,0,2.15,.235);
+add(new THREE.BoxGeometry(.075,.014,.018),dark,0,2.095,.225);
+add(new THREE.BoxGeometry(.075,.18,.035),trim,0,1.48,.205);
+for(const x of[-.19,.19]){
+add(new THREE.BoxGeometry(.19,.16,.035),dark,x,1.51,.205);
+add(new THREE.BoxGeometry(.15,.12,.04),cloth,x,1.52,.228);
+}
+add(new THREE.BoxGeometry(.58,.055,.04),dark,0,1.12,.02);
+add(new THREE.BoxGeometry(.13,.07,.045),trim,0,1.12,.05);
+for(const[x,y,geo,c]of[[-.17,1.05,legG,pants],[.17,1.05,legG,pants],[-.42,1.8,armG,shirt],[.42,1.8,armG,shirt]]){
+const l=new THREE.Group();l.position.set(x,y,0);
+add(geo,M(c),0,-.43,0,l);
+if(geo===legG){
+add(new THREE.BoxGeometry(.24,.17,.4),boot,0,-.98,.09,l);
+add(new THREE.BoxGeometry(.245,.035,.4),dark,0,-1.065,.09,l);
+add(new THREE.BoxGeometry(.22,.035,.025),trim,0,-.63,.145,l);
+}else{
+add(new THREE.BoxGeometry(.23,.075,.14),dark,0,-.72,.015,l);
+add(headG,skin,0,-.84,.015,l).scale.set(.42,.42,.42);
+}
+g.add(l);limbs.push(l);
+}
 limbs.forEach(mergeParts);mergeParts(g);scene.add(g);return{g,limbs}}
 const P={y:0,vy:0,car:null,t:0,invuln:0,respawnFlash:0,...person(0xc0453a,0x22252b)};
 const pos=()=>(P.car?P.car.g:P.g).position;
