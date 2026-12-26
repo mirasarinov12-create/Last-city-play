@@ -1029,9 +1029,9 @@ test('pedestrian look direction remains finite at overlapping positions', () => 
 });
 
 
-const pedestrianRoleMatch = src.match(/function pedestrianRoleFor\(index\)\{[^\n]+\}/);
-const pedestrianActivityMatch = src.match(/function pedestrianActivityAt\(role,time\)\{[^\n]+\}/);
-const pedestrianRolePauseMatch = src.match(/function pedestrianPauseForRole\(role,time,roll\)\{[^\n]+\}/);
+const pedestrianRoleMatch = html.match(/function pedestrianRoleFor\(index\)\{[^\n]+\}/);
+const pedestrianActivityMatch = html.match(/function pedestrianActivityAt\(role,time\)\{[^\n]+\}/);
+const pedestrianRolePauseMatch = html.match(/function pedestrianPauseForRole\(role,time,roll\)\{[^\n]+\}/);
 assert.ok(pedestrianRoleMatch && pedestrianActivityMatch && pedestrianRolePauseMatch, 'game source must define deterministic pedestrian role and routine helpers');
 const pedestrianRoleFor = new Function(pedestrianRoleMatch[0] + '; return pedestrianRoleFor;')();
 const pedestrianActivityAt = new Function(pedestrianActivityMatch[0] + '; return pedestrianActivityAt;')();
@@ -1067,7 +1067,7 @@ test('role-based pause durations remain bounded and invalid rolls are ignored', 
 });
 
 test('pedestrian actors store role and activity state and use it in the update loop', () => {
-  assert.ok(src.includes("role:pedestrianRoleFor(n),activity:'walking'"));
-  assert.ok(src.includes("q.activity=pedestrianActivityAt(q.role,T)"));
-  assert.ok(src.includes("q.activity=q.role==='courier'?'delivering':'commuting'"));
+  assert.ok(html.includes("role:pedestrianRoleFor(n),activity:'walking'"));
+  assert.ok(html.includes("q.activity=pedestrianActivityAt(q.role,T)"));
+  assert.ok(html.includes("q.activity=q.role==='courier'?'delivering':'commuting'"));
 });
