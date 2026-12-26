@@ -118,3 +118,52 @@ Job `Browser smoke (Playwright)` выполняет два браузерных 
 3. При переносе нового кода PR #17 в PR #19 сохранить PR #14 `weatherSunlightIntensity` и прямое назначение `sun.intensity`; PR #17 сам по себе всё ещё содержит старое накопительное `sun.intensity*=...`.
 4. Сверить свежие файлы `index.html`, `tests/core-loop.test.mjs`, `tests/vehicle-damage.test.mjs`, `e2e/smoke.spec.mjs`, `playwright.config.mjs`, README и ROADMAP. Не перезаписывать последние изменения Arena.
 5. Ничего не объединять. PR #14–#20 остаются открытыми, `main` напрямую не менялся. Проверка на реальном Android/FPS/нагреве всё ещё не выполнена.
+
+
+---
+
+## Обновление сессии: 26.12.2026, Android preview и персонаж
+
+### Почему старый APK не показал ожидаемую графику
+
+- PR #23 (ветка android/capacitor-shell-prototype) собрал настоящий APK, но его base — phase5/audio-controls-v2, а не актуальная Arena-ветка. Он содержал более ранний снимок города: часть прежних деталей уже была, но новые детали последнего Arena HEAD в APK не попали.
+- APK в PR #23 — Capacitor WebView-оболочка над HTML-игрой. Сама упаковка не улучшает графику и не превращает проект в нативную Unreal Engine игру.
+- Первый артефакт был собран в run 51972799506, artifact 17922065932. Он не является актуальным визуальным preview.
+
+### Точная ошибка торса / воротника
+
+- В общей функции person() две детали воротника создавались как add(unit,shirtMat,...), где unit = new THREE.BoxGeometry(1,1,1), без масштаба. Это были две полноразмерные метровые коробки на груди.
+- PR #24: https://github.com/mirasarinov12-create/Last-city-play/pull/24, ветка fix/character-torso-visuals, base integration/pr-14-17-review. Добавлен helper addJacketCollar(): две небольшие симметричные детали размером 0.12 × 0.18 × 0.035 перед грудью, плюс регрессионный тест tests/character-torso.test.mjs.
+- На последнем проверенном HEAD PR #24 1864fc804b4a113ba1554ea5399eb19e889f42fc: JavaScript validation и verify/regression job прошли; browser smoke в run 51976153863 ещё выполнялся на момент записи. PR остаётся draft, не объединять без разрешения.
+
+### Новая форма торса
+
+- PR #25: https://github.com/mirasarinov12-create/Last-city-play/pull/25, ветка fix/player-torso-shape, base main.
+- Добавлен генератор createTorsoMeshData() и индексированная низкополигональная форма: грудь шире талии, верх/низ закрыты, UV присутствуют, треугольники ориентированы наружу. Существующие четыре анимируемые pivot-группы рук/ног сохранены.
+- Текущий HEAD при последней проверке 06d77c67bdad293fd2793860c7a5a370718661ef; verify прошёл в run 51976071866.
+- Ветка PR #25 сама по себе ещё содержит старые неумасштабированные детали воротника. Об этом оставлен комментарий в PR #25; не считать один новый торс достаточным исправлением внешнего вида.
+
+### Параллельный preview PR
+
+- PR #26: https://github.com/mirasarinov12-create/Last-city-play/pull/26, ветка android/arena-visuals-torso-preview, base main, draft.
+- Он собирает Android preview на свежих городских деталях и новой форме торса, но в исходнике на момент проверки всё ещё оставались две неумасштабированные детали воротника. В PR #26 оставлен комментарий с указанием на PR #24 и helper addJacketCollar(). Не перезаписывать ветку PR #26 напрямую.
+
+### Совмещённая тестовая Android-ветка
+
+- Создана отдельная ветка android/latest-visual-preview от последнего проверенного Arena commit 5b7136c55cd56942555547d615ca4c1bc945e81c (PR #17, run 51974283075, verify и Playwright прошли).
+- В неё перенесены:
+  - последние Arena living-city детали, включая движущиеся облака, световые пятна от фонарей, дорожные детали и припаркованные машины;
+  - генератор низкополигонального торса из PR #25;
+  - исправленный воротник из PR #24;
+  - Capacitor-конфигурация и Android debug APK workflow.
+- Workflow .github/workflows/android-apk.yml теперь выполняет Node syntax check, node --test tests/*.test.mjs, Playwright Chromium smoke tests, затем создаёт Android debug APK и загружает artifact last-city-android-debug на 14 дней.
+- Текущий HEAD ветки: 551bd5188aac868d9bdf7d32bd8e36d6fb2a35d8.
+- Текущий GitHub Actions run: 51976481990 — https://github.com/mirasarinov12-create/Last-city-play/actions/runs/51976481990. На момент записи успешно завершены Android SDK setup, npm ci, JavaScript validation, все regression tests и Chromium install; Playwright desktop/mobile smoke ещё выполнялся. Capacitor install, APK build и upload ещё не начались. APK artifact пока НЕ существует.
+- Этот preview branch пока без PR, чтобы не создавать ещё один дублирующий PR поверх PR #26. main не менялся, ничего не объединять.
+
+### Оставшиеся ограничения и обязательные оговорки
+
+- Android preview всё ещё WebView-обёртка. Three.js модули и часть GLB-моделей загружаются с внешних HTTPS-хостов; интернет требуется.
+- CI/Playwright в headless Chromium не заменяет ручную проверку на Vivo Y29. Не заявлять подтверждённый FPS, плавность, нагрев или визуальную оценку физического устройства.
+- После успешной сборки дать ссылку на GitHub Actions artifact UI, не на прямой API ZIP URL (API download URL ранее вернул пользователю 401).
+- Пользователь хочет устанавливаемый APK и короткое честное объяснение; не просить его повторять контекст.
