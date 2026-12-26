@@ -370,7 +370,11 @@ test('pedestrians have varied walking pace and occasional natural pauses', () =>
   assert.equal(pauseDuration(0.5), 0);
   assert.equal(pauseDuration(0), 1.2);
   assert.ok(pauseDuration(0.06) > 2);
-  assert.ok(html.includes('pace:.86+(n%6)*.055'));
+  const paceMatch = html.match(/pace:(.+?),role:pedestrianRoleFor\(n\)/);
+  assert.ok(paceMatch, 'pedestrian pace must include its role multiplier');
+  const pedestrianPaceFor = new Function('n', 'return ' + paceMatch[1]);
+  const rolePaces = Array.from({ length: 5 }, (_, n) => pedestrianPaceFor(n));
+  assert.equal(new Set(rolePaces).size, 5, 'the five roles should have distinct walking paces');
   assert.ok(html.includes('if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}'));
 });
 
@@ -1035,7 +1039,7 @@ const pedestrianRolePauseMatch = html.match(/function pedestrianPauseForRole\(ro
 assert.ok(pedestrianRoleMatch && pedestrianActivityMatch && pedestrianRolePauseMatch, 'game source must define deterministic pedestrian role and routine helpers');
 const pedestrianRoleFor = new Function(pedestrianRoleMatch[0] + '; return pedestrianRoleFor;')();
 const pedestrianActivityAt = new Function(pedestrianActivityMatch[0] + '; return pedestrianActivityAt;')();
-const pedestrianPauseForRole = new Function(pedestrianRolePauseMatch[0] + '; return pedestrianPauseForRole;')();
+const pedestrianPauseForRole = new Function('pedestrianActivityAt', 'return (' + pedestrianRolePauseMatch[0] + ')')(pedestrianActivityAt);
 
 test('pedestrians receive a stable mix of distinct city roles', () => {
   assert.deepEqual([0,1,2,3,4,5].map(pedestrianRoleFor), ['commuter','shopper','courier','visitor','local','commuter']);
