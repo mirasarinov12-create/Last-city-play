@@ -43,6 +43,34 @@ async function speedKmh(page) {
   return match ? Number(match[1]) : 0;
 }
 
+// Closed-loop walk toward a point using the game's test hook (window.__LC).
+// On foot with yaw 0: W=+z, S=-z, A=+x, D=-x. Re-reads the position every
+// burst so slow headless rendering only stretches wall-clock time.
+async function walkToward(page, tx, tz, { timeoutMs = 90000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  await page.keyboard.down('Shift');
+  try {
+    while (Date.now() < deadline) {
+      const pos = await page.evaluate(() => window.__LC?.player());
+      expect(pos, 'window.__LC test hook must expose the player position').toBeTruthy();
+      const dx = tx - pos.x;
+      const dz = tz - pos.z;
+      if (Math.hypot(dx, dz) < 3.2) return true;
+      const keys = [];
+      if (dz > 1.2) keys.push('w');
+      if (dz < -1.2) keys.push('s');
+      if (dx > 1.2) keys.push('a');
+      if (dx < -1.2) keys.push('d');
+      for (const k of keys) await page.keyboard.down(k);
+      await page.waitForTimeout(400);
+      for (const k of keys) await page.keyboard.up(k);
+    }
+    return false;
+  } finally {
+    await page.keyboard.up('Shift');
+  }
+}
+
 test('desktop: city loads without page errors, walk to own car, drive and exit', async ({ page }) => {
   const errors = [];
   await hermetic(page, errors);
@@ -52,17 +80,11 @@ test('desktop: city loads without page errors, walk to own car, drive and exit',
   expect(shot.length, '3D scene screenshot should not be blank').toBeGreaterThan(8000);
 
   // Spawn is (0,0); the garage row with owned cars is around (-17..17, -13).
-  // On foot with yaw 0: S moves -z, D moves -x, Shift runs.
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('s');
-  await page.keyboard.down('d');
-  await page.waitForTimeout(2000);
-  await page.keyboard.up('d');
-  await page.keyboard.up('s');
-  await page.keyboard.up('Shift');
+  const reached = await walkToward(page, -17.5, -13);
+  expect(reached, 'player should be able to walk to the garage row').toBe(true);
 
   let boarded = false;
-  for (let attempt = 0; attempt < 12 && !boarded; attempt++) {
+  for (let attempt = 0; attempt < 10 && !boarded; attempt++) {
     if (await page.locator('#menu').isVisible().catch(() => false)) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
@@ -70,11 +92,7 @@ test('desktop: city loads without page errors, walk to own car, drive and exit',
     await page.keyboard.press('e');
     await page.waitForTimeout(700);
     boarded = await inCar(page);
-    if (!boarded) {
-      await page.keyboard.down('w');
-      await page.waitForTimeout(300);
-      await page.keyboard.up('w');
-    }
+    if (!boarded) await walkToward(page, -17.5, -13, { timeoutMs: 15000 });
   }
   expect(boarded, 'pressing E near an owned garage car must board it').toBe(true);
 

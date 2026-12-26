@@ -10,10 +10,12 @@ export default defineConfig({
   timeout: 240000,
   expect: { timeout: 30000 },
   workers: 1,
-  reporter: 'list',
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://127.0.0.1:8123',
     launchOptions,
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
   },
   webServer: {
     command: 'python3 -m http.server 8123 --bind 127.0.0.1',

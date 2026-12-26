@@ -1155,6 +1155,7 @@ $('spd').style.display=P.car?'':'none';if(P.car)$('spd').style.setProperty('--v'
 const sv=!paused&&service(),serviceCar=sv?(sv.n==='Отремонтировать'?repairTarget():P.car):null,missionNear=!Missions.cur&&list.find(m=>dist(P.g.position,m.s)<3.5),pedHint=!paused&&!P.car&&nearestNPC(3.6),carHint=!paused&&!P.car&&nearestStealable(5.2),policeOfficer=(!paused&&(trafficStopRequested||wantedLevel>0))?nearestRespondingOfficer():null,policeDistance=policeOfficer?dist(policeOfficer.g.position,pos()):Infinity,policeNear=!!policeOfficer&&policeDistance<12,near=!paused&&(policeNear?(P.car?'Остановитесь и выйдите из машины':'Поговорить с полицейским'):sv?sv.n+(serviceCar?' · '+serviceCar.name:'')+' за $'+sv.cost(serviceCar?.i):P.car?'':missionNear?missionNear.n:pedHint?'Поговорить с '+(pedHint.npc.name||'жителем'):carHint?((carHint.car.stolen||isOwnCar(carHint.car))?'Сесть в '+(carHint.car.name||'машину'):'Угнать '+(carHint.car.name||'автомобиль NPC')):''),h=sayT>0?msg:!paused&&policeNear&&P.car?'Остановитесь, чтобы поговорить с полицией':near?'E: '+near:'';
 $('hint').textContent=h;$('hint').style.display=h?'':'none'});
 UI.main();$('load').remove();
+window.__LC={player:()=>({x:P.g.position.x,z:P.g.position.z,yaw}),car:()=>P.car?{name:P.car.name||'',i:P.car.i}:null};
 </script></body></html>
 
 <!-- CI trigger for core gameplay fixes -->
