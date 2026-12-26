@@ -46,29 +46,28 @@ async function speedKmh(page) {
 // Closed-loop walk toward a point using the game's test hook (window.__LC).
 // On foot with yaw 0: W=+z, S=-z, A=+x, D=-x. Re-reads the position every
 // burst so slow headless rendering only stretches wall-clock time.
-async function walkToward(page, tx, tz, { timeoutMs = 90000 } = {}) {
+async function walkToward(page, tx, tz, { stopAt = 4, timeoutMs = 90000 } = {}) {
   const deadline = Date.now() + timeoutMs;
-  await page.keyboard.down('Shift');
-  try {
-    while (Date.now() < deadline) {
-      const pos = await page.evaluate(() => window.__LC?.player());
-      expect(pos, 'window.__LC test hook must expose the player position').toBeTruthy();
-      const dx = tx - pos.x;
-      const dz = tz - pos.z;
-      if (Math.hypot(dx, dz) < 3.2) return true;
-      const keys = [];
-      if (dz > 1.2) keys.push('w');
-      if (dz < -1.2) keys.push('s');
-      if (dx > 1.2) keys.push('a');
-      if (dx < -1.2) keys.push('d');
-      for (const k of keys) await page.keyboard.down(k);
-      await page.waitForTimeout(400);
-      for (const k of keys) await page.keyboard.up(k);
-    }
-    return false;
-  } finally {
-    await page.keyboard.up('Shift');
+  while (Date.now() < deadline) {
+    const pos = await page.evaluate(() => window.__LC?.player());
+    expect(pos, 'window.__LC test hook must expose the player position').toBeTruthy();
+    const dx = tx - pos.x;
+    const dz = tz - pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < stopAt) return true;
+    const keys = [];
+    if (dz > 1) keys.push('w');
+    if (dz < -1) keys.push('s');
+    if (dx > 1) keys.push('a');
+    if (dx < -1) keys.push('d');
+    const sprint = dist > 10;
+    if (sprint) await page.keyboard.down('Shift');
+    for (const k of keys) await page.keyboard.down(k);
+    await page.waitForTimeout(sprint ? 400 : 150);
+    for (const k of keys) await page.keyboard.up(k);
+    if (sprint) await page.keyboard.up('Shift');
   }
+  return false;
 }
 
 test('desktop: city loads without page errors, walk to own car, drive and exit', async ({ page }) => {
