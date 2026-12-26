@@ -914,12 +914,12 @@ else{
 q.u=(q.u+dt*sp)%160;k=q.u/40|0;
 if(k!==k0){
 const pause=pedestrianPauseForRole(q.role,T,Math.random());
-if(pause){q.u=k*40;q.pause=pause;q.activity=pedestrianActivityAt(q.role,T);walk=0}else q.activity='walking'
-else if(Math.random()<.45){
+if(pause){q.u=k*40;q.pause=pause;q.activity=pedestrianActivityAt(q.role,T);walk=0}
+else if(Math.random()<.45){q.activity='walking';
 const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;
 if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}
 }
-}
+}else q.activity='walking'
 }
 k=q.u/40|0;const f=q.u%40-20,[lx,lz]=[[f,-20],[20,f],[-f,20],[-20,-f]][k];x=q.x+lx;z=q.z+lz;ang=[PI/2,0,-PI/2,PI][k]}
 if(!P.car)ang=pedestrianLookAngle(x,z,P.g.position.x,P.g.position.z,ang);m.set(x,.08,z);if(wantedLevel>0){let officer=null,officerDistance=28;for(const unit of policeUnits)if(unit.responding){const d=dist(m,unit.g.position);if(d<officerDistance){officer=unit;officerDistance=d}}if(officer){ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0}}if(trafficStopRequested&&trafficStopOfficer&&dist(m,trafficStopOfficer.g.position)<28){ang=Math.atan2(x-trafficStopOfficer.g.position.x,z-trafficStopOfficer.g.position.z);walk=0}q.g.rotation.set(0,ang,0);const sw=walk?Math.sin(T*(car&&car<12?14:7)+q.u)*.6:0;q.limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?sw:-sw)}
