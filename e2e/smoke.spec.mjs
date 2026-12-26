@@ -146,13 +146,27 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   await page.keyboard.down('s');
   await expect
     .poll(() => speedKmh(page), { timeout: 30000, message: 'car should brake down to exit speed' })
-    .toBeLessThan(15);
+    .toBeLessThan(10);
   await page.keyboard.up('s');
 
-  await page.keyboard.press('e');
-  await expect
-    .poll(() => inCar(page), { timeout: 15000, message: 'E at low speed should exit the car' })
-    .toBe(false);
+  // Exit is refused above 6 m/s and when every exit spot is blocked, so
+  // creep the car a little between attempts until a spot frees up.
+  let exited = false;
+  for (let attempt = 0; attempt < 8 && !exited; attempt++) {
+    await page.keyboard.press('e');
+    await page.waitForTimeout(1500);
+    exited = !(await inCar(page));
+    if (exited) break;
+    const creepKey = attempt % 2 ? 's' : 'w';
+    await page.keyboard.down(creepKey);
+    await page.waitForTimeout(900);
+    await page.keyboard.up(creepKey);
+    await page.keyboard.down('s');
+    await page.waitForTimeout(700);
+    await page.keyboard.up('s');
+    await page.waitForTimeout(600);
+  }
+  expect(exited, 'E at low speed should exit the car (with positioning retries)').toBe(true);
 
   // Menu: Escape opens it, ПРОДОЛЖИТЬ closes it and unpauses the game.
   await page.keyboard.press('Escape');
