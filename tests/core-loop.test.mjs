@@ -199,3 +199,96 @@ test('performance updates avoid per-frame allocations and mobile CSS filtering',
   assert.ok(!html.slice(skyStart, skyEnd).includes('new THREE.Color'), 'sky() must reuse preallocated colors');
   assert.ok(html.includes("q>1&&!touch?'saturate(1.08) contrast(1.03)'"));
 });
+
+const lampPoolSpots = extractFn(/function lampPoolSpots\(list\)\{[^\n]+\}/, 'lampPoolSpots');
+const manholeSpots = extractFn(/function manholeSpots\(list\)\{[^\n]+\}/, 'manholeSpots');
+const roofProps = extractFn(/function roofProps\(list\)\{[\s\S]*?return\{ac,tank,ant\}\}/, 'roofProps');
+const cloudSpots = extractFn(/function cloudSpots\(\)\{[\s\S]*?return out\}/, 'cloudSpots');
+const CITY_ROADS = [-210, -150, -90, -30, 30, 90, 150, 210];
+
+test('streetlight pools sit under every lamp head along all roads', () => {
+  const spots = lampPoolSpots(CITY_ROADS);
+  assert.equal(spots.length, 8 * 10 * 2);
+  for (const [x, z] of spots) {
+    assert.ok(CITY_ROADS.some(r => Math.abs(Math.abs(x - r) - 12.55) < 1e-9), `pool x=${x} must hang under a lamp head`);
+    assert.ok(z >= -180 && z <= 180 && (z + 180) % 40 === 0);
+  }
+  assert.ok(html.includes('new THREE.InstancedMesh(new THREE.PlaneGeometry(17,17).rotateX(-PI/2),poolM,spots.length)'),
+    'lamp pools must reuse the shared intersection pool material');
+});
+
+test('manhole covers stay off intersections and lane markings', () => {
+  const spots = manholeSpots(CITY_ROADS);
+  assert.ok(spots.length > 200 && spots.length % 4 === 0);
+  for (const [x, z] of spots) {
+    assert.ok(Math.abs(x) <= 213.2 && Math.abs(z) <= 213.2, `manhole ${x},${z} must stay on the road grid`);
+    const onRoadX = CITY_ROADS.some(r => Math.abs(Math.abs(x - r) - 3.2) < 1e-9);
+    const onRoadZ = CITY_ROADS.some(r => Math.abs(Math.abs(z - r) - 3.2) < 1e-9);
+    assert.ok(onRoadX || onRoadZ, `manhole ${x},${z} must lie on a road lane offset`);
+    assert.ok(!CITY_ROADS.some(r => Math.abs(r - x) < 11 && Math.abs(r - z) < 11), `manhole ${x},${z} must not sit inside an intersection`);
+  }
+  assert.ok(html.includes('manholeSpots(roads)'));
+  assert.ok(html.includes('new THREE.InstancedMesh(new THREE.CylinderGeometry(.55,.55,.05,10)'));
+});
+
+test('rooftop props fit the roof slab, tanks only on big roofs, antennas only on tall ones', () => {
+  const roofs = [[0, 0, 20, 20, 40], [100, 100, 14, 14, 20], [200, 200, 30, 10, 35]];
+  const props = roofProps(roofs);
+  assert.equal(props.ac.length, 6);
+  assert.equal(props.tank.length, 1);
+  assert.equal(props.ant.length, 2, 'only roofs with h>=34 get an antenna');
+  const sources = [...roofs];
+  for (const [x, y, z] of props.ac) {
+    const r = sources.find(q => Math.abs(x - q[0]) <= q[2] / 2 && Math.abs(z - q[1]) <= q[3] / 2);
+    assert.ok(r, `AC unit at ${x},${z} must sit within a roof footprint`);
+    assert.ok(Math.abs(y - (r[4] + .22 + .55)) < 1e-9, 'AC unit must rest on the roof slab');
+  }
+  for (const [x, y, z] of props.tank) {
+    const r = sources.find(q => Math.abs(x - q[0]) <= q[2] / 2 && Math.abs(z - q[1]) <= q[3] / 2);
+    assert.ok(r && r[2] * r[3] >= 260, 'water tank only on large roofs');
+  }
+  assert.ok(html.includes('roofs.push([x,z,w,d,h])'), 'building() must register every roof for props');
+  assert.ok(html.includes('const roofP=roofProps(roofs)'));
+});
+
+test('clouds drift layer has a dozen slow high clouds', () => {
+  const spots = cloudSpots();
+  assert.equal(spots.length, 12);
+  for (const c of spots) {
+    assert.ok(c.y >= 105 && c.y <= 150);
+    assert.ok(c.s >= 70 && c.s <= 160);
+    assert.ok(c.v > 0 && c.v < 3, 'clouds drift slowly');
+    assert.ok(Math.hypot(c.x, c.z) < 460);
+  }
+  assert.ok(html.includes('cloudMesh.setMatrixAt'));
+});
+
+test('night glow drives streetlights, skyline windows and aviation beacons together', () => {
+  assert.ok(html.includes('cityGlow(paused?0:dt)'), 'loop must call cityGlow after sky()');
+  assert.ok(html.includes('lampGlow.emissiveIntensity=.12+night*1.7'));
+  assert.ok(html.includes('cityM.emissiveIntensity=.04+night*1.35'));
+  assert.ok(html.includes('aviationM.emissiveIntensity=Math.pow'));
+  assert.ok(html.includes('emissiveMap:skylineNight'), 'far skyline must have lit windows at night');
+  assert.ok(html.includes('map:skylineDay'), 'far skyline must have a daytime facade texture');
+});
+
+test('living-city details reuse shared materials and add no dynamic lights for weak devices', () => {
+  const dynamicLights = html.match(/new THREE\.(PointLight|SpotLight)\(/g) || [];
+  assert.equal(dynamicLights.length, 1, 'only the existing headlight spotlight may exist in the scene');
+  assert.ok(html.includes('new THREE.InstancedMesh(unit,M(0x9aa3ab,.55,.35),roofP.ac.length)'));
+  assert.ok(html.includes('new THREE.CircleGeometry(850,40)'), 'outer ground disc must ground the skyline');
+});
+
+test('parked cars now cover all districts, registered in the shared fleet', () => {
+  const literal = html.match(/const parked=(\[[\s\S]*?\])\.map/);
+  assert.ok(literal, 'game source must define the parked fleet');
+  const spots = new Function(`return ${literal[1]}`)();
+  assert.equal(spots.length, 12);
+  const quadrants = new Set(spots.map(([x, z]) => `${Math.sign(x) || 0},${Math.sign(z) || 0}`));
+  assert.ok(quadrants.size >= 3, 'parked cars must be spread across districts');
+  for (const [x, z, t] of spots) {
+    assert.ok(t >= 0 && t < 8, `parked model type ${t} must exist`);
+    assert.ok(Math.abs(x) <= 140 && Math.abs(z) <= 140);
+  }
+  assert.ok(html.includes('all.push(...cars,...traffic,...parked,...policeUnits)'));
+});
