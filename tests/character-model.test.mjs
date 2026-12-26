@@ -43,6 +43,8 @@ test('torso mesh is finite, indexed, and safely triangulated', () => {
     'side walls and both end caps should be closed with triangles');
   assert.equal(mesh.indices.length % 3, 0);
   assert.ok(mesh.positions.every(Number.isFinite), 'all vertices must be finite');
+  assert.equal(mesh.uvs.length, 82 * 2, 'every torso vertex needs UV coordinates for safe material merging');
+  assert.ok(mesh.uvs.every(Number.isFinite), 'all UV coordinates must be finite');
   assert.ok(mesh.indices.every(i => Number.isInteger(i) && i >= 0 && i < 82),
     'every triangle index must reference an existing vertex');
 });
