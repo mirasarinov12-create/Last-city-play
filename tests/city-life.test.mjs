@@ -96,6 +96,10 @@ test('NPCs dodge a close horn, look toward a distant horn and ignore one outside
   assert.ok(middle.dx < 0);
   assert.ok(middle.duration > 0);
 
+  const horizontalHorn = npcHornReaction({ x: 6, z: 1 }, { x: 0, z: 0 }, 1, 0);
+  assert.equal(horizontalHorn.mode, 'dodge');
+  assert.ok(Math.abs(horizontalHorn.dz) > 0.5, 'a horizontal horn direction must stay horizontal');
+
   assert.equal(npcHornReaction({ x: 25, z: 0 }, { x: 0, z: 0 }, 0, 1).mode, 'none');
   assert.equal(npcHornReaction(null, { x: 0, z: 0 }, 0, 1).mode, 'none');
 });
