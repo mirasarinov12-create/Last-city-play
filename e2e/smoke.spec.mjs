@@ -183,3 +183,38 @@ test('mobile portrait: touch layout, tap to start and joystick drag', async ({ b
   expect(errors, 'no uncaught page errors on mobile flow').toEqual([]);
   await context.close();
 });
+
+test('audio settings: four volume sliders are accessible and persist after reload', async ({ page }) => {
+  const errors = [];
+  await hermetic(page, errors);
+  await bootToCity(page);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /НАСТРОЙКИ/ }).click();
+  await page.getByRole('button', { name: /Громкость звука/ }).click();
+
+  const sliders = page.locator('#audioSettings input[type="range"]');
+  await expect(sliders).toHaveCount(4);
+  for (const name of ['Музыка', 'Двигатель', 'Эффекты', 'Окружение']) {
+    await expect(page.getByRole('slider', { name })).toBeVisible();
+  }
+
+  const music = page.getByRole('slider', { name: 'Музыка' });
+  await music.evaluate((el) => {
+    el.value = '0.3';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  await expect.poll(async () => page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('lastcity1') || '{}');
+    return save.volMusic;
+  })).toBe(0.3);
+
+  await page.reload();
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: 60000 });
+  await page.getByRole('button', { name: /НАСТРОЙКИ/ }).click();
+  await page.getByRole('button', { name: /Громкость звука/ }).click();
+  await expect(page.getByRole('slider', { name: 'Музыка' })).toHaveValue('0.3');
+  expect(errors, 'no uncaught page errors while using audio settings').toEqual([]);
+});
