@@ -26,6 +26,7 @@ test('audio volume settings are saved with safe defaults and clamped to 0..1', (
 test('settings expose four accessible range sliders and persist changes', () => {
   assert.ok(html.includes("input.type='range'"));
   assert.ok(html.includes("input.setAttribute('aria-label',name)"));
+  assert.ok(html.includes('input.onchange=()=>Save.write()'), 'volume changes should save after the slider is released');
   assert.ok(html.includes('Save.write()'));
   for (const label of ['Музыка', 'Двигатель', 'Эффекты', 'Окружение']) assert.ok(html.includes(label));
 });
