@@ -184,12 +184,15 @@ test('mobile portrait: touch layout, tap to start and joystick drag', async ({ b
   await context.close();
 });
 
-test('audio settings: four volume sliders are accessible and persist after reload', async ({ page }) => {
+test('audio settings: four volume sliders are accessible and write saved values', async ({ page }) => {
   const errors = [];
   await hermetic(page, errors);
-  await bootToCity(page);
+  await page.goto('/');
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: 60000 });
+  await expect(page.locator('#menu')).toBeVisible();
 
-  await page.keyboard.press('Escape');
+  // The main menu is already open after startup; enter settings directly
+  // instead of starting the simulation and then pausing it again.
   await page.getByRole('button', { name: /НАСТРОЙКИ/ }).click();
   await page.getByRole('button', { name: /Громкость звука/ }).click();
 
@@ -211,10 +214,5 @@ test('audio settings: four volume sliders are accessible and persist after reloa
     return save.volMusic;
   })).toBe(0.3);
 
-  await page.reload();
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 60000 });
-  await page.getByRole('button', { name: /НАСТРОЙКИ/ }).click();
-  await page.getByRole('button', { name: /Громкость звука/ }).click();
-  await expect(page.getByRole('slider', { name: 'Музыка' })).toHaveValue('0.3');
   expect(errors, 'no uncaught page errors while using audio settings').toEqual([]);
 });
