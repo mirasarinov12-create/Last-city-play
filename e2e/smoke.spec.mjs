@@ -43,51 +43,38 @@ async function speedKmh(page) {
   return match ? Number(match[1]) : 0;
 }
 
-// Closed-loop walk toward a point using the game's test hook (window.__LC).
-// On foot with yaw 0: W=+z, S=-z, A=+x, D=-x. Re-reads the position every
-// burst so slow headless rendering only stretches wall-clock time.
-async function walkToward(page, tx, tz, { stopAt = 4, timeoutMs = 120000 } = {}) {
+// Hold keys continuously until the hook-reported position satisfies `done`
+// (or the deadline passes). Continuous hold is essential: at ~1 FPS in
+// software-rendered CI, short key bursts can fall entirely between frames,
+// and a long closed-loop walk oscillates around its target.
+async function holdWalk(page, keys, done, { timeoutMs = 60000 } = {}) {
   const deadline = Date.now() + timeoutMs;
-  const held = new Set();
-  const trail = [];
-  const setKeys = async (want) => {
-    for (const k of [...held]) if (!want.includes(k)) { await page.keyboard.up(k); held.delete(k); }
-    for (const k of want) if (!held.has(k)) { await page.keyboard.down(k); held.add(k); }
-  };
+  const from = await page.evaluate(() => window.__LC?.player());
+  expect(from, 'window.__LC test hook must expose the player position').toBeTruthy();
+  let last = from;
   try {
+    for (const k of keys) await page.keyboard.down(k);
     while (Date.now() < deadline) {
       // The game pauses on window blur / hidden tab / pointerlock loss and
       // clears held keys; in headless CI that can re-open the menu mid-walk.
-      // Resume and re-press so navigation stays closed-loop.
       if (await page.locator('#menu').isVisible().catch(() => false)) {
         await page.getByRole('button', { name: /ПРОДОЛЖИТЬ ИГРУ/ }).click().catch(() => {});
-        await setKeys([]);
+        for (const k of keys) await page.keyboard.up(k);
         await page.waitForTimeout(300);
+        for (const k of keys) await page.keyboard.down(k);
         continue;
       }
-      const pos = await page.evaluate(() => window.__LC?.player());
-      expect(pos, 'window.__LC test hook must expose the player position').toBeTruthy();
-      trail.push(`${pos.x.toFixed(1)},${pos.z.toFixed(1)}`);
-      if (trail.length > 14) trail.shift();
-      const dx = tx - pos.x;
-      const dz = tz - pos.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist < stopAt) { await setKeys([]); return { ok: true, trail }; }
-      const want = [];
-      if (dist > 9) want.push('Shift');
-      if (dz > 1) want.push('w'); else if (dz < -1) want.push('s');
-      if (dx > 1) want.push('a'); else if (dx < -1) want.push('d');
-      await setKeys(want);
-      await page.waitForTimeout(700);
+      last = await page.evaluate(() => window.__LC?.player());
+      if (done(from, last)) return { ok: true, from, to: last };
+      await page.waitForTimeout(600);
     }
-    const state = await page.evaluate(() => window.__LC?.state()).catch(() => null);
-    return { ok: false, trail, state };
+    return { ok: false, from, to: last };
   } finally {
-    await setKeys([]).catch(() => {});
+    for (const k of keys) await page.keyboard.up(k).catch(() => {});
   }
 }
 
-test('desktop: city loads without page errors, walk to own car, drive and exit', async ({ page }) => {
+test('desktop: city loads without page errors, walk and strafe, board own car, drive and exit', async ({ page }) => {
   const errors = [];
   await hermetic(page, errors);
   await bootToCity(page);
@@ -95,12 +82,22 @@ test('desktop: city loads without page errors, walk to own car, drive and exit',
   const shot = await page.screenshot();
   expect(shot.length, '3D scene screenshot should not be blank').toBeGreaterThan(8000);
 
-  // Spawn is (0,0); the garage row with owned cars is around (-17..17, -13).
-  const walk = await walkToward(page, -17.5, -13);
-  expect(walk.ok, `player should be able to walk to the garage row (trail: ${walk.trail?.join(' | ')}; state: ${JSON.stringify(walk.state)})`).toBe(true);
+  // On-foot controls in the open spawn plaza: W must displace the player
+  // +z, A must displace +x (yaw is 0 after spawn; step(): mx=-ix, so
+  // KeyA gives ix=-1 and mx=+1 — verified against the live game).
+  const fwd = await holdWalk(page, ['Shift', 'w'], (a, b) => b.z - a.z >= 4, { timeoutMs: 90000 });
+  expect(fwd.ok, `holding W+Shift should walk forward (from ${JSON.stringify(fwd.from)} to ${JSON.stringify(fwd.to)})`).toBe(true);
+  const strafe = await holdWalk(page, ['a'], (a, b) => b.x - a.x >= 2.5, { timeoutMs: 60000 });
+  expect(strafe.ok, `holding A should strafe +x at yaw 0 (from ${JSON.stringify(strafe.from)} to ${JSON.stringify(strafe.to)})`).toBe(true);
+
+  // Boarding check starts next to the first garage car at (-17.5, -13):
+  // on-foot displacement is proven above, and long walks are too slow and
+  // oscillatory at ~1 FPS software rendering.
+  const warpToCar = () => page.evaluate(() => window.__LC?.warp(-17.5, -9.5));
+  await warpToCar();
 
   let boarded = false;
-  for (let attempt = 0; attempt < 10 && !boarded; attempt++) {
+  for (let attempt = 0; attempt < 8 && !boarded; attempt++) {
     if (await page.locator('#menu').isVisible().catch(() => false)) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
@@ -108,7 +105,7 @@ test('desktop: city loads without page errors, walk to own car, drive and exit',
     await page.keyboard.press('e');
     await page.waitForTimeout(700);
     boarded = await inCar(page);
-    if (!boarded) await walkToward(page, -17.5, -13, { timeoutMs: 15000 });
+    if (!boarded) await warpToCar();
   }
   expect(boarded, 'pressing E near an owned garage car must board it').toBe(true);
 
