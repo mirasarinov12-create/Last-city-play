@@ -94,9 +94,9 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   // On-foot controls in the open spawn plaza: W must displace the player
   // +z, A must displace +x (yaw is 0 after spawn; step(): mx=-ix, so
   // KeyA gives ix=-1 and mx=+1 — verified against the live game).
-  const fwd = await holdWalk(page, ['Shift', 'w'], (a, b) => b.z - a.z >= 4, { timeoutMs: 90000 });
+  const fwd = await holdWalk(page, ['Shift', 'w'], (a, b) => b.z - a.z >= 4, { timeoutMs: 60000 });
   expect(fwd.ok, `holding W+Shift should walk forward (from ${JSON.stringify(fwd.from)} to ${JSON.stringify(fwd.to)})`).toBe(true);
-  const strafe = await holdWalk(page, ['a'], (a, b) => b.x - a.x >= 2.5, { timeoutMs: 60000 });
+  const strafe = await holdWalk(page, ['a'], (a, b) => b.x - a.x >= 2.5, { timeoutMs: 45000 });
   expect(strafe.ok, `holding A should strafe +x at yaw 0 (from ${JSON.stringify(strafe.from)} to ${JSON.stringify(strafe.to)})`).toBe(true);
 
   // Camera: pointer drag on the canvas must rotate the view (yaw changes).
@@ -122,7 +122,7 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   await warpToCar();
 
   let boarded = false;
-  for (let attempt = 0; attempt < 8 && !boarded; attempt++) {
+  for (let attempt = 0; attempt < 6 && !boarded; attempt++) {
     if (await page.locator('#menu').isVisible().catch(() => false)) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
@@ -169,7 +169,7 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   await page.evaluate((g) => window.__LC?.warp(g.x, g.z), goal);
   await page.keyboard.press('e');
   await expect
-    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 20000, message: 'E at a mission start should accept the mission' })
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 15000, message: 'E at a mission start should accept the mission' })
     .toBe(goal.n);
   const savedMission = await page.evaluate(() => {
     try { return JSON.parse(localStorage.getItem('lastcity1') || 'null')?.mission?.name ?? null; } catch { return null; }
@@ -178,7 +178,7 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
 
   await bootToCity(page);
   await expect
-    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 20000, message: 'mission should be restored from the save after a fresh load' })
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 15000, message: 'mission should be restored from the save after a fresh load' })
     .toBe(goal.n);
 
   expect(errors, 'no uncaught page errors during the whole flow').toEqual([]);
