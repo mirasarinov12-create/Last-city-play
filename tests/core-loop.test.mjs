@@ -292,3 +292,22 @@ test('parked cars now cover all districts, registered in the shared fleet', () =
   }
   assert.ok(html.includes('all.push(...cars,...traffic,...parked,...policeUnits)'));
 });
+
+test('parked cars are distance-culled on every quality, nearest two only on LOW', () => {
+  const src = html.match(/function updateParkedVisibility\(\)\{[^\n]+\}/);
+  assert.ok(src, 'game source must define updateParkedVisibility');
+  const run = new Function('parked', 'S', 'pos', 'dist', 'P', `${src[0]}; return updateParkedVisibility;`);
+  const fleet = [100, 150, 185, 250].map(d => ({ g: { position: { x: d, z: 0 }, visible: true } }));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const pos = () => ({ x: 0, z: 0 });
+
+  run(fleet, { quality: 2 }, pos, dist, { car: null })();
+  assert.deepEqual(fleet.map(c => c.g.visible), [true, true, true, false], 'HIGH keeps parked cars within 190m');
+
+  fleet.forEach(c => c.g.visible = true);
+  run(fleet, { quality: 0 }, pos, dist, { car: null })();
+  assert.deepEqual(fleet.map(c => c.g.visible), [true, true, false, false], 'LOW keeps only the two nearest parked cars');
+
+  run(fleet, { quality: 2 }, pos, dist, { car: fleet[3] })();
+  assert.equal(fleet[3].g.visible, true, 'the car the player sits in always stays visible');
+});

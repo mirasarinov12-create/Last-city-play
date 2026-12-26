@@ -28,7 +28,7 @@ HEAD PR #17: `d840a8140c86f790fe86d1a8c1038672daf8ecaf`. Игровой код �
 Для игрового HEAD `ae9dc97...`, run [51956995509](https://github.com/mirasarinov12-create/Last-city-play/actions/runs/51956995509):
 
 - `node --check` — успешно.
-- `node --test tests/*.test.mjs` — **165/165** (158 на `ae9dc97` + 7 новых на детали города).
+- `node --test tests/*.test.mjs` — **166/166** (158 на `ae9dc97` + 8 новых на детали города и culling припаркованных машин).
 - Playwright — **2/2**: desktop (загрузка без pageerror, непустой скриншот, движение к своей машине, посадка, разгон, торможение и выход); mobile portrait (390×844, touch layout, запуск и drag джойстика).
 - Это headless Chromium в GitHub Actions, не ручная проверка на реальном Android. Реальные FPS, нагрев и визуальная оценка на телефоне не подтверждены.
 - Deploy job на PR пропускается намеренно. Изменения появятся на сайте только после разрешённого merge в `main` и успешного deploy.

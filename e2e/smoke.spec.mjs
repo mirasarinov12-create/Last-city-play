@@ -74,11 +74,11 @@ async function walkToward(page, tx, tz, { stopAt = 4, timeoutMs = 120000 } = {})
       const dist = Math.hypot(dx, dz);
       if (dist < stopAt) { await setKeys([]); return { ok: true, trail }; }
       const want = [];
-      if (dist > 9) want.push('Shift');
+      if (dist > 7) want.push('Shift');
       if (dz > 1) want.push('w'); else if (dz < -1) want.push('s');
       if (dx > 1) want.push('a'); else if (dx < -1) want.push('d');
       await setKeys(want);
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(450);
     }
     const state = await page.evaluate(() => window.__LC?.state()).catch(() => null);
     return { ok: false, trail, state };
@@ -100,7 +100,7 @@ test('desktop: city loads without page errors, walk to own car, drive and exit',
   expect(walk.ok, `player should be able to walk to the garage row (trail: ${walk.trail?.join(' | ')}; state: ${JSON.stringify(walk.state)})`).toBe(true);
 
   let boarded = false;
-  for (let attempt = 0; attempt < 10 && !boarded; attempt++) {
+  for (let attempt = 0; attempt < 8 && !boarded; attempt++) {
     if (await page.locator('#menu').isVisible().catch(() => false)) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
@@ -108,7 +108,7 @@ test('desktop: city loads without page errors, walk to own car, drive and exit',
     await page.keyboard.press('e');
     await page.waitForTimeout(700);
     boarded = await inCar(page);
-    if (!boarded) await walkToward(page, -17.5, -13, { timeoutMs: 15000 });
+    if (!boarded) await walkToward(page, -17.5, -13, { timeoutMs: 10000 });
   }
   expect(boarded, 'pressing E near an owned garage car must board it').toBe(true);
 

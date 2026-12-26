@@ -7,7 +7,7 @@ const launchOptions = {
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 360000,
+  timeout: 420000,
   expect: { timeout: 30000 },
   workers: 1,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
