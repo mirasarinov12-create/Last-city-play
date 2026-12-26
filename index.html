@@ -736,7 +736,7 @@ function createTorsoMeshData(){
  for(let ring=0;ring<profile.length;ring++){
   const[y,rx,rz]=profile[ring];
   for(let side=0;side<sides;side++){
-   const angle=side/sides*PI*2;
+   const angle=side/sides*Math.PI*2;
    positions.push(Math.cos(angle)*rx,y,Math.sin(angle)*rz);
    uvs.push(side/sides,ring/(profile.length-1));
   }
