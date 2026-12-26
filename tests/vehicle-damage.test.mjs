@@ -1011,7 +1011,7 @@ test('NPC dialogue safely falls back for unknown topics and missing names', () =
 });
 
 
-const pedestrianLookMatch = html.match(/function pedestrianLookAngle\\(npcX,npcZ,playerX,playerZ,currentAngle,range=7\\)\\{[^\\n]+\\}/);
+const pedestrianLookMatch = html.match(/function pedestrianLookAngle\(npcX,npcZ,playerX,playerZ,currentAngle,range=7\)\{[^\n]+\}/);
 assert.ok(pedestrianLookMatch, 'game source must define pedestrianLookAngle');
 const pedestrianLookAngle = new Function('return (' + pedestrianLookMatch[0] + ')')();
 
