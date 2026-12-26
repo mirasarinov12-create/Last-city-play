@@ -41,6 +41,25 @@ jobs:
       - name: Run regression tests
         run: node --test tests/*.test.mjs
 
+  e2e:
+    name: Browser smoke (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: npx playwright test
+
   deploy:
     if: github.event_name != 'pull_request'
     needs: verify
