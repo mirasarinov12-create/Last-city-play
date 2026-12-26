@@ -83,11 +83,12 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   expect(shot.length, '3D scene screenshot should not be blank').toBeGreaterThan(8000);
 
   // On-foot controls in the open spawn plaza: W must displace the player
-  // +z, A must displace -x (yaw is 0 after spawn, plaza is clear both ways).
+  // +z, A must displace +x (yaw is 0 after spawn; step(): mx=-ix, so
+  // KeyA gives ix=-1 and mx=+1 — verified against the live game).
   const fwd = await holdWalk(page, ['Shift', 'w'], (a, b) => b.z - a.z >= 4, { timeoutMs: 90000 });
   expect(fwd.ok, `holding W+Shift should walk forward (from ${JSON.stringify(fwd.from)} to ${JSON.stringify(fwd.to)})`).toBe(true);
-  const strafe = await holdWalk(page, ['a'], (a, b) => a.x - b.x >= 2.5, { timeoutMs: 60000 });
-  expect(strafe.ok, `holding A should strafe left (from ${JSON.stringify(strafe.from)} to ${JSON.stringify(strafe.to)})`).toBe(true);
+  const strafe = await holdWalk(page, ['a'], (a, b) => b.x - a.x >= 2.5, { timeoutMs: 60000 });
+  expect(strafe.ok, `holding A should strafe +x at yaw 0 (from ${JSON.stringify(strafe.from)} to ${JSON.stringify(strafe.to)})`).toBe(true);
 
   // Boarding check starts next to the first garage car at (-17.5, -13):
   // on-foot displacement is proven above, and long walks are too slow and
