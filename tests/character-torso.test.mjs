@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const helperMatch = html.match(/function addJacketCollar\\(add,shirtMat,unit\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+const helperMatch = html.match(/function addJacketCollar\(add,shirtMat,unit\)\s*\{[\s\S]*?\n\}/);
 assert.ok(helperMatch, 'game source must define addJacketCollar(add, shirtMat, unit)');
 const addJacketCollar = new Function(
   'unit',
-  `${helperMatch[0]}; return addJacketCollar;`
+  helperMatch[0] + '; return addJacketCollar;'
 )({ kind: 'unit-box-geometry' });
 
-const personMatch = html.match(/function person\\(shirt,pants\\)\\s*\\{[\\s\\S]*?return\\{g,limbs\\}\\s*\\}/);
+const personMatch = html.match(/function person\(shirt,pants\)\s*\{[\s\S]*?return\{g,limbs\}\s*\}/);
 assert.ok(personMatch, 'game source must define the shared player and pedestrian person model');
 
 test('jacket collar pieces are small fitted details, not full-size unit cubes', () => {
@@ -35,5 +35,5 @@ test('jacket collar pieces are small fitted details, not full-size unit cubes', 
 });
 
 test('shared player and pedestrian models use the fitted jacket collar', () => {
-  assert.match(personMatch[0], /addJacketCollar\\(add,shirtMat,unit\\)/);
+  assert.match(personMatch[0], /addJacketCollar\(add,shirtMat,unit\)/);
 });
