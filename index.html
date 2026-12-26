@@ -1100,7 +1100,7 @@ const aviationM=new Std({color:0x2a0505,emissive:0xff2020,emissiveIntensity:0});
 function cloudSpots(){const rnd=n=>{const v=Math.sin(n*78.233+12.7)*12543.21;return v-Math.floor(v)};const out=[];for(let i=0;i<12;i++){const a=rnd(i*3)*6.283,r=90+rnd(i*3+1)*360;out.push({x:Math.sin(a)*r,y:105+rnd(i*3+2)*45,z:Math.cos(a)*r,s:70+rnd(i*7)*90,v:1.1+rnd(i*5)*1.6})}return out}
 const clouds=cloudSpots();
 const cloudM=new THREE.MeshBasicMaterial({map:tex(256,g=>{for(let i=0;i<16;i++){const x=40+((i*37)%176),y=105+((i*53)%60),r=22+(i*29)%38,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}),transparent:true,opacity:.5,depthWrite:false,fog:false,side:THREE.DoubleSide});
-const cloudMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,.42).rotateX(PI/2),cloudM,clouds.length);scene.add(cloudMesh);
+const cloudMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,.42).rotateX(PI/2),cloudM,clouds.length); // Temporarily not added to scene to measure transparent-cloud overdraw.
 let glowT=0;
 function cityGlow(dt){const h=Math.sin((hour-6)/24*PI*2),d=Math.max(0,Math.min(1,h*2+.3)),night=1-d;
 lampGlow.emissiveIntensity=.12+night*1.7;cityM.emissiveIntensity=.04+night*1.35;
