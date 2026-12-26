@@ -124,3 +124,78 @@ test('touch joystick derives center and radius from its rendered rect', () => {
   assert.ok(html.includes('(e.clientX-cx)/rad'));
   assert.ok(!html.includes('(e.clientX-r.left-60)/45'));
 });
+
+const sanitizeMissionSave = extractFn(/function sanitizeMissionSave\(v\)\{[^\n]+\}/, 'sanitizeMissionSave');
+const savedMissionMatch = html.match(/function savedMissionState\(saved,defs\)\{[^\n]+\}/);
+assert.ok(savedMissionMatch, 'game source must define savedMissionState');
+const savedMissionState = new Function(`${sanitizeMissionSave.toString()}\n${savedMissionMatch[0]}; return savedMissionState;`)();
+
+test('mission save sanitizer keeps only well-formed progress', () => {
+  assert.deepEqual(
+    sanitizeMissionSave({ name: 'Доставка', left: [[90, 60], ['x', 1], [5]], time: 42 }),
+    { name: 'Доставка', left: [[90, 60]], time: 42 },
+  );
+  assert.equal(sanitizeMissionSave(null), null);
+  assert.equal(sanitizeMissionSave({ name: 3, left: [[0, 0]] }), null);
+  assert.equal(sanitizeMissionSave({ name: 'Доставка', left: [] }), null);
+  assert.equal(sanitizeMissionSave({ name: 'Доставка' }), null);
+  assert.equal(sanitizeMissionSave({ name: 'Доставка', left: [[0, 0]], time: 'soon' }).time, 0);
+});
+
+test('saved mission state restores remaining points, stage and timer', () => {
+  const defs = [
+    { n: 'Доставка', t: 90, p: [{ x: 90, z: 60 }, { x: -90, z: -60 }] },
+    { n: 'Экскурсия', p: [{ x: 60, z: -105 }, { x: 150, z: 0 }] },
+  ];
+  const restored = savedMissionState({ name: 'Доставка', left: [[-90, -60]], time: 37 }, defs);
+  assert.ok(restored);
+  assert.equal(restored.def, defs[0]);
+  assert.deepEqual(restored.left, [defs[0].p[1]]);
+  assert.equal(restored.k, 1);
+  assert.equal(restored.time, 37);
+
+  const untimed = savedMissionState({ name: 'Экскурсия', left: [[150, 0]], time: 999 }, defs);
+  assert.ok(untimed);
+  assert.equal(untimed.k, 1);
+  assert.equal(untimed.time, 0);
+
+  assert.equal(savedMissionState({ name: 'Нет такой', left: [[0, 0]] }, defs), null);
+  assert.equal(savedMissionState({ name: 'Доставка', left: [[1, 2]], time: 10 }, defs), null);
+  assert.equal(savedMissionState({ name: 'Доставка', left: [[90, 60]], time: 0 }, defs), null);
+  assert.equal(savedMissionState(null, defs), null);
+});
+
+test('mission progress is persisted on start, points and timer, and cleared on fail or completion', () => {
+  assert.ok(html.includes('mission:null'));
+  assert.ok(html.includes('s.mission=sanitizeMissionSave(s.mission)'));
+  assert.ok(html.includes('S.mission={name:m.n,left:m.p.map(q=>[q.x,q.z]),time:m.t||0}'));
+  assert.ok(html.includes('S.mission.left=this.left.map(q=>[q.x,q.z])'));
+  assert.ok(html.includes('if(m.t&&S.mission)S.mission.time=this.time'));
+  assert.ok(html.includes('if(!this.left.length){S.mission=null;Economy.add(m.pay)'));
+  assert.ok(html.includes('const restoredMission=savedMissionState(S.mission,list)'));
+  assert.ok(html.includes('Missions.cur=restoredMission.def'));
+});
+
+test('police vehicle movement resolves building collisions each step', () => {
+  const match = html.match(/function movePoliceVehicle\(unit,target,maxSpeed,dt\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'game source must define movePoliceVehicle');
+  const calls = [];
+  const movePoliceVehicle = new Function('collide', `${match[0]}; return movePoliceVehicle;`)((p, r) => calls.push([p, r]));
+  const unit = { a: 0, v: 0, g: { position: { x: 0, z: 0 }, rotation: {} }, wheels: [] };
+  movePoliceVehicle(unit, { x: 0, z: 50 }, 10, 0.5);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], unit.g.position);
+  assert.ok(calls[0][1] > 0);
+  assert.ok(unit.g.position.z > 0, 'unit should advance toward the target before collision resolution');
+});
+
+test('performance updates avoid per-frame allocations and mobile CSS filtering', () => {
+  assert.ok(html.includes('camWant=new THREE.Vector3()'));
+  assert.ok(html.includes('const want=camWant.set('));
+  assert.ok(!html.includes('const want=new THREE.Vector3('));
+  const skyStart = html.indexOf('function sky(dt)');
+  const skyEnd = html.indexOf('function minimap()');
+  assert.ok(skyStart > 0 && skyEnd > skyStart);
+  assert.ok(!html.slice(skyStart, skyEnd).includes('new THREE.Color'), 'sky() must reuse preallocated colors');
+  assert.ok(html.includes("q>1&&!touch?'saturate(1.08) contrast(1.03)'"));
+});
