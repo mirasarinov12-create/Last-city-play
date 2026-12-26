@@ -93,6 +93,60 @@ body.t #spd{bottom:auto;right:auto;left:10px}body.t #joy{bottom:calc(24px + env(
 <button class="tb" data-k="KeyW">Газ</button>
 <button class="tb" data-k="KeyS">Тормоз</button></div>
 <div id="respawnFade"></div><div id="load">ЗАГРУЗКА ГОРОДА…</div><div id="menu"><div id="box"></div></div>
+<script>
+(function () {
+  function showStartupError(reason, fallback) {
+    const load = document.getElementById('load');
+    if (!load || load.dataset.startupFailed === 'true') return;
+    load.dataset.startupFailed = 'true';
+    const detail = typeof reason === 'string'
+      ? reason
+      : reason && typeof reason.message === 'string'
+        ? reason.message
+        : '';
+    const safeDetail = detail.trim().slice(0, 220);
+    load.textContent = '';
+    load.setAttribute('role', 'alert');
+
+    const heading = document.createElement('div');
+    heading.textContent = 'Не удалось запустить LAST CITY';
+    heading.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:10px';
+    const explanation = document.createElement('p');
+    explanation.textContent = safeDetail
+      ? fallback + ' Причина: ' + safeDetail
+      : fallback;
+    explanation.style.cssText = 'max-width: min(90vw, 520px);line-height:1.5;margin:0 0 16px';
+    const reloadButton = document.createElement('button');
+    reloadButton.type = 'button';
+    reloadButton.textContent = 'Перезагрузить игру';
+    reloadButton.style.cssText = 'padding:12px 18px;border:0;border-radius:10px;font-weight:700;cursor:pointer';
+    reloadButton.addEventListener('click', function () {
+      window.location.reload();
+    });
+    load.appendChild(heading);
+    load.appendChild(explanation);
+    load.appendChild(reloadButton);
+  }
+
+  window.addEventListener('error', function (event) {
+    if (event.target && event.target !== window &&
+        String(event.target.tagName || '').toUpperCase() !== 'SCRIPT') {
+      return;
+    }
+    showStartupError(
+      event.message || (event.error && event.error.message),
+      'Браузер не смог загрузить игровой модуль или произошла ошибка при запуске.'
+    );
+  }, true);
+
+  window.addEventListener('unhandledrejection', function (event) {
+    showStartupError(
+      event.reason,
+      'Во время запуска игры произошла необработанная ошибка.'
+    );
+  });
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
@@ -1190,7 +1244,7 @@ $('spd').style.display=P.car?'':'none';if(P.car)$('spd').style.setProperty('--v'
 const sv=!paused&&service(),serviceCar=sv?(sv.n==='Отремонтировать'?repairTarget():P.car):null,missionNear=!Missions.cur&&list.find(m=>dist(P.g.position,m.s)<3.5),pedHint=!paused&&!P.car&&nearestNPC(3.6),carHint=!paused&&!P.car&&nearestStealable(5.2),policeOfficer=(!paused&&(trafficStopRequested||wantedLevel>0))?nearestRespondingOfficer():null,policeDistance=policeOfficer?dist(policeOfficer.g.position,pos()):Infinity,policeNear=!!policeOfficer&&policeDistance<12,near=!paused&&(policeNear?(P.car?'Остановитесь и выйдите из машины':'Поговорить с полицейским'):sv?sv.n+(serviceCar?' · '+serviceCar.name:'')+' за $'+sv.cost(serviceCar?.i):P.car?'':missionNear?missionNear.n:pedHint?'Поговорить с '+(pedHint.npc.name||'жителем'):carHint?((carHint.car.stolen||isOwnCar(carHint.car))?'Сесть в '+(carHint.car.name||'машину'):'Угнать '+(carHint.car.name||'автомобиль NPC')):''),h=sayT>0?msg:!paused&&policeNear&&P.car?'Остановитесь, чтобы поговорить с полицией':near?'E: '+near:'';
 $('hint').textContent=h;$('hint').style.display=h?'':'none'});
 UI.main();$('load').remove();
-if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.__LC={player:()=>({x:P.g.position.x,z:P.g.position.z,yaw}),car:()=>P.car?{name:P.car.name||'',i:P.car.i}:null,state:()=>({paused,hidden:document.hidden,focus:document.hasFocus(),frames:frame}),warp:(x,z)=>{P.g.position.x=x;P.g.position.z=z}};
+if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.__LC={player:()=>({x:P.g.position.x,z:P.g.position.z,yaw}),car:()=>P.car?{name:P.car.name||'',i:P.car.i}:null,state:()=>({paused,hidden:document.hidden,focus:document.hasFocus(),frames:frame}),warp:(x,z)=>{P.g.position.x=x;P.g.position.z=z},mission:()=>({name:Missions.cur?Missions.cur.n:null,left:Missions.cur?Missions.cur.left.length:0,saved:S.mission?S.mission.name:null}),goal:()=>({x:list[0].s.x,z:list[0].s.z,n:list[0].n})};
 </script></body></html>
 
 <!-- CI trigger for core gameplay fixes -->

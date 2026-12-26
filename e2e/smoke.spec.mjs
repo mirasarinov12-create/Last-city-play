@@ -6,8 +6,16 @@ import path from 'node:path';
 // jsDelivr (the importmap in index.html resolves bare 'three' the same way in
 // the real deployment), and abort external GLB hosts so the built-in vehicle
 // fallback models are exercised deterministically.
-async function hermetic(page, errors) {
+async function hermetic(page, errors, consoleErrors = []) {
   page.on('pageerror', (err) => errors.push(String(err?.message || err)));
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    // Blocked GLB hosts / aborted resource fetches are expected noise in
+    // hermetic mode; genuine JS or WebGL runtime errors must fail the test.
+    if (/Failed to load resource|toolbenchdev|tevy\.dev/i.test(text)) return;
+    consoleErrors.push(text);
+  });
   await page.route('https://cdn.jsdelivr.net/**', async (route) => {
     const url = new URL(route.request().url());
     const marker = '/three@0.180.0/';
@@ -76,7 +84,8 @@ async function holdWalk(page, keys, done, { timeoutMs = 60000 } = {}) {
 
 test('desktop: city loads without page errors, walk and strafe, board own car, drive and exit', async ({ page }) => {
   const errors = [];
-  await hermetic(page, errors);
+  const consoleErrors = [];
+  await hermetic(page, errors, consoleErrors);
   await bootToCity(page);
 
   const shot = await page.screenshot();
@@ -89,6 +98,22 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   expect(fwd.ok, `holding W+Shift should walk forward (from ${JSON.stringify(fwd.from)} to ${JSON.stringify(fwd.to)})`).toBe(true);
   const strafe = await holdWalk(page, ['a'], (a, b) => b.x - a.x >= 2.5, { timeoutMs: 60000 });
   expect(strafe.ok, `holding A should strafe +x at yaw 0 (from ${JSON.stringify(strafe.from)} to ${JSON.stringify(strafe.to)})`).toBe(true);
+
+  // Camera: pointer drag on the canvas must rotate the view (yaw changes).
+  const cam0 = await page.evaluate(() => window.__LC?.player());
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await page.mouse.move(840, 360, { steps: 15 });
+  await page.mouse.up();
+  let cam1 = cam0;
+  const camDeadline = Date.now() + 15000;
+  while (Date.now() < camDeadline) {
+    cam1 = await page.evaluate(() => window.__LC?.player());
+    if (Math.abs((cam1?.yaw ?? 0) - (cam0?.yaw ?? 0)) > 0.05) break;
+    await page.waitForTimeout(500);
+  }
+  const lockOn = await page.evaluate(() => document.pointerLockElement !== null).catch(() => false);
+  expect(Math.abs((cam1?.yaw ?? 0) - (cam0?.yaw ?? 0)), `mouse drag should rotate camera yaw (from ${cam0?.yaw} to ${cam1?.yaw}, pointerLock=${lockOn})`).toBeGreaterThan(0.05);
 
   // Boarding check starts next to the first garage car at (-17.5, -13):
   // on-foot displacement is proven above, and long walks are too slow and
@@ -129,11 +154,40 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
     .poll(() => inCar(page), { timeout: 15000, message: 'E at low speed should exit the car' })
     .toBe(false);
 
+  // Menu: Escape opens it, ПРОДОЛЖИТЬ closes it and unpauses the game.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: /ПРОДОЛЖИТЬ ИГРУ/ }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+  const menuState = await page.evaluate(() => window.__LC?.state());
+  expect(menuState?.paused, `game should be unpaused after menu close (state=${JSON.stringify(menuState)})`).toBe(false);
+
+  // Mission: warp to the first mission start, press E, verify the mission
+  // starts, lands in the save, and is restored after a fresh page load.
+  const goal = await page.evaluate(() => window.__LC?.goal());
+  expect(goal?.n, 'test hook must expose the first mission goal').toBeTruthy();
+  await page.evaluate((g) => window.__LC?.warp(g.x, g.z), goal);
+  await page.keyboard.press('e');
+  await expect
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 20000, message: 'E at a mission start should accept the mission' })
+    .toBe(goal.n);
+  const savedMission = await page.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('lastcity1') || 'null')?.mission?.name ?? null; } catch { return null; }
+  });
+  expect(savedMission, 'started mission must be persisted into the save').toBe(goal.n);
+
+  await bootToCity(page);
+  await expect
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 20000, message: 'mission should be restored from the save after a fresh load' })
+    .toBe(goal.n);
+
   expect(errors, 'no uncaught page errors during the whole flow').toEqual([]);
+  expect(consoleErrors, 'no console errors (resource-load noise filtered) during the whole flow').toEqual([]);
 });
 
 test('mobile portrait: touch layout, tap to start and joystick drag', async ({ browser }) => {
   const errors = [];
+  const consoleErrors = [];
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -143,7 +197,7 @@ test('mobile portrait: touch layout, tap to start and joystick drag', async ({ b
       'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.33 Mobile Safari/537.36',
   });
   const page = await context.newPage();
-  await hermetic(page, errors);
+  await hermetic(page, errors, consoleErrors);
   await page.goto('/');
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 60000 });
 
@@ -175,8 +229,33 @@ test('mobile portrait: touch layout, tap to start and joystick drag', async ({ b
   expect(knobTransform, 'knob should follow the touch drag').toContain('translate');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
+  // Camera look: horizontal touch drag on the canvas (outside the joystick
+  // and buttons) must rotate the view.
+  const look0 = await page.evaluate(() => window.__LC?.player());
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 300, id: 2 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 205, y: 300, id: 2 }] });
+  await page.waitForTimeout(300);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  let look1 = look0;
+  const lookDeadline = Date.now() + 12000;
+  while (Date.now() < lookDeadline) {
+    look1 = await page.evaluate(() => window.__LC?.player());
+    if (Math.abs((look1?.yaw ?? 0) - (look0?.yaw ?? 0)) > 0.05) break;
+    await page.waitForTimeout(500);
+  }
+  expect(Math.abs((look1?.yaw ?? 0) - (look0?.yaw ?? 0)), `touch drag should rotate camera yaw (from ${look0?.yaw} to ${look1?.yaw})`).toBeGreaterThan(0.05);
+
   const shot = await page.screenshot();
   expect(shot.length, 'portrait scene screenshot should not be blank').toBeGreaterThan(8000);
   expect(errors, 'no uncaught page errors on mobile flow').toEqual([]);
+  expect(consoleErrors, 'no console errors (resource-load noise filtered) on mobile flow').toEqual([]);
   await context.close();
+});
+
+test('startup diagnostics: blocked Three.js CDN shows an error instead of eternal loading', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
+  await page.route(/toolbenchdev\.com|tevy\.dev/, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('#load')).toContainText('Не удалось запустить LAST CITY', { timeout: 30000 });
+  await expect(page.getByRole('button', { name: 'Перезагрузить игру' })).toBeVisible();
 });

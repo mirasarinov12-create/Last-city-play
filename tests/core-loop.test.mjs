@@ -339,3 +339,18 @@ test('on-foot player is clamped to the playable world edge', () => {
   assert.ok(html.includes('P.g.position.z=Math.max(-224,Math.min(224,P.g.position.z))'));
   assert.ok(html.includes('collide(P.g.position,.5);P.g.position.x='), 'clamp must run right after collision resolution');
 });
+
+test('startup diagnostics script runs before the importmap and the game module', () => {
+  const diag = html.indexOf('showStartupError');
+  assert.ok(diag > 0, 'game source must include the startup diagnostics (PR #15)');
+  assert.ok(diag < html.indexOf('type="importmap"'), 'diagnostics must be registered before any module load');
+  assert.ok(html.indexOf('type="importmap"') < html.indexOf('type="module"'), 'importmap must precede the game module');
+  assert.ok(html.includes('Не удалось запустить LAST CITY'));
+  assert.ok(html.includes('Перезагрузить игру'));
+});
+
+test('test hook exposes mission state for browser probes', () => {
+  assert.ok(html.includes('mission:()=>({name:Missions.cur?Missions.cur.n:null'));
+  assert.ok(html.includes('goal:()=>({x:list[0].s.x,z:list[0].s.z,n:list[0].n})'));
+  assert.ok(html.includes("location.hostname==='127.0.0.1'"), 'hook stays restricted to local runs');
+});
