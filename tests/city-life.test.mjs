@@ -79,7 +79,8 @@ test('bus-stop passenger positions use both shelter sides and distinct slots', (
 test('bus stop state distinguishes approach, boarding, cooldown and empty stops', () => {
   const stop = { x: -45.5, z: 0, side: 1 };
   assert.deepEqual(busStopInteractionState({ x: -10, z: 0 }, stop, true, 0), { shouldStop: false, shouldBoard: false });
-  assert.deepEqual(busStopInteractionState({ x: -33, z: 0 }, stop, true, 0), { shouldStop: true, shouldBoard: false });
+  assert.deepEqual(busStopInteractionState({ x: -31.5, z: 0 }, stop, true, 0), { shouldStop: true, shouldBoard: false });
+  assert.deepEqual(busStopInteractionState({ x: -33, z: 0 }, stop, true, 0), { shouldStop: true, shouldBoard: true });
   assert.deepEqual(busStopInteractionState({ x: -36, z: 0 }, stop, true, 0), { shouldStop: true, shouldBoard: true });
   assert.deepEqual(busStopInteractionState({ x: -36, z: 0 }, stop, true, 5), { shouldStop: false, shouldBoard: true });
   assert.deepEqual(busStopInteractionState({ x: -36, z: 0 }, stop, false, 0), { shouldStop: false, shouldBoard: false });
@@ -128,6 +129,8 @@ test('five city event types rotate without immediate repeats and produce valid l
 
 test('city extras integrate without replacing daily routines, dialogue or hospital respawn', () => {
   assert.ok(html.includes('const busStops=[];'));
+  assert.ok(html.includes('const cityBus={ax:0,r:-30'));
+  assert.ok(html.includes('Math.abs(stop.road-cityBus.r)<.1'));
   assert.ok(html.includes("actorType:'resident-group'"));
   assert.ok(html.includes("actorType:'bus-passenger'"));
   assert.ok(html.includes('P.car&&keys.KeyH'));
