@@ -93,6 +93,60 @@ body.t #spd{bottom:auto;right:auto;left:10px}body.t #joy{bottom:calc(24px + env(
 <button class="tb" data-k="KeyW">Газ</button>
 <button class="tb" data-k="KeyS">Тормоз</button></div>
 <div id="respawnFade"></div><div id="load">ЗАГРУЗКА ГОРОДА…</div><div id="menu"><div id="box"></div></div>
+<script>
+(function () {
+  function showStartupError(reason, fallback) {
+    const load = document.getElementById('load');
+    if (!load || load.dataset.startupFailed === 'true') return;
+    load.dataset.startupFailed = 'true';
+    const detail = typeof reason === 'string'
+      ? reason
+      : reason && typeof reason.message === 'string'
+        ? reason.message
+        : '';
+    const safeDetail = detail.trim().slice(0, 220);
+    load.textContent = '';
+    load.setAttribute('role', 'alert');
+
+    const heading = document.createElement('div');
+    heading.textContent = 'Не удалось запустить LAST CITY';
+    heading.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:10px';
+    const explanation = document.createElement('p');
+    explanation.textContent = safeDetail
+      ? fallback + ' Причина: ' + safeDetail
+      : fallback;
+    explanation.style.cssText = 'max-width: min(90vw, 520px);line-height:1.5;margin:0 0 16px';
+    const reloadButton = document.createElement('button');
+    reloadButton.type = 'button';
+    reloadButton.textContent = 'Перезагрузить игру';
+    reloadButton.style.cssText = 'padding:12px 18px;border:0;border-radius:10px;font-weight:700;cursor:pointer';
+    reloadButton.addEventListener('click', function () {
+      window.location.reload();
+    });
+    load.appendChild(heading);
+    load.appendChild(explanation);
+    load.appendChild(reloadButton);
+  }
+
+  window.addEventListener('error', function (event) {
+    if (event.target && event.target !== window &&
+        String(event.target.tagName || '').toUpperCase() !== 'SCRIPT') {
+      return;
+    }
+    showStartupError(
+      event.message || (event.error && event.error.message),
+      'Браузер не смог загрузить игровой модуль или произошла ошибка при запуске.'
+    );
+  }, true);
+
+  window.addEventListener('unhandledrejection', function (event) {
+    showStartupError(
+      event.reason,
+      'Во время запуска игры произошла необработанная ошибка.'
+    );
+  });
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
