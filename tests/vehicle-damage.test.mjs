@@ -1027,3 +1027,47 @@ test('pedestrians keep their route heading when the player is far away', () => {
 test('pedestrian look direction remains finite at overlapping positions', () => {
   assert.ok(Number.isFinite(pedestrianLookAngle(1, 1, 1, 1, 2.4)));
 });
+
+
+const pedestrianRoleMatch = src.match(/function pedestrianRoleFor\(index\)\{[^\n]+\}/);
+const pedestrianActivityMatch = src.match(/function pedestrianActivityAt\(role,time\)\{[^\n]+\}/);
+const pedestrianRolePauseMatch = src.match(/function pedestrianPauseForRole\(role,time,roll\)\{[^\n]+\}/);
+assert.ok(pedestrianRoleMatch && pedestrianActivityMatch && pedestrianRolePauseMatch, 'game source must define deterministic pedestrian role and routine helpers');
+const pedestrianRoleFor = new Function(pedestrianRoleMatch[0] + '; return pedestrianRoleFor;')();
+const pedestrianActivityAt = new Function(pedestrianActivityMatch[0] + '; return pedestrianActivityAt;')();
+const pedestrianPauseForRole = new Function(pedestrianRolePauseMatch[0] + '; return pedestrianPauseForRole;')();
+
+test('pedestrians receive a stable mix of distinct city roles', () => {
+  assert.deepEqual([0,1,2,3,4,5].map(pedestrianRoleFor), ['commuter','shopper','courier','visitor','local','commuter']);
+});
+
+test('pedestrian routines change with the simulated day phase', () => {
+  assert.equal(pedestrianActivityAt('commuter', 20), 'commuting');
+  assert.equal(pedestrianActivityAt('commuter', 190), 'heading-home');
+  assert.equal(pedestrianActivityAt('shopper', 100), 'shopping');
+  assert.equal(pedestrianActivityAt('visitor', 100), 'sightseeing');
+  assert.equal(pedestrianActivityAt('local', 190), 'strolling');
+  assert.equal(pedestrianActivityAt('courier', 190), 'delivering');
+});
+
+test('shopper and visitor pauses are more frequent than commuter pauses', () => {
+  assert.ok(pedestrianPauseForRole('shopper', 100, .1) > 0);
+  assert.ok(pedestrianPauseForRole('visitor', 100, .1) > 0);
+  assert.equal(pedestrianPauseForRole('commuter', 100, .1), 0);
+  assert.equal(pedestrianPauseForRole('courier', 100, .2), 0);
+});
+
+test('role-based pause durations remain bounded and invalid rolls are ignored', () => {
+  for (const role of ['commuter','shopper','courier','visitor','local']) {
+    const pause = pedestrianPauseForRole(role, 120, .001);
+    assert.ok(pause >= 0 && pause <= 3.6);
+  }
+  assert.equal(pedestrianPauseForRole('shopper', 100, Number.NaN), 0);
+  assert.equal(pedestrianPauseForRole('shopper', 100, 1), 0);
+});
+
+test('pedestrian actors store role and activity state and use it in the update loop', () => {
+  assert.ok(src.includes("role:pedestrianRoleFor(n),activity:'walking'"));
+  assert.ok(src.includes("q.activity=pedestrianActivityAt(q.role,T)"));
+  assert.ok(src.includes("q.activity=q.role==='courier'?'delivering':'commuting'"));
+});
