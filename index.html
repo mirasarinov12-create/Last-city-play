@@ -1226,7 +1226,7 @@ if(press.KeyE)interact();looked-=dt;
 if(P.car){drive(P.car,dt,Math.max(-1,Math.min(1,iy-joy.z)),Math.max(-1,Math.min(1,ix)),keys.Space);if(P.car&&looked<0){const d=P.car.a-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4)}}
 else{const fw=iy-joy.z,mx=Math.sin(yaw)*fw-Math.cos(yaw)*ix,mz=Math.cos(yaw)*fw+Math.sin(yaw)*ix,l=Math.hypot(mx,mz),run=keys.ShiftLeft||Math.hypot(joy.x,joy.z)>.95,sp=run?13:6;
 if(l>.05){const n=Math.max(1,l);P.g.position.x+=mx/n*sp*dt;P.g.position.z+=mz/n*sp*dt;P.g.rotation.y=Math.atan2(mx,mz);P.t+=dt*sp*1.4}
-if(press.Space&&P.y<=0)P.vy=8;P.vy-=22*dt;P.y=Math.max(0,P.y+P.vy*dt);if(!P.y)P.vy=0;P.g.position.y=P.y;collide(P.g.position,.5);
+if(press.Space&&P.y<=0)P.vy=8;P.vy-=22*dt;P.y=Math.max(0,P.y+P.vy*dt);if(!P.y)P.vy=0;P.g.position.y=P.y;collide(P.g.position,.5);P.g.position.x=Math.max(-224,Math.min(224,P.g.position.x));P.g.position.z=Math.max(-224,Math.min(224,P.g.position.z));
 for(const c of all)if(c.g.visible){const dx=P.g.position.x-c.g.position.x,dz=P.g.position.z-c.g.position.z,d=Math.hypot(dx,dz);if(d<2&&d>.01){P.g.position.x+=dx/d*(2-d);P.g.position.z+=dz/d*(2-d)}}
 const sw=l>.05?Math.sin(P.t)*.8:0;P.limbs.forEach((m,i)=>m.rotation.x=(i==0||i==3?sw:-sw))}
 if(dist(pos(),HOSPITAL_RESPAWN)<10)S.hp=Math.min(100,S.hp+15*dt);
