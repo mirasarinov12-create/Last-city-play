@@ -311,3 +311,31 @@ test('parked cars are distance-culled on every quality, nearest two only on LOW'
   run(fleet, { quality: 2 }, pos, dist, { car: fleet[3] })();
   assert.equal(fleet[3].g.visible, true, 'the car the player sits in always stays visible');
 });
+
+const weatherSunlightIntensity = extractFn(/function weatherSunlightIntensity\(daylight,wet,weather\)\{[^\n]+\}/, 'weatherSunlightIntensity');
+const defaultQuality = extractFn(/function defaultQuality\(isTouch\)\{[^\n]+\}/, 'defaultQuality');
+
+test('weather sunlight is computed absolutely each frame, never cumulatively dimmed (PR #14 preserved)', () => {
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(close(weatherSunlightIntensity(1, 0, 0), 2.85));
+  assert.ok(close(weatherSunlightIntensity(1, 1, 0), 1.14), 'full wetness dims to 40%');
+  assert.ok(close(weatherSunlightIntensity(0, 0, 3), .44), 'weather type 3 counts as 75% rain');
+  assert.ok(close(weatherSunlightIntensity(2, 0, 0), 2.85), 'daylight clamps to 1');
+  assert.ok(close(weatherSunlightIntensity(-1, -1, 0), .8), 'negative inputs clamp to 0');
+  assert.ok(close(weatherSunlightIntensity(NaN, NaN, NaN), .8), 'non-numeric inputs fall back safely');
+  assert.ok(!html.includes('sun.intensity*='), 'render loop must not multiply sun intensity per frame');
+  assert.ok(html.includes('sun.intensity=weatherSunlightIntensity(d,wet,S.weather)'));
+});
+
+test('touch devices default to MEDIUM quality and desktops to HIGH (PR #16 preserved)', () => {
+  assert.equal(defaultQuality(true), 1);
+  assert.equal(defaultQuality(false), 2);
+  assert.ok(html.includes('quality:defaultQuality(touch)'));
+  assert.ok(!html.includes('quality:touch?0:2'));
+});
+
+test('on-foot player is clamped to the playable world edge', () => {
+  assert.ok(html.includes('P.g.position.x=Math.max(-224,Math.min(224,P.g.position.x))'));
+  assert.ok(html.includes('P.g.position.z=Math.max(-224,Math.min(224,P.g.position.z))'));
+  assert.ok(html.includes('collide(P.g.position,.5);P.g.position.x='), 'clamp must run right after collision resolution');
+});
