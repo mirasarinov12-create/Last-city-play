@@ -988,7 +988,7 @@ test('hiding the game tab pauses play, clears held input and saves progress', ()
 });
 
 
-const npcDialogueMatch = html.match(/function npcDialogue\\(q,topic\\)\\{[^\\n]+\\}/);
+const npcDialogueMatch = html.match(/function npcDialogue\(q,topic\)\{[^\n]+\}/);
 assert.ok(npcDialogueMatch, 'game source must define npcDialogue(q, topic)');
 const npcDialogue = new Function('return (' + npcDialogueMatch[0] + ')')();
 
