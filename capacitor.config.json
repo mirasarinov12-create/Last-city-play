@@ -1,0 +1,8 @@
+{
+  "appId": "com.lastcity.game",
+  "appName": "LAST CITY",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
