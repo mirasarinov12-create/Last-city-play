@@ -311,3 +311,9 @@ test('parked cars are distance-culled on every quality, nearest two only on LOW'
   run(fleet, { quality: 2 }, pos, dist, { car: fleet[3] })();
   assert.equal(fleet[3].g.visible, true, 'the car the player sits in always stays visible');
 });
+
+test('on-foot player is clamped to the playable world edge', () => {
+  assert.ok(html.includes('P.g.position.x=Math.max(-224,Math.min(224,P.g.position.x))'));
+  assert.ok(html.includes('P.g.position.z=Math.max(-224,Math.min(224,P.g.position.z))'));
+  assert.ok(html.includes('collide(P.g.position,.5);P.g.position.x='), 'clamp must run right after collision resolution');
+});
