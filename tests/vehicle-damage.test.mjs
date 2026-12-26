@@ -986,3 +986,26 @@ test('hiding the game tab pauses play, clears held input and saves progress', ()
   assert.ok(html.includes("if(document.hidden){if(!paused&&!P.dead)UI.main()"));
   assert.ok(html.includes('for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()'));
 });
+
+
+const npcDialogueMatch = html.match(/function npcDialogue\\(q,topic\\)\\{[^\\n]+\\}/);
+assert.ok(npcDialogueMatch, 'game source must define npcDialogue(q, topic)');
+const npcDialogue = new Function('return (' + npcDialogueMatch[0] + ')')();
+
+test('NPC dialogue is deterministic but differs between residents', () => {
+  const names = ['Алексей', 'Мария', 'Данияр', 'Ирина', 'Тимур', 'София'];
+  const replies = names.map(name => npcDialogue({ name }, 'greeting'));
+  assert.ok(new Set(replies).size > 1, 'different residents should not all repeat the same greeting');
+  assert.equal(npcDialogue({ name: names[0] }, 'greeting'), replies[0], 'same resident should keep a consistent personality');
+});
+
+test('NPC car owners receive context-aware dialogue', () => {
+  const owner = npcDialogue({ name: 'Алексей', ownerCar: true }, 'greeting');
+  const resident = npcDialogue({ name: 'Алексей' }, 'greeting');
+  assert.notEqual(owner, resident);
+});
+
+test('NPC dialogue safely falls back for unknown topics and missing names', () => {
+  assert.equal(npcDialogue({}, 'unknown'), npcDialogue({}, 'greeting'));
+  assert.equal(typeof npcDialogue({ name: 'Житель' }, 'farewell'), 'string');
+});
