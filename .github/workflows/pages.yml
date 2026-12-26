@@ -39,7 +39,7 @@ jobs:
           PY
           node --check /tmp/last-city.mjs
       - name: Run regression tests
-        run: node --test tests/vehicle-damage.test.mjs
+        run: node --test tests/*.test.mjs
 
   deploy:
     if: github.event_name != 'pull_request'
