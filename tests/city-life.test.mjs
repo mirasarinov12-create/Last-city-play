@@ -10,14 +10,14 @@ function extractFn(regex, name) {
   return new Function(`${match[0]}; return ${name};`)();
 }
 
-const npcBehaviorProfile = extractFn(/function npcBehaviorProfile\\(index\\)\\{[^\\n]+\\}/, 'npcBehaviorProfile');
-const npcWalkPace = extractFn(/function npcWalkPace\\(profile,basePace,raining,startled\\)\\{[^\\n]+\\}/, 'npcWalkPace');
-const buildResidentGroupPositions = extractFn(/function buildResidentGroupPositions\\(centerX,centerZ,count=3\\)\\{[^\\n]+\\}/, 'buildResidentGroupPositions');
-const busStopPassengerOffset = extractFn(/function busStopPassengerOffset\\(stop,slot=0\\)\\{[^\\n]+\\}/, 'busStopPassengerOffset');
-const busStopInteractionState = extractFn(/function busStopInteractionState\\(busPos,stop,hasWaiting,stopCooldown=0\\)\\{[^\\n]+\\}/, 'busStopInteractionState');
-const npcHornReaction = extractFn(/function npcHornReaction\\(npcPos,hornPos,hornDirX=0,hornDirZ=1,radius=18\\)\\{[^\\n]+\\}/, 'npcHornReaction');
+const npcBehaviorProfile = extractFn(/function npcBehaviorProfile\(index\)\{[^\n]+\}/, 'npcBehaviorProfile');
+const npcWalkPace = extractFn(/function npcWalkPace\(profile,basePace,raining,startled\)\{[^\n]+\}/, 'npcWalkPace');
+const buildResidentGroupPositions = extractFn(/function buildResidentGroupPositions\(centerX,centerZ,count=3\)\{[^\n]+\}/, 'buildResidentGroupPositions');
+const busStopPassengerOffset = extractFn(/function busStopPassengerOffset\(stop,slot=0\)\{[^\n]+\}/, 'busStopPassengerOffset');
+const busStopInteractionState = extractFn(/function busStopInteractionState\(busPos,stop,hasWaiting,stopCooldown=0\)\{[^\n]+\}/, 'busStopInteractionState');
+const npcHornReaction = extractFn(/function npcHornReaction\(npcPos,hornPos,hornDirX=0,hornDirZ=1,radius=18\)\{[^\n]+\}/, 'npcHornReaction');
 
-const cityEventsMatch = html.match(/const CITY_EVENT_TYPES=\\[[\\s\\S]*?\\];\\nfunction selectCityEvent\\(roll,roadsList,busStopsList,lastType='',roadAxis=null\\)\\{[^\\n]+\\}/);
+const cityEventsMatch = html.match(/const CITY_EVENT_TYPES=\[[\s\S]*?\];\nfunction selectCityEvent\(roll,roadsList,busStopsList,lastType='',roadAxis=null\)\{[^\n]+\}/);
 assert.ok(cityEventsMatch, 'game source must define CITY_EVENT_TYPES and selectCityEvent');
 const { CITY_EVENT_TYPES, selectCityEvent } = new Function(
   `${cityEventsMatch[0]}; return { CITY_EVENT_TYPES, selectCityEvent };`
