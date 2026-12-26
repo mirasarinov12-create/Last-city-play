@@ -316,9 +316,11 @@ for(const r of roads)for(let t=-165;t<=165;t+=55)for(const side of[-1,1]){
  for(const q of[-1,1])box(.16,.65,.16,0x343b43,x+q*1.2,.34,z);
 }
 // Covered bus stops add a visible public-transport layer to the expanded districts.
+const busStops=[];
 const stopFrame=M(0x344653,.45,.45),stopGlass=new Std({color:0x9bd8ef,roughness:.18,metalness:.2,transparent:true,opacity:.42}),stopRoof=M(0x263b4a,.55,.45),stopSeat=M(0x8b6848,.78,.12);
 for(let ri=0;ri<roads.length;ri++)for(const t of[-120,0,120]){
  const side=((ri+(t===0?1:0))%2)?1:-1,x=roads[ri]-side*15.5,z=t;
+ busStops.push({x,z,side,road:roads[ri]});
  inst(unit,stopRoof,x,2.75,z,5.2,.24,2.7);
  for(const q of[-1,1])inst(unit,stopFrame,x+q*2.45,1.35,z, .16,2.7,.16);
  inst(unit,stopFrame,x-2.45,1.35,z-1.25,.16,2.7,.16);
@@ -809,9 +811,30 @@ function pedestrianPauseDuration(roll){return roll<.12?1.2+roll/.12*2:0}
 function pedestrianRoleFor(index){return ['commuter','shopper','courier','visitor','local'][Math.abs(index|0)%5]}
 function pedestrianActivityAt(role,time){const phase=((Number(time)||0)%240+240)%240;const evening=phase>=160;const midday=phase>=80&&phase<160;if(role==='commuter')return evening?'heading-home':'commuting';if(role==='shopper')return midday||evening?'shopping':'walking';if(role==='courier')return 'delivering';if(role==='visitor')return midday?'sightseeing':'exploring';return evening?'strolling':'walking'}
 function pedestrianPauseForRole(role,time,roll){const phase=((Number(time)||0)%240+240)%240,activity=pedestrianActivityAt(role,phase),chance=role==='shopper'?(phase>=80?.3:.12):role==='visitor'?.26:role==='local'?.16:role==='courier'?.08:.035;if(!Number.isFinite(roll)||roll<0||roll>=chance)return 0;const base=role==='shopper'?2.2:role==='visitor'?2.6:role==='local'?1.5:role==='courier'?.8:.6;return base+((roll/chance)*.9)}
+
+function npcBehaviorProfile(index){const i=Math.abs(Math.floor(Number(index)||0))%3;return i===1?{id:'hurry',paceMult:1.38,pauseMult:.35}:i===2?{id:'window',paceMult:.88,pauseMult:1.45}:{id:'stroll',paceMult:1,pauseMult:1}}
+function npcWalkPace(profile,basePace,raining,startled){const base=Number.isFinite(Number(basePace))&&Number(basePace)>0?Number(basePace):1,mult=profile&&Number.isFinite(Number(profile.paceMult))?Number(profile.paceMult):1;return Math.max(.4,base*mult*(raining?1.28:1)*(startled?1.55:1))}
+function buildResidentGroupPositions(centerX,centerZ,count=3){const n=Math.max(2,Math.min(4,Math.floor(Number(count)||3))),cx=Number(centerX)||0,cz=Number(centerZ)||0,r=n===2?.82:1.05;return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2+.35,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;return{x,z,ang:Math.atan2(cx-x,cz-z)}})}
+function busStopPassengerOffset(stop,slot=0){const s=Math.abs(Math.floor(Number(slot)||0))%3,side=stop&&stop.side<0?-1:1,sx=Number(stop?.x)||0,sz=Number(stop?.z)||0,ox=s===0?side*1.05:s===1?side*1.18:side*.42,oz=s===0?-.32:s===1?.58:-.82;return{x:sx+ox,z:sz+oz,ang:Math.atan2(side,0)}}
+function busStopInteractionState(busPos,stop,hasWaiting,stopCooldown=0){if(!busPos||!stop||!hasWaiting)return{shouldStop:false,shouldBoard:false};const d=Math.hypot((Number(busPos.x)||0)-(Number(stop.x)||0),(Number(busPos.z)||0)-(Number(stop.z)||0)),cd=Number.isFinite(Number(stopCooldown))?Number(stopCooldown):0;return{shouldStop:cd<=0&&d<14.5,shouldBoard:d<11.5}}
+function npcHornReaction(npcPos,hornPos,hornDirX=0,hornDirZ=1,radius=18){const r=Number.isFinite(Number(radius))&&Number(radius)>0?Number(radius):18;if(!npcPos||!hornPos)return{mode:'none',dx:0,dz:0,duration:0};const dx=(Number(npcPos.x)||0)-(Number(hornPos.x)||0),dz=(Number(npcPos.z)||0)-(Number(hornPos.z)||0),d=Math.hypot(dx,dz);if(!Number.isFinite(d)||d>r)return{mode:'none',dx:0,dz:0,duration:0};const rawX=Number.isFinite(Number(hornDirX))?Number(hornDirX):0,rawZ=Number.isFinite(Number(hornDirZ))?Number(hornDirZ):0,dl=Math.hypot(rawX,rawZ),hx=dl?rawX/dl:0,hz=dl?rawZ/dl:1,ahead=dx*hx+dz*hz,side=dx*hz-dz*hx;if(d<7.5||(ahead>0&&ahead<13&&Math.abs(side)<3.4)){const sign=side>=0?1:-1;return{mode:'dodge',dx:hz*sign,dz:-hx*sign,duration:2.4}}return{mode:'look',dx:d>.01?-dx/d:0,dz:d>.01?-dz/d:1,duration:1.5}}
+const CITY_EVENT_TYPES=[
+ {type:'cargo',title:'Городское событие: потерянный груз (золотой столб), 45 с',doneText:'Груз возвращён! +$200',color:0xffaa00,mapColor:'#fa0',duration:45,reward:200,heal:0,place:'road'},
+ {type:'busker',title:'Городское событие: уличный музыкант на площади (фиолетовый столб), 50 с',doneText:'Вы поддержали уличного музыканта! +$120 и прилив сил',color:0xa855f7,mapColor:'#c084fc',duration:50,reward:120,heal:15,place:'plaza'},
+ {type:'parcel',title:'Городское событие: забытая сумка на остановке (голубой столб), 45 с',doneText:'Сумка возвращена пассажиру! +$180',color:0x38bdf8,mapColor:'#38bdf8',duration:45,reward:180,heal:0,place:'busStop'},
+ {type:'roadside',title:'Городское событие: помощь водителю на обочине (оранжевый столб), 50 с',doneText:'Вы помогли водителю завести машину! +$220',color:0xf97316,mapColor:'#fb923c',duration:50,reward:220,heal:0,place:'road'},
+ {type:'market',title:'Городское событие: уличная ярмарка у квартала (зелёный столб), 45 с',doneText:'Заглянули на ярмарку! +$150 и восстановление здоровья',color:0x22c55e,mapColor:'#4ade80',duration:45,reward:150,heal:20,place:'plaza'}
+];
+function selectCityEvent(roll,roadsList,busStopsList,lastType='',roadAxis=null){const r=Number.isFinite(Number(roll))?((Number(roll)%1)+1)%1:0,pool=CITY_EVENT_TYPES.filter(e=>e.type!==lastType),list=pool.length?pool:CITY_EVENT_TYPES,spec=list[Math.min(list.length-1,Math.floor(r*list.length))],axes=Array.isArray(roadsList)&&roadsList.length?roadsList:[-90,-30,30,90],stops=Array.isArray(busStopsList)?busStopsList:[],axisIndex=Math.floor(((r*97)%1)*axes.length);let x=0,z=0;if(spec.place==='busStop'&&stops.length){const stop=stops[Math.floor(((r*53)%1)*stops.length)];x=stop.x+stop.side*2.2;z=stop.z}else if(spec.place==='plaza'){const spots=[[-14,14],[16,14],[0,108],[-60,108],[40,-20],[-40,20]],spot=spots[Math.floor(((r*41)%1)*spots.length)];x=spot[0];z=spot[1]}else{const axis=Number.isFinite(Number(roadAxis))&&roadAxis!==null?Number(roadAxis):axes[axisIndex],along=-165+Math.floor(((r*73)%1)*330);if(((r*19)%1)<.5){x=axis;z=along}else{x=along;z=axis}}return{type:spec.type,title:spec.title,doneText:spec.doneText,color:spec.color,mapColor:spec.mapColor,p:{x,z},t:spec.duration,reward:spec.reward,heal:spec.heal}}
+peds.forEach((npc,index)=>{const profile=npcBehaviorProfile(index);npc.actorType='walker';npc.behavior=profile.id;npc.paceMult=profile.paceMult;npc.pauseMult=profile.pauseMult;npc.hornTimer=0;npc.hornMode='';npc.hornDx=0;npc.hornDz=0;npc.hornCooldown=0;npc.hornOffsetX=0;npc.hornOffsetZ=0});
+const basePedCount=peds.length,npcShirts=[0x3b82f6,0xf59e0b,0x10b981,0xec4899,0xe5e7eb,0x8b5cf6,0x14b8a6],residentGroupSpots=touch?[[-14,14,2],[0,111,2]]:[[-14,14,3],[15,13,2],[0,111,3],[-40,-19,2]],groupPeds=[];
+residentGroupSpots.forEach(([gx,gz,count],gi)=>{buildResidentGroupPositions(gx,gz,count).forEach((slot,si)=>{const id=gi*4+si,actor=person(npcShirts[(id+2)%npcShirts.length],0x2b3442),npc={actorType:'resident-group',role:'local',behavior:'chat',groupId:gi,homeX:slot.x,homeZ:slot.z,homeAng:slot.ang,gesturePhase:id*1.7,x:slot.x,z:slot.z,u:0,pace:.9,paceMult:1,pauseMult:1,pause:0,fall:0,respawn:0,hornTimer:0,hornMode:'',hornDx:0,hornDz:0,hornCooldown:0,hornOffsetX:0,hornOffsetZ:0,name:npcNames[(id+4)%npcNames.length],...actor};npc.g.position.set(slot.x,.08,slot.z);npc.g.rotation.y=slot.ang;groupPeds.push(npc)})});
+const selectedStopIndices=busStops.map((stop,index)=>({stop,index})).filter(({stop})=>Math.abs(stop.road)<=90).slice(0,touch?3:6).map(item=>item.index),busPeds=[];
+selectedStopIndices.forEach((stopIndex,bi)=>{const stop=busStops[stopIndex],count=touch?1:(bi%2===0?2:1);for(let slot=0;slot<count;slot++){const offset=busStopPassengerOffset(stop,slot),id=bi*3+slot,actor=person(npcShirts[(id+5)%npcShirts.length],0x334155),npc={actorType:'bus-passenger',role:'commuter',behavior:'wait',stopIndex,homeX:offset.x,homeZ:offset.z,homeAng:offset.ang,waiting:true,boardTimer:0,gesturePhase:id*2.1,x:offset.x,z:offset.z,u:0,pace:.95,paceMult:1,pauseMult:1,pause:0,fall:0,respawn:0,hornTimer:0,hornMode:'',hornDx:0,hornDz:0,hornCooldown:0,hornOffsetX:0,hornOffsetZ:0,name:npcNames[(id+7)%npcNames.length],...actor};npc.g.position.set(offset.x,.08,offset.z);npc.g.rotation.y=offset.ang;busPeds.push(npc)}});
+peds.push(...groupPeds,...busPeds);
 function nearestNPC(max=3.6){let best=null,bd=max;for(const q of peds){if(!q.g.visible)continue;const d=dist(pos(),q.g.position);if(d<bd){best=q;bd=d}}return best?{npc:best,d:bd}:null}
 function nearestStealable(max=5.2){let best=null,bd=max;for(const c of[...traffic.filter(v=>v!==amb&&v!==cityBus&&!v.stolen),...parked,...stolenCars]){if(!c.g.visible)continue;const d=dist(pos(),c.g.position);if(d<bd){best=c;bd=d}}return best?{car:best,d:bd}:null}
-function createCarOwner(c){const a=c.a||0,x=c.g.position.x+Math.cos(a)*2.7,z=c.g.position.z-Math.sin(a)*2.7,actor=person(0xc47b42,0x303642),owner={x,z:z+20,u:20,pace:.92,pause:0,fall:0,respawn:0,name:npcNames[(stolenOwners.length+3)%npcNames.length],ownerCar:c,...actor};owner.g.position.set(x,.08,z);owner.g.rotation.y=a+PI/2;peds.push(owner);stolenOwners.push(owner);return owner}
+function createCarOwner(c){const a=c.a||0,x=c.g.position.x+Math.cos(a)*2.7,z=c.g.position.z-Math.sin(a)*2.7,actor=person(0xc47b42,0x303642),owner={actorType:'walker',role:'local',behavior:'stroll',paceMult:1,pauseMult:1,x,z:z+20,u:20,pace:.92,pause:0,fall:0,respawn:0,hornTimer:0,hornMode:'',hornDx:0,hornDz:0,hornCooldown:0,hornOffsetX:0,hornOffsetZ:0,name:npcNames[(stolenOwners.length+3)%npcNames.length],ownerCar:c,...actor};owner.g.position.set(x,.08,z);owner.g.rotation.y=a+PI/2;peds.push(owner);stolenOwners.push(owner);return owner}
 function stealVehicle(c){if(!c.stolen){c.stolen=true;c.v=0;c.vx=c.vz=0;c.i=-1;c.acc=4.4;c.max=c.max||38;c.turn=c.turn||1.25;c.grip=c.grip||.92;c.rad=c.rad||2.8;c.wrecked=false;c.drv.visible=false;stolenCars.push(c);createCarOwner(c);raiseWantedLevel()}P.car=c;P.g.visible=false;yaw=c.a||0;beep(520,.18,.12);}
 let wantedLevel=0,wantedTimer=0,policeAudioAt=0,policeTone=0;
 function wantedLevelAfter(current,added=1){const level=Number.isFinite(Number(current))?Math.max(0,Number(current)|0):0,delta=Number.isFinite(Number(added))?Math.max(0,Number(added)|0):0;return Math.max(0,Math.min(3,level+delta))}
@@ -893,51 +916,83 @@ function policeUpdate(dt){
 const rg=new THREE.BufferGeometry(),ra=[];for(let i=0;i<700;i++){const x=R(-40,40),y=R(0,20),z=R(-40,40);for(const o of[0,20])ra.push(x,y+o,z,x,y+o+.8,z)}rg.setAttribute('position',new THREE.Float32BufferAttribute(ra,3));
 const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xaac4e8,transparent:true,opacity:.5}));rain.frustumCulled=false;scene.add(rain);
 const tv=new THREE.Vector3(),CN=[[-20,-20],[20,-20],[20,20],[-20,20]];
-let T=0,wet=0,ev=null,evT=30;const crate=beacon(0xffaa00,1.2);crate.visible=false;
-function life(dt){T+=dt;const ph=T%16,green=[ph<7,ph>=8&&ph<15],yellow=[ph>=7&&ph<8,ph>=15];
+let T=0,wet=0,ev=null,evT=30,lastCityEventType='',busStopHold=0,busStopCooldown=0,trafficHornCooldown=0;const crate=beacon(0xffaa00,1.2);crate.visible=false;
+const eventProps=new THREE.Group();{const coneGeometry=new THREE.ConeGeometry(.24,.65,8),coneMaterial=M(0xf97316,.5,.1),boxMaterial=M(0x475569,.6,.2),leftCone=new THREE.Mesh(coneGeometry,coneMaterial),rightCone=new THREE.Mesh(coneGeometry,coneMaterial),eventBox=new THREE.Mesh(unit,boxMaterial);leftCone.position.set(-1.1,.32,-.7);rightCone.position.set(1.1,.32,.7);eventBox.position.set(0,.35,0);eventBox.scale.set(.9,.7,.9);eventProps.add(leftCone,rightCone,eventBox);eventProps.visible=false;scene.add(eventProps)}
+function life(dt){T+=dt;busStopCooldown=Math.max(0,busStopCooldown-dt);trafficHornCooldown=Math.max(0,trafficHornCooldown-dt);const ph=T%16,green=[ph<7,ph>=8&&ph<15],yellow=[ph>=7&&ph<8,ph>=15];let hornSource=P.car&&keys.KeyH?{x:P.car.g.position.x,z:P.car.g.position.z,dirX:Math.sin(P.car.a||0),dirZ:Math.cos(P.car.a||0)}:null;
 sig.forEach((a,i)=>a.forEach((m,k)=>m.emissiveIntensity=(k==2?green[i]:k==1?yellow[i]:!green[i]&&!yellow[i])?2.5:.04));
 for(const c of traffic){if(!c.g.visible||c.stolen)continue;const zAx=c.ax==0,hx=zAx?0:c.d,hz=zAx?c.d:0,p=c.g.position;
 tv.set(zAx?c.r-3.5*c.d:c.s,0,zAx?c.s:c.r+3.5*c.d);if(p.distanceTo(tv)>12)p.copy(tv);else p.lerp(tv,Math.min(1,dt*7));
 let go=1;for(const q of roads){const gap=(q-c.d*10-c.s)*c.d;if(gap>0&&gap<2.5&&!green[c.ax])go=0;const e=(q-c.s)*c.d;if(e>6&&e<14&&c.q!==q){c.q=q;c.turn=pick([-1,0,0,1])}}
-for(const o of[{g:{position:pos()}},...all]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz))
+for(const o of[{g:{position:pos()}},...all]){if(o==c||o.g.visible===false)continue;const dx=o.g.position.x-p.x,dz=o.g.position.z-p.z,a=dx*hx+dz*hz;if(a>0&&a<13&&Math.abs(dx*hz-dz*hx)<2.4)go=Math.min(go,Math.max(0,(a-6.5)/6.5))}for(const q of peds)if(q.g.visible)go=Math.min(go,pedestrianTrafficYield(p,q.g.position,hx,hz));
+if(c===cityBus){if(busStopHold>0){busStopHold=Math.max(0,busStopHold-dt);go=0}else{for(let si=0;si<busStops.length;si++){const hasWaiting=busPeds.some(q=>q.stopIndex===si&&q.waiting&&q.g.visible&&q.fall<=0);if(hasWaiting&&busStopInteractionState(p,busStops[si],true,busStopCooldown).shouldStop){busStopHold=3.2;busStopCooldown=12;go=0;break}}}}
+if(!hornSource&&trafficHornCooldown<=0&&go<.15&&c.v<1&&peds.some(q=>q.g.visible&&dist(p,q.g.position)<11)){hornSource={x:p.x,z:p.z,dirX:hx,dirZ:hz};trafficHornCooldown=6;if(dist(p,pos())<38&&S.sound&&!paused)beep(340,.14,.035,'square')}
 const want=c.max*go*(c.turn?.6:1);c.v+=(want-c.v)*Math.min(1,dt*(want>c.v?1.2:6));const s0=c.s;c.s+=c.v*c.d*dt;
 if(c.turn){const nh=c.turn>0?[-hz,hx]:[hz,-hx],ax=nh[0]?1:0,nd=nh[0]||nh[1],at=c.q+(ax?3.5:-3.5)*nd;if((at-s0)*c.d>=0&&(at-c.s)*c.d<0){const old=c.r;c.s=zAx?c.r-3.5*c.d:c.r+3.5*c.d;c.r=c.q;c.q=old;c.ax=ax;c.d=nd;c.turn=0;c.turns_=(c.turns_||0)+1}}
 if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*6);c.g.rotation.y=c.a;(c.visualWheels||c.wheels).forEach(w=>w.rotation.x+=c.v*dt*2);if(!P.car&&c.v>8&&dist(p,pos())<2.3){hurt((c.v-6)*2.2);c.v*=.18;if(!P.dead)UI.say('Вас задел автомобиль!')}}
-for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
-if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');if(P.car)flagTrafficIncident('Наезд на пешехода',250);continue}
-let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
-if(q.go){q.activity=q.role==='courier'?'delivering':'commuting';const o=q.go,[cx,cz]=CN[o.k];if(o.t>0||green[o.dx?1:0])o.t+=dt*3.5/20;else walk=0;x=cx+o.dx*20*o.t;z=cz+o.dz*20*o.t;ang=Math.atan2(o.dx,o.dz);x+=q.x;z+=q.z;if(o.t>=1){q.x+=o.dx*60;q.z+=o.dz*60;q.u=o.nk*40;q.go=0;q.done=(q.done||0)+1}}
-else{
-const k0=q.u/40|0;let k=k0;
-if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}
-else{
-q.u=(q.u+dt*sp)%160;k=q.u/40|0;
-if(k!==k0){
-const pause=pedestrianPauseForRole(q.role,T,Math.random());
-if(pause){q.u=k*40;q.pause=pause;q.activity=pedestrianActivityAt(q.role,T);walk=0}
-else if(Math.random()<.45){q.activity='walking';
-const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;
-if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}
+for(const q of peds){
+if(q.actorType==='bus-passenger'&&!q.waiting&&q.boardTimer>0){q.boardTimer-=dt;if(q.boardTimer<=0){q.waiting=true;q.g.position.set(q.homeX,.08,q.homeZ);q.g.rotation.set(0,q.homeAng,0);q.g.visible=true}continue}
+if(!q.g.visible&&q.respawn<=0)continue;
+const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
+if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}
+if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,q.homeAng||0,0);q.g.visible=true}continue}
+if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');if(P.car)flagTrafficIncident('Наезд на пешехода',250);continue}
+q.hornCooldown=Math.max(0,(q.hornCooldown||0)-dt);
+if(hornSource&&q.hornCooldown<=0){const reaction=npcHornReaction(m,hornSource,hornSource.dirX,hornSource.dirZ);if(reaction.mode!=='none'){q.hornMode=reaction.mode;q.hornTimer=reaction.duration;q.hornDx=reaction.dx;q.hornDz=reaction.dz;q.hornCooldown=reaction.mode==='dodge'?3.5:2.8}}
+let x,z,ang,walk=1,gesture=0;
+if(q.actorType==='resident-group'){
+ x=q.homeX;z=q.homeZ;ang=q.homeAng+Math.sin(T*.9+q.gesturePhase)*.12;walk=0;
+ if(ev&&(ev.type==='busker'||ev.type==='market')&&dist(m,ev.p)<16)ang=Math.atan2(ev.p.x-x,ev.p.z-z);
+ if(Math.floor(T*.45+q.groupId)%3===Math.floor(q.gesturePhase)%3)gesture=Math.sin(T*5+q.gesturePhase)*.32;
+}else if(q.actorType==='bus-passenger'){
+ const stop=busStops[q.stopIndex];x=q.homeX;z=q.homeZ;ang=q.homeAng+Math.sin(T*.7+q.gesturePhase)*.22;walk=0;
+ if(stop&&cityBus.g.visible&&busStopHold>0&&busStopInteractionState(cityBus.g.position,stop,true,0).shouldBoard){
+  const toward=Math.min(1,(3.2-busStopHold)/1.6);x=q.homeX+stop.side*toward*2.2;ang=Math.atan2(stop.side,0);walk=1;
+  if(busStopHold<1.2){q.waiting=false;q.boardTimer=18;q.g.visible=false;continue}
+ }
+}else{
+ const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*npcWalkPace({paceMult:q.paceMult},q.pace,wet>.4,q.hornTimer>0));
+ if(q.go){q.activity=q.role==='courier'?'delivering':'commuting';const o=q.go,[cx,cz]=CN[o.k];if(o.t>0||green[o.dx?1:0])o.t+=dt*3.5/20;else walk=0;x=cx+o.dx*20*o.t;z=cz+o.dz*20*o.t;ang=Math.atan2(o.dx,o.dz);x+=q.x;z+=q.z;if(o.t>=1){q.x+=o.dx*60;q.z+=o.dz*60;q.u=o.nk*40;q.go=0;q.done=(q.done||0)+1}}
+ else{
+  const k0=q.u/40|0;let k=k0;
+  if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}
+  else if(q.hornTimer>0&&q.hornMode==='look'){walk=0}
+  else{
+   q.u=(q.u+dt*sp)%160;k=q.u/40|0;
+   if(k!==k0){
+    const pause=pedestrianPauseForRole(q.role,T,Math.random())*(q.pauseMult||1);
+    if(pause){q.u=k*40;q.pause=pause;q.activity=pedestrianActivityAt(q.role,T);walk=0}
+    else if(Math.random()<.45){q.activity='walking';const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}}
+   }else q.activity='walking'
+  }
+  k=q.u/40|0;const f=q.u%40-20,[lx,lz]=[[f,-20],[20,f],[-f,20],[-20,-f]][k];x=q.x+lx;z=q.z+lz;ang=[PI/2,0,-PI/2,PI][k];
+  if(!walk&&q.behavior==='window')ang+=PI/2;
+ }
 }
-}else q.activity='walking'
-}
-k=q.u/40|0;const f=q.u%40-20,[lx,lz]=[[f,-20],[20,f],[-f,20],[-20,-f]][k];x=q.x+lx;z=q.z+lz;ang=[PI/2,0,-PI/2,PI][k]}
-if(!P.car)ang=pedestrianLookAngle(x,z,P.g.position.x,P.g.position.z,ang);m.set(x,.08,z);if(wantedLevel>0){let officer=null,officerDistance=28;for(const unit of policeUnits)if(unit.responding){const d=dist(m,unit.g.position);if(d<officerDistance){officer=unit;officerDistance=d}}if(officer){ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0}}if(trafficStopRequested&&trafficStopOfficer&&dist(m,trafficStopOfficer.g.position)<28){ang=Math.atan2(x-trafficStopOfficer.g.position.x,z-trafficStopOfficer.g.position.z);walk=0}q.g.rotation.set(0,ang,0);const sw=walk?Math.sin(T*(car&&car<12?14:7)+q.u)*.6:0;q.limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?sw:-sw)}
-policeUpdate(dt);siren.forEach((m,k)=>m.emissiveIntensity=(T*4|0)%2==k?3:.1);
+if(!P.car)ang=pedestrianLookAngle(x,z,P.g.position.x,P.g.position.z,ang);
+if(q.hornTimer>0){q.hornTimer=Math.max(0,q.hornTimer-dt);if(q.hornMode==='dodge'){q.hornOffsetX=Math.max(-1.8,Math.min(1.8,(q.hornOffsetX||0)+q.hornDx*dt*2.8));q.hornOffsetZ=Math.max(-1.8,Math.min(1.8,(q.hornOffsetZ||0)+q.hornDz*dt*2.8));ang=Math.atan2(q.hornDx,q.hornDz);walk=1;gesture=.55}else if(q.hornMode==='look'){ang=Math.atan2(q.hornDx,q.hornDz);walk=0;gesture=.25}if(q.hornTimer<=0&&q.hornMode==='look')q.hornMode=''}
+else if(q.hornOffsetX||q.hornOffsetZ){q.hornOffsetX*=Math.max(0,1-dt*2.5);q.hornOffsetZ*=Math.max(0,1-dt*2.5);if(Math.abs(q.hornOffsetX)<.02)q.hornOffsetX=0;if(Math.abs(q.hornOffsetZ)<.02)q.hornOffsetZ=0;if(!q.hornOffsetX&&!q.hornOffsetZ)q.hornMode=''}
+x+=(q.hornOffsetX||0);z+=(q.hornOffsetZ||0);
+m.set(x,.08,z);
+if(wantedLevel>0){let officer=null,officerDistance=28;for(const unit of policeUnits)if(unit.responding){const d=dist(m,unit.g.position);if(d<officerDistance){officer=unit;officerDistance=d}}if(officer){ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0}}
+if(trafficStopRequested&&trafficStopOfficer&&dist(m,trafficStopOfficer.g.position)<28){ang=Math.atan2(x-trafficStopOfficer.g.position.x,z-trafficStopOfficer.g.position.z);walk=0}
+q.g.rotation.set(0,ang,0);
+const sw=walk?Math.sin(T*(car&&car<12||q.hornMode==='dodge'&&q.hornTimer>0?14:q.behavior==='hurry'?9.5:7)+q.u)*.6:0;
+q.limbs.forEach((l,i)=>l.rotation.x=walk?(i==0||i==3?sw:-sw):(i<2?gesture*(i?-.6:1):0))
+}policeUpdate(dt);siren.forEach((m,k)=>m.emissiveIntensity=(T*4|0)%2==k?3:.1);
 const want=S.weather==2||(!S.weather&&T%120>80)?1:0;wet+=(want-wet)*Math.min(1,dt*.5);rain.visible=wet>.05;const p=pos();rain.position.set(p.x,-(T*28%20),p.z);const rd=M(0x2b2d33);rd.roughness=.8-.62*wet;rd.metalness=.55*wet;
-if(!ev&&(evT-=dt)<0){const a=roads[Math.random()*roads.length|0],b=R(-195,195);ev={p:Math.random()<.5?V(a,b):V(b,a),t:45};crate.position.set(ev.p.x,4,ev.p.z);crate.visible=true;UI.say('Городское событие: потерянный груз (золотой столб), 45 с')}
-if(ev){ev.t-=dt;const got=dist(pos(),ev.p)<4;if(got){Economy.add(200);UI.say('Груз возвращён! +$200')}if(got||ev.t<0){ev=null;evT=40;crate.visible=false}}}
+if(!ev&&(evT-=dt)<0){const roadAxis=roads[Math.random()*roads.length|0];ev=selectCityEvent(Math.random(),roads,busStops,lastCityEventType,roadAxis);lastCityEventType=ev.type;crate.material.color.setHex(ev.color);crate.position.set(ev.p.x,4,ev.p.z);crate.visible=true;eventProps.position.set(ev.p.x,0,ev.p.z);eventProps.visible=true;UI.say(ev.title)}
+if(ev){ev.t-=dt;const got=dist(pos(),ev.p)<4.5;if(got){Economy.add(ev.reward);if(ev.heal)S.hp=Math.min(100,S.hp+ev.heal);beep(660,.14,.1);if(ev.type==='busker')beep(880,.18,.09,'triangle',.1);UI.say(ev.doneText)}if(got||ev.t<0){ev=null;evT=36;crate.visible=false;eventProps.visible=false}}}
 const solidIndex=buildSolidIndex(solids,32);flush();
 function updateParkedVisibility(){const low=S.quality===0,p=pos(),nearest=low?parked.map(c=>({c,d:dist(p,c.g.position)})).sort((a,b)=>a.d-b.d).slice(0,2):null,visible=low?new Set(nearest.filter(q=>q.d<170).map(q=>q.c)):null;parked.forEach(c=>c.g.visible=P.car===c||!low||visible.has(c))}
 let parkedVisibilityTimer=0;
-function crowd(){const k=[.45,.75,1][S.quality];updateParkedVisibility();for(const a of[traffic,peds])a.forEach((c,i)=>c.g.visible=a===traffic&&c.stolen?true:i<a.length*k)}crowd();
+function crowd(){const k=[.45,.75,1][S.quality];updateParkedVisibility();traffic.forEach((c,i)=>c.g.visible=c.stolen?true:i<traffic.length*k);let walkers=0,groups=0,passengers=0;peds.forEach(q=>{let visible;if(q.actorType==='resident-group'){visible=S.quality===0?groups%2===0:S.quality===1?groups<Math.ceil(groupPeds.length*.75):true;groups++}else if(q.actorType==='bus-passenger'){visible=S.quality===0?passengers%2===0:S.quality===1?passengers<Math.ceil(busPeds.length*.75):true;passengers++}else{visible=walkers<Math.ceil(basePedCount*k);walkers++}if(q.ownerCar)visible=true;q.g.visible=visible})}crowd();
 const vehicleInitial=all.map(c=>({c,props:Object.fromEntries(Object.entries(c).filter(([k,v])=>v===null||['string','number','boolean'].includes(typeof v))),position:c.g.position.clone(),rotation:c.g.rotation.clone(),bodyPosition:c.body?.position.clone(),bodyRotation:c.body?.rotation.clone(),wheelStates:c.wheels?.map(w=>({rotation:w.rotation.clone(),order:w.rotation.order,parent:w.parent,position:w.position.clone(),scale:w.scale.clone()})),damagePartStates:c.damageParts?.map(part=>({position:part.mesh.position.clone(),rotation:part.mesh.rotation.clone(),scale:part.mesh.scale.clone()})),tailIntensity:c.tailM?.emissiveIntensity,turnIntensities:c.turns?.map(m=>m.emissiveIntensity)}));
 const pedestrianInitial=peds.map(q=>({q,props:{...q},position:q.g.position.clone(),rotation:q.g.rotation.clone(),limbs:q.limbs.map(l=>l.rotation.clone())}));
 cars.forEach(c=>applySavedPanelDamage(c));
 function restoreVehicleParts(c){const q=vehicleInitial.find(state=>state.c===c);if(!q)return;restoreVehicleBody(c);const restored=new Set([...(c.wheels||[]),...(c.damageParts||[]).map(part=>part.mesh)]);for(let i=debris.length-1;i>=0;i--)if(restored.has(debris[i].object))debris.splice(i,1);q.wheelStates?.forEach((w,i)=>{const wheel=c.wheels[i];if(w.parent&&wheel.parent!==w.parent)w.parent.add(wheel);wheel.position.copy(w.position);wheel.scale.copy(w.scale);wheel.visible=true;wheel.rotation.order=w.order;wheel.rotation.copy(w.rotation)});q.damagePartStates?.forEach((state,i)=>{const part=c.damageParts[i];if(part.mesh.parent!==c.body)c.body.add(part.mesh);part.mesh.position.copy(state.position);part.mesh.rotation.copy(state.rotation);part.mesh.scale.copy(state.scale);part.originalPosition.copy(state.position);part.originalRotation.copy(state.rotation);part.originalScale.copy(state.scale);part.mesh.visible=true;part.hits=0;part.detached=false;part.scar.visible=false});c.wheelsDetached=false;c.impactCooldown=0}
 function applySavedPanelDamage(c){const mask=S.panelHits?.[c.i]||0;c.bodyDents={front:0,rear:0,left:0,right:0};c.damageParts?.forEach((part,i)=>{part.hits=c.wrecked?3:unpackPanelHit(mask,i);c.bodyDents[part.id]=part.hits;updateDamagePanelVisual(part);if(part.hits>=3){part.detached=true;part.mesh.visible=false;part.scar.visible=true}});updateVehicleBodyDamage(c);if(c.wrecked){c.damageParts?.forEach(part=>{part.hits=3;part.detached=true;part.mesh.visible=false;part.scar.visible=true});c.wheels?.forEach(wheel=>wheel.visible=false);c.wheelsDetached=true}}
 function resetVehicles(){for(const q of vehicleInitial){const c=q.c;restoreVehicleBody(c);for(const k of Object.keys(c))if(!(k in q.props)&&(c[k]===null||['string','number','boolean'].includes(typeof c[k])))delete c[k];Object.assign(c,q.props);c.g.position.copy(q.position);c.g.rotation.copy(q.rotation);if(q.bodyPosition)c.body.position.copy(q.bodyPosition);if(q.bodyRotation)c.body.rotation.copy(q.bodyRotation);q.wheelStates?.forEach((w,i)=>{const wheel=c.wheels[i];if(w.parent&&wheel.parent!==w.parent)w.parent.add(wheel);wheel.position.copy(w.position);wheel.scale.copy(w.scale);wheel.rotation.order=w.order;wheel.rotation.copy(w.rotation)});q.damagePartStates?.forEach((state,i)=>{const part=c.damageParts[i];if(part.mesh.parent!==c.body)c.body.add(part.mesh);part.mesh.position.copy(state.position);part.mesh.rotation.copy(state.rotation);part.mesh.scale.copy(state.scale);part.originalPosition.copy(state.position);part.originalRotation.copy(state.rotation);part.originalScale.copy(state.scale);part.mesh.visible=true;part.hits=0;part.detached=false;part.scar.visible=false});c.wheelsDetached=false;if(c.tailM)c.tailM.emissiveIntensity=q.tailIntensity;if(c.turns)c.turns.forEach((m,i)=>m.emissiveIntensity=q.turnIntensities[i]);if(c.paint)repaint(c);c.wrecked=(S.dmg[c.i]||0)>=100;if(c.wrecked)c.wheels.forEach(w=>w.visible=true);applySavedPanelDamage(c)}cars.forEach(c=>c.g.visible=S.owned.includes(c.i));crowd()}
-function resetWorld(){wantedLevel=0;wantedTimer=0;trafficStopRequested=false;trafficFine=0;trafficStopReason='';trafficStopOfficer=null;speedingTimer=0;fineCooldown=0;trafficStopElapsed=0;trafficEscapeTimer=0;policeUnits.forEach(unit=>{unit.responding=false;unit.chaseRefresh=0;unit.chaseIndex=0;unit.chasePath=[]});debris.forEach(part=>scene.remove(part.object));debris.length=0;resetVehicles();stolenOwners.forEach(q=>{scene.remove(q.g);const i=peds.indexOf(q);if(i>=0)peds.splice(i,1)});stolenOwners.length=0;stolenCars.length=0;blast.visible=false;blastCore.visible=false;shockwave.visible=false;blastTimer=0;sparks.forEach(o=>o.visible=false);impactSparks.forEach(o=>o.visible=false);impactSparkAge.fill(0);for(const v of pedestrianInitial){const q=v.q;for(const k of Object.keys(q))if(!(k in v.props))delete q[k];Object.assign(q,v.props);q.g.position.copy(v.position);q.g.rotation.copy(v.rotation);q.limbs.forEach((l,i)=>l.rotation.copy(v.limbs[i]))}T=0;wet=0;ev=null;evT=30;hour=16.8;crate.visible=false;rain.visible=false;puffs.forEach(o=>o.visible=false);saveT=0;sayT=0;msg=''}
+function resetWorld(){wantedLevel=0;wantedTimer=0;trafficStopRequested=false;trafficFine=0;trafficStopReason='';trafficStopOfficer=null;speedingTimer=0;fineCooldown=0;trafficStopElapsed=0;trafficEscapeTimer=0;policeUnits.forEach(unit=>{unit.responding=false;unit.chaseRefresh=0;unit.chaseIndex=0;unit.chasePath=[]});debris.forEach(part=>scene.remove(part.object));debris.length=0;resetVehicles();stolenOwners.forEach(q=>{scene.remove(q.g);const i=peds.indexOf(q);if(i>=0)peds.splice(i,1)});stolenOwners.length=0;stolenCars.length=0;blast.visible=false;blastCore.visible=false;shockwave.visible=false;blastTimer=0;sparks.forEach(o=>o.visible=false);impactSparks.forEach(o=>o.visible=false);impactSparkAge.fill(0);for(const v of pedestrianInitial){const q=v.q;for(const k of Object.keys(q))if(!(k in v.props))delete q[k];Object.assign(q,v.props);q.g.position.copy(v.position);q.g.rotation.copy(v.rotation);q.limbs.forEach((l,i)=>l.rotation.copy(v.limbs[i]))}T=0;wet=0;ev=null;evT=30;lastCityEventType='';busStopHold=0;busStopCooldown=0;trafficHornCooldown=0;hour=16.8;crate.visible=false;eventProps.visible=false;rain.visible=false;puffs.forEach(o=>o.visible=false);saveT=0;sayT=0;msg=''}
 
 /* ===== UI Manager ===== */
 let paused=true,sayT=0,msg='';
