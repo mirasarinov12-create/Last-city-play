@@ -253,8 +253,10 @@ test('a destroyed starter car cannot softlock a new player with no other vehicle
 
 test('hospital respawn exits the vehicle and restores the player safely', () => {
   assert.ok(html.includes('P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true'));
-  assert.ok(html.includes('P.g.position.set(0,0,0);P.g.rotation.set(0,0,0);P.y=P.vy=0'));
+  assert.ok(html.includes('P.g.position.set(60,.08,-120)'));
+  assert.ok(html.includes('P.y=P.vy=0'));
   assert.ok(html.includes('P.respawnFlash=1.6'));
+  assert.ok(html.includes('S.hp=100;P.dead=false'));
 });
 
 test('mission beacons are hidden unless the player is nearby', () => {
@@ -280,7 +282,7 @@ test('touch joystick and action buttons release cleanly when pointer capture is 
   assert.ok(html.includes('j.onpointerup=j.onpointercancel=j.onlostpointercapture=end'));
   assert.ok(html.includes('b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0'));
   assert.ok(html.includes('function resetTouchInput(){joy.x=joy.z=0'));
-  assert.ok(html.includes("addEventListener('blur',()=>{for(const k in keys)keys[k]=0;resetTouchInput()})"));
+  assert.ok(html.includes("addEventListener('blur',()=>{if(!paused&&!P.dead)UI.main();for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()})"));
   assert.ok(html.includes("open(title,items){paused=true;resetTouchInput()"));
 });
 
@@ -585,4 +587,397 @@ test('failed external model files are visible in the HUD diagnostic', () => {
 test('instanced scene batches upload matrices and compute culling bounds', () => {
   assert.ok(html.includes('o.instanceMatrix.needsUpdate=true'));
   assert.ok(html.includes('o.computeBoundingBox();o.computeBoundingSphere()'));
+});
+
+
+test('expanded city has a hospital landmark with a readable sign and ambulance bay', () => {
+  assert.ok(html.includes("civicSign('БОЛЬНИЦА'"));
+  assert.ok(html.includes('if(i===0&&j===-2)'));
+  assert.ok(html.includes('hospitalBoard'));
+  assert.ok(html.includes('solid(cx,cz+9,16,4)'));
+  assert.ok(html.includes('0xe84a4a'));
+});
+
+test('expanded city has a school landmark and a marked outdoor sports court', () => {
+  assert.ok(html.includes("civicSign('ШКОЛА'"));
+  assert.ok(html.includes('if(i===-1&&j===1)'));
+  assert.ok(html.includes('schoolBoard'));
+  assert.ok(html.includes('box(31,.12,13,0x397c53'));
+  assert.ok(html.includes('0xf5f5f0,cx,.22,cz+14'));
+});
+
+test('expanded city includes a fuel station with canopy, pumps and collision bounds', () => {
+  assert.ok(html.includes("civicSign('АЗС  •  LAST CITY'"));
+  assert.ok(html.includes('if(i===-3&&j===0)'));
+  assert.ok(html.includes('fuelBoard'));
+  assert.ok(html.includes('box(19,.65,13,0x35424b'));
+  assert.ok(html.includes('solid(cx+x,cz-3,1.9,1.9)'));
+});
+
+test('expanded city includes a marked parking lot with lighting and a readable sign', () => {
+  assert.ok(html.includes("civicSign('P  •  ПАРКОВКА'"));
+  assert.ok(html.includes('if(i===3&&j===0)'));
+  assert.ok(html.includes('parkingBoard'));
+  assert.ok(html.includes('box(42,.16,34,0x343a40'));
+  assert.ok(html.includes('box(.16,.035,8,0xf2f1e9'));
+  assert.ok(html.includes('solid(cx+x,cz+z,.6,.6)'));
+});
+
+
+test('commercial district includes a dedicated market storefront with a readable sign and canopy', () => {
+  assert.ok(html.includes("civicSign('МАРКЕТ 24/7'"));
+  assert.ok(html.includes('if(i===1&&j===1){'));
+  assert.ok(html.includes('inst(unit,marketBoard,cx,5.8,cz+7.35,18,1.9,.24)'));
+  assert.ok(html.includes('box(25,.42,3.2,0x176044'));
+  assert.ok(html.includes('box(4.8,2.15,.06,0x9bd8ef'));
+  assert.ok(html.includes('solid(cx,cz-2,28,18)'));
+});
+
+
+test('pedestrians have names and can open branching conversations', () => {
+  assert.ok(html.includes("npcNames=['Арман','Данияр','Алия'"));
+  assert.ok(html.includes('function nearestNPC(max=3.6)'));
+  assert.ok(html.includes('function talkToNPC(q)'));
+  assert.ok(html.includes("['Как дела?'"));
+  assert.ok(html.includes("['Что интересного рядом?'"));
+  assert.ok(html.includes("['Как добраться до центра?'"));
+});
+
+test('NPC-owned traffic and parked vehicles can be taken and driven', () => {
+  assert.ok(html.includes('function nearestStealable(max=5.2)'));
+  assert.ok(html.includes('function createCarOwner(c)'));
+  assert.ok(html.includes('function stealVehicle(c)'));
+  assert.ok(html.includes('c.stolen=true'));
+  assert.ok(html.includes('c.i=-1;c.acc=4.4'));
+  assert.ok(html.includes('stolenCars.push(c)'));
+  assert.ok(html.includes('if(!c.g.visible||c.stolen)continue'));
+  assert.ok(html.includes('if(c.stolen){P.car=c;P.g.visible=false'));
+});
+
+test('city ambience adds a quiet ambient bed and occasional bird calls', () => {
+  assert.ok(html.includes('cityBed=noiseSrc(620,0)'));
+  assert.ok(html.includes('cityBed.g.gain.setTargetAtTime(S.sound&&!paused ? .032 : 0'));
+  assert.ok(html.includes('birdAt=t+7+Math.random()*8'));
+  assert.ok(html.includes('beep(1750+Math.random()*650'));
+});
+
+test('resetting the world removes temporary car owners and clears stolen vehicles', () => {
+  assert.ok(html.includes('stolenOwners.forEach(q=>{scene.remove(q.g)'));
+  assert.ok(html.includes('stolenOwners.length=0;stolenCars.length=0'));
+});
+
+
+const healthMatch = html.match(/function damagePlayerHealth\(currentHealth,impactDamage\)\{[^\n]+\}/);
+assert.ok(healthMatch, 'game source must define damagePlayerHealth');
+const damagePlayerHealth = new Function(healthMatch[0] + '; return damagePlayerHealth;')();
+
+test('player health decreases from impact damage and cannot go below zero', () => {
+  assert.equal(damagePlayerHealth(100, 25), 75);
+  assert.equal(damagePlayerHealth(12, 25), 0);
+  assert.equal(damagePlayerHealth(100, 0), 100);
+});
+
+test('invalid player health and impact values are safely normalized', () => {
+  assert.equal(damagePlayerHealth(Number.NaN, 10), 90);
+  assert.equal(damagePlayerHealth(40, Number.NaN), 40);
+  assert.equal(damagePlayerHealth(-20, 5), 0);
+});
+
+test('player death opens a dedicated screen and requires a deliberate hospital respawn', () => {
+  assert.ok(html.includes("UI.open('ВЫ ПОГИБЛИ'"));
+  assert.ok(html.includes("['Возродиться в больнице',()=>respawnPlayer()]"));
+  assert.ok(html.includes('function respawnPlayer()'));
+  assert.ok(html.includes('P.dead=true'));
+  assert.ok(html.includes('P.dead=false;P.invuln=2.5'));
+  assert.ok(html.includes('if(P.dead)return;'));
+});
+
+test('moving NPC traffic can damage the player on foot', () => {
+  assert.ok(html.includes("if(!P.car&&c.v>8&&dist(p,pos())<2.3){hurt((c.v-6)*2.2)"));
+  assert.ok(html.includes('P.invuln=1.05'));
+});
+
+test('death screen cannot be dismissed before the player chooses to respawn', () => {
+  assert.ok(html.includes('close(){if(P.dead)return;paused=false'));
+  assert.ok(html.includes('main(){if(P.dead)return;this.open(\'LAST CITY\''));
+});
+
+
+const wantedLevelMatch = html.match(/function wantedLevelAfter\(current,added=1\)\{[^\n]+\}/);
+assert.ok(wantedLevelMatch, 'game source must define wantedLevelAfter');
+const wantedLevelAfter = new Function(wantedLevelMatch[0] + '; return wantedLevelAfter;')();
+
+test('wanted level rises after theft and is capped at three stars', () => {
+  assert.equal(wantedLevelAfter(0), 1);
+  assert.equal(wantedLevelAfter(1), 2);
+  assert.equal(wantedLevelAfter(2), 3);
+  assert.equal(wantedLevelAfter(3), 3);
+});
+
+test('wanted level helper safely normalizes invalid inputs', () => {
+  assert.equal(wantedLevelAfter(Number.NaN), 1);
+  assert.equal(wantedLevelAfter(1, Number.NaN), 1);
+  assert.equal(wantedLevelAfter(-8, 2), 2);
+});
+
+const wantedTimerMatch = html.match(/function wantedTimerAfter\(timer,dt,spotted\)\{[^\n]+\}/);
+assert.ok(wantedTimerMatch, 'game source must define wantedTimerAfter');
+const wantedTimerAfter = new Function(wantedTimerMatch[0] + '; return wantedTimerAfter;')();
+
+test('wanted timer pauses and receives a short grace period while police can see the player', () => {
+  assert.equal(wantedTimerAfter(2, 1, true), 7);
+  assert.equal(wantedTimerAfter(12, 1, true), 12);
+});
+
+test('wanted timer counts down after the player leaves the police search area', () => {
+  assert.equal(wantedTimerAfter(12, 4, false), 8);
+  assert.equal(wantedTimerAfter(2, 5, false), 0);
+});
+
+const roadPointMatch = html.match(/function nearestPoliceRoadPoint\(point,axes\)\{[^\n]+\}/);
+const policeRouteMatch = html.match(/function buildPoliceRoute\(start,target,axes\)\{[\s\S]*?\n\}/);
+assert.ok(roadPointMatch && policeRouteMatch, 'police route helpers must exist');
+const buildPoliceRoute = new Function(
+  roadPointMatch[0] + '\n' + policeRouteMatch[0] + '; return buildPoliceRoute;'
+)();
+
+test('police route follows road intersections and approaches along a road axis', () => {
+  const axes = [-90,-30,30,90];
+  const route = buildPoliceRoute({x:-90,z:-90},{x:0,z:0},axes);
+  assert.deepEqual(route, [{x:-30,z:-90},{x:-30,z:-30},{x:-30,z:0}]);
+  assert.ok(route.every(p => axes.includes(p.x) || axes.includes(p.z)));
+});
+
+test('police route handles a target on the same road without inventing a detour', () => {
+  const axes = [-90,-30,30,90];
+  const route = buildPoliceRoute({x:-30,z:-90},{x:20,z:-90},axes);
+  assert.deepEqual(route, [{x:30,z:-90},{x:20,z:-90}]);
+});
+
+test('police patrol cars, pursuit, lights and wanted HUD are integrated into the game loop', () => {
+  assert.ok(html.includes('function createPoliceUnit(points,index)'));
+  assert.ok(html.includes('const policeUnits=['));
+  assert.ok(html.includes('function policeUpdate(dt)'));
+  assert.ok(html.includes('movePoliceVehicle(unit,target,13+wantedLevel*2.2,dt)'));
+  assert.ok(html.includes('unit.policeLights[0].emissiveIntensity'));
+  assert.ok(html.includes("$('wanted').textContent=wantedLevel"));
+  assert.ok(html.includes('policeUnits.forEach(c=>dot(c.g.position'));
+  assert.ok(html.includes('all.push(...cars,...traffic,...parked,...policeUnits)'));
+});
+
+test('taking an NPC vehicle raises wanted level and police react to nearby pedestrians', () => {
+  assert.ok(html.includes('stolenCars.push(c);createCarOwner(c);raiseWantedLevel()'));
+  assert.ok(html.includes('if(wantedLevel>0){let officer=null,officerDistance=28'));
+  assert.ok(html.includes('ang=Math.atan2(x-officer.g.position.x,z-officer.g.position.z);walk=0'));
+});
+
+test('police siren audio only plays while a responding unit is nearby', () => {
+  assert.ok(html.includes('wantedLevel>0&&!paused&&S.sound&&t>policeAudioAt'));
+  assert.ok(html.includes('unit.responding&&dist(unit.g.position,pos())<120'));
+});
+
+
+const trafficFineMatch = html.match(/function trafficFineFor\(speedKmh,limitKmh,priorOffences=0\)\{[^\n]+\}/);
+assert.ok(trafficFineMatch, 'game source must define trafficFineFor');
+const trafficFineFor = new Function(trafficFineMatch[0] + '; return trafficFineFor;')();
+
+test('small first speeding offence becomes a warning, repeat speeding receives a fine', () => {
+  assert.equal(trafficFineFor(65, 60, 0), 0);
+  assert.equal(trafficFineFor(75, 60, 0), 0);
+  assert.equal(trafficFineFor(75, 60, 1), 75);
+});
+
+test('traffic fines scale with excess speed and repeated offences', () => {
+  assert.equal(trafficFineFor(85, 60, 0), 140);
+  assert.equal(trafficFineFor(105, 60, 0), 350);
+  assert.equal(trafficFineFor(90, 60, 3), 492);
+});
+
+test('traffic fine calculation safely normalizes invalid values', () => {
+  assert.equal(trafficFineFor(Number.NaN, 60, 0), 0);
+  assert.equal(trafficFineFor(90, Number.NaN, 0), 0);
+  assert.equal(trafficFineFor(90, 60, Number.NaN), 240);
+  assert.equal(trafficFineFor(20, 60, 0), 0);
+});
+
+const paymentMatch = html.match(/function trafficPaymentAfter\(balance,fine\)\{[^\n]+\}/);
+assert.ok(paymentMatch, 'game source must define trafficPaymentAfter');
+const trafficPaymentAfter = new Function(paymentMatch[0] + '; return trafficPaymentAfter;')();
+
+test('traffic citation payment debits the exact fine without allowing a negative balance', () => {
+  assert.deepEqual(trafficPaymentAfter(500, 150), { paid: true, balance: 350 });
+  assert.deepEqual(trafficPaymentAfter(100, 150), { paid: false, balance: 100 });
+  assert.deepEqual(trafficPaymentAfter(0, 0), { paid: true, balance: 0 });
+});
+
+test('traffic enforcement uses police proximity and a sustained speeding check', () => {
+  assert.ok(html.includes('function trafficEnforcementUpdate(dt)'));
+  assert.ok(html.includes('function resolveTrafficCitation()'));
+  assert.ok(html.includes('speedingTimer'));
+  assert.ok(html.includes('trafficStop'));
+  assert.ok(html.includes('function trafficSpeedLimitAt(point)'));
+});
+
+test('traffic citations and total fines are stored in the existing save data', () => {
+  assert.ok(html.includes('trafficViolations:0'));
+  assert.ok(html.includes('finePaid:0'));
+  assert.ok(html.includes('s.trafficViolations=num('));
+  assert.ok(html.includes('s.finePaid=num('));
+  assert.ok(html.includes('S.trafficViolations++'));
+  assert.ok(html.includes('S.finePaid+='));
+});
+
+test('the player can view the persistent traffic record from the game menu', () => {
+  assert.ok(html.includes('ШТРАФЫ И ПРАВИЛА'));
+  assert.ok(html.includes('Оплачено штрафов'));
+  assert.ok(html.includes('Нарушений'));
+});
+
+
+const speedFineMatch = html.match(/function trafficFineForSpeed\(speedKmh\)\{[^\n]+\}/);
+assert.ok(speedFineMatch, 'game source must define trafficFineForSpeed(speedKmh)');
+const trafficFineForSpeed = new Function(speedFineMatch[0] + '; return trafficFineForSpeed;')();
+
+test('speeding fines use clear city-speed brackets', () => {
+  assert.equal(trafficFineForSpeed(89), 0);
+  assert.equal(trafficFineForSpeed(90), 100);
+  assert.equal(trafficFineForSpeed(109), 100);
+  assert.equal(trafficFineForSpeed(110), 200);
+  assert.equal(trafficFineForSpeed(129), 200);
+  assert.equal(trafficFineForSpeed(130), 350);
+});
+
+test('speeding fine calculation safely handles invalid and extreme values', () => {
+  assert.equal(trafficFineForSpeed(Number.NaN), 0);
+  assert.equal(trafficFineForSpeed(-20), 0);
+  assert.equal(trafficFineForSpeed(Number.POSITIVE_INFINITY), 0);
+});
+
+const policeFineMatch = html.match(/function policeFineAmount\(level,speedFine=0\)\{[^\n]+\}/);
+assert.ok(policeFineMatch, 'game source must define policeFineAmount(level, speedFine)');
+const policeFineAmount = new Function(policeFineMatch[0] + '; return policeFineAmount;')();
+
+test('police fine combines a speeding ticket with the current wanted level', () => {
+  assert.equal(policeFineAmount(0, 100), 100);
+  assert.equal(policeFineAmount(1, 0), 250);
+  assert.equal(policeFineAmount(2, 100), 550);
+  assert.equal(policeFineAmount(3, 350), 1050);
+});
+
+test('police fines clamp wanted level and reject invalid ticket values', () => {
+  assert.equal(policeFineAmount(99, 0), 700);
+  assert.equal(policeFineAmount(-5, 100), 100);
+  assert.equal(policeFineAmount(1, Number.NaN), 250);
+});
+
+const wantedFineMatch = html.match(/function wantedLevelAfterFine\(level\)\{[^\n]+\}/);
+assert.ok(wantedFineMatch, 'game source must define wantedLevelAfterFine(level)');
+const wantedLevelAfterFine = new Function(wantedFineMatch[0] + '; return wantedLevelAfterFine;')();
+
+test('paying a police fine reduces the wanted level by one star', () => {
+  assert.equal(wantedLevelAfterFine(0), 0);
+  assert.equal(wantedLevelAfterFine(1), 0);
+  assert.equal(wantedLevelAfterFine(2), 1);
+  assert.equal(wantedLevelAfterFine(3), 2);
+});
+
+const stopAllowedMatch = html.match(/function policeStopAllowed\(distance,playerSpeed,movementInput\)\{[^\n]+\}/);
+assert.ok(stopAllowedMatch, 'game source must define policeStopAllowed');
+const policeStopAllowed = new Function(stopAllowedMatch[0] + '; return policeStopAllowed;')();
+
+test('police interaction requires a nearby officer and a stopped player', () => {
+  assert.equal(policeStopAllowed(8, 0, 0), true);
+  assert.equal(policeStopAllowed(12, 2.4, 0), true);
+  assert.equal(policeStopAllowed(12.1, 0, 0), false);
+  assert.equal(policeStopAllowed(8, 2.6, 0), false);
+  assert.equal(policeStopAllowed(8, 0, .2), false);
+});
+
+const speedingStopMatch = html.match(/function speedingStopReady\(speedKmh,patrolDistance,elapsed,cooldown=0,minimumSpeed=90\)\{[^\n]+\}/);
+assert.ok(speedingStopMatch, 'game source must define speedingStopReady');
+const speedingStopReady = new Function(speedingStopMatch[0] + '; return speedingStopReady;')();
+
+test('speeding requires a sustained violation near a patrol and no active cooldown', () => {
+  assert.equal(speedingStopReady(89, 20, 2, 0), false);
+  assert.equal(speedingStopReady(90, 55, 1.5, 0), true);
+  assert.equal(speedingStopReady(110, 56, 2, 0), false);
+  assert.equal(speedingStopReady(110, 20, 1.49, 0), false);
+  assert.equal(speedingStopReady(110, 20, 2, .1), false);
+});
+
+test('police stop supports paying, a one-time warning and refusing the fine', () => {
+  assert.ok(html.includes('function policeStopMenu()'));
+  assert.ok(html.includes('Оплатить штраф'));
+  assert.ok(html.includes('Попросить предупреждение'));
+  assert.ok(html.includes('warningUsed'));
+  assert.ok(html.includes('Отказаться и уехать'));
+  assert.ok(html.includes('trafficStopRequested'));
+  assert.ok(html.includes('function nearestRespondingOfficer'));
+});
+
+test('speeding summons a nearby patrol and adds a stop action to the HUD', () => {
+  assert.ok(html.includes('speedingStopReady(speedKmh,nearestPatrolDistance,speedingTimer,fineCooldown,minimumSpeed)'));
+  assert.ok(html.includes('trafficStopRequested=true'));
+  assert.ok(html.includes('policeUpdate(dt)'));
+  assert.ok(html.includes('Поговорить с полицейским'));
+  assert.ok(html.includes('Остановитесь, чтобы поговорить с полицией'));
+});
+
+test('police stop state is cleared when the world resets', () => {
+  assert.ok(html.includes('trafficStopRequested=false;trafficFine=0;trafficStopReason='));
+});
+
+test('speeding detection respects road-specific limits and first-offence tolerance', () => {
+  const match = html.match(/function speedingStopReady\(speedKmh,patrolDistance,elapsed,cooldown=0,minimumSpeed=90\)\{[^\n]+\}/);
+  assert.ok(match, 'speedingStopReady must accept a road-specific threshold');
+  const ready = new Function(match[0] + '; return speedingStopReady;')();
+  assert.equal(ready(67, 20, 2, 0, 68), false);
+  assert.equal(ready(68, 20, 1.5, 0, 68), true);
+  assert.equal(ready(43, 20, 1.5, 0, 43), true);
+  assert.equal(ready(90, 20, 1.5, 0, 68), true);
+  assert.ok(html.includes('minimumSpeed=speedLimit+8'));
+});
+
+
+test('mobile HUD keeps portrait and landscape layouts instead of overriding them globally', () => {
+  assert.ok(html.includes('body.t .tb[data-k="KeyH"]{right:94px;bottom:calc(154px'));
+  assert.ok(html.includes('body.t .tb[data-k="KeyH"]{right:84px;bottom:calc(138px'));
+  assert.ok(html.includes('body.t #mis{top:calc(8px + env(safe-area-inset-top,0px))'));
+  assert.ok(!html.includes('style="right:100px;bottom:180px"'));
+  assert.ok(!html.includes('body.t #mis{top:calc(250px + env(safe-area-inset-top,0px))}'));
+  assert.ok(!html.includes('body.t #spd{bottom:auto;right:auto;left:10px;top:142px}'));
+});
+
+test('mobile touch buttons receive their positions from responsive CSS', () => {
+  for (const key of ['KeyH','KeyE','Space','KeyW','KeyS']) {
+    assert.ok(html.includes('data-k="' + key + '"'));
+  }
+  assert.ok(!html.includes('style="right:20px;bottom:180px"'));
+  assert.ok(!html.includes('body.t .tb{bottom:calc(20px + env(safe-area-inset-bottom,0px))}'));
+});
+
+test('failed service payment does not eject the player or continue to another interaction', () => {
+  assert.ok(html.includes("}return UI.say('Не хватает денег: нужно $'+n)}if(P.car)return exit();"));
+});
+
+
+test('low graphics keeps nearby parked vehicles visible and available to approach', () => {
+  assert.ok(html.includes('function updateParkedVisibility()'));
+  assert.ok(html.includes('parked.map(c=>({c,d:dist(p,c.g.position)}))'));
+  assert.ok(html.includes('.slice(0,2)'));
+  assert.ok(html.includes('c.g.visible=P.car===c||!low||visible.has(c)'));
+  assert.ok(html.includes('updateParkedVisibility()}}else press={}'));
+});
+
+
+test('courier activity adds four flexible delivery stops and a timed reward', () => {
+  assert.ok(html.includes("{n:'Курьер',c:0xffb35c,s:V(-22,-18),pay:850,any:1,t:130"));
+  assert.ok(html.includes("p:[V(-120,60),V(120,-60),V(60,150),V(-150,-120)],d:'Развезите посылки по четырём адресам'"));
+});
+
+test('hiding the game tab pauses play, clears held input and saves progress', () => {
+  assert.ok(html.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(html.includes("addEventListener('blur',()=>{if(!paused&&!P.dead)UI.main()"));
+  assert.ok(html.includes("if(document.hidden){if(!paused&&!P.dead)UI.main()"));
+  assert.ok(html.includes('for(const k in keys)keys[k]=0;resetTouchInput();press={};Save.write()'));
 });
