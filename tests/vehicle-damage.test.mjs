@@ -1009,3 +1009,21 @@ test('NPC dialogue safely falls back for unknown topics and missing names', () =
   assert.equal(npcDialogue({}, 'unknown'), npcDialogue({}, 'greeting'));
   assert.equal(typeof npcDialogue({ name: 'Житель' }, 'farewell'), 'string');
 });
+
+
+const pedestrianLookMatch = html.match(/function pedestrianLookAngle\\(npcX,npcZ,playerX,playerZ,currentAngle,range=7\\)\\{[^\\n]+\\}/);
+assert.ok(pedestrianLookMatch, 'game source must define pedestrianLookAngle');
+const pedestrianLookAngle = new Function('return (' + pedestrianLookMatch[0] + ')')();
+
+test('pedestrians look toward a nearby player on foot', () => {
+  const angle = pedestrianLookAngle(0, 0, 0, 3, 1.2);
+  assert.equal(angle, 0);
+});
+
+test('pedestrians keep their route heading when the player is far away', () => {
+  assert.equal(pedestrianLookAngle(0, 0, 0, 12, 1.2), 1.2);
+});
+
+test('pedestrian look direction remains finite at overlapping positions', () => {
+  assert.ok(Number.isFinite(pedestrianLookAngle(1, 1, 1, 1, 2.4)));
+});
