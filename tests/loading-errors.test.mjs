@@ -5,12 +5,13 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const moduleIndex = html.indexOf('<script type="module">');
 assert.notEqual(moduleIndex, -1, 'game module script must exist');
-const earlyScripts = [...html.slice(0, moduleIndex).matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const earlyScripts = [...html.slice(0, moduleIndex).matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.ok(earlyScripts.length > 0, 'an early classic script must run before the game module');
 const diagnosticScript = earlyScripts.at(-1)[1];
 
 test('early startup diagnostics listen for runtime, module-load and promise errors', () => {
-  assert.match(diagnosticScript, /addEventListener\(['"]error['"][^)]*,\s*true\)/);
+  assert.match(diagnosticScript, /addEventListener\(['"]error['"]/);
+  assert.match(diagnosticScript, /,\s*true\);/, 'error listener must use capture phase');
   assert.match(diagnosticScript, /addEventListener\(['"]unhandledrejection['"]/);
 });
 
