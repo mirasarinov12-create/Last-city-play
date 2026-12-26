@@ -253,13 +253,13 @@ test('a destroyed starter car cannot softlock a new player with no other vehicle
 
 test('hospital respawn uses a safe point beside the actual hospital entrance', () => {
   assert.ok(html.includes('P.car.vx=P.car.vz=0;P.car=null;P.g.visible=true'));
-  const spawn = html.match(/const HOSPITAL_RESPAWN=Object\\.freeze\\(\\{x:([-0-9.]+),z:([-0-9.]+)\\}\\)/);
+  const spawn = html.match(/const HOSPITAL_RESPAWN=Object\.freeze\(\{x:([-0-9.]+),z:([-0-9.]+)\}\)/);
   assert.ok(spawn, 'hospital respawn coordinates must be explicit');
   const x = Number(spawn[1]), z = Number(spawn[2]);
   assert.ok(Math.abs(x) < 13.5, 'spawn should align with the hospital entrance');
   assert.ok(z > -109 && z < -90, 'spawn should be outside the hospital entrance and clear of its collision footprint');
   assert.ok(html.includes('function moveToHospitalRespawn(){P.g.position.set(HOSPITAL_RESPAWN.x,.08,HOSPITAL_RESPAWN.z)'));
-  assert.equal((html.match(/moveToHospitalRespawn\\(\\)/g) || []).length, 3, 'death and respawn must share the same hospital spawn helper');
+  assert.equal((html.match(/moveToHospitalRespawn\(\)/g) || []).length, 3, 'death and respawn must share the same hospital spawn helper');
   assert.ok(html.includes('P.respawnFlash=1.6'));
   assert.ok(html.includes('S.hp=100;P.dead=false'));
 });
