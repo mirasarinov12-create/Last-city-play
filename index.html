@@ -781,6 +781,15 @@ c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotatio
 /* ===== Player Controller ===== */
 const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),torsoG=cap(.3,.45),legG=cap(.15,.66),armG=cap(.11,.62),headG=new THREE.SphereGeometry(.26,16,12),hairG=new THREE.SphereGeometry(.285,16,8,0,PI*2,0,PI*.52),pick=a=>a[Math.random()*a.length|0];
 const faceWhite=M(0xf1eee5,.55),eyeDark=M(0x17191d,.4),mouthDark=M(0x713f3b,.8),shoeMat=M(0x171b22,.82),soleMat=M(0x090b10,.95);
+function addJacketCollar(add,shirtMat,unit){
+ const left=add(unit,shirtMat,-.09,1.84,.195);
+ left.scale.set(.12,.18,.035);
+ left.rotation.z=-.32;
+ const right=add(unit,shirtMat,.09,1.84,.195);
+ right.scale.set(.12,.18,.035);
+ right.rotation.z=.32;
+ return[left,right];
+}
 function person(shirt,pants){
  const g=new THREE.Group(),limbs=[],skin=M(pick([0xe0ac82,0xc68642,0x8d5524,0xf1c9a5])),shirtMat=M(shirt),pantsMat=M(pants);
  const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
@@ -798,8 +807,7 @@ function person(shirt,pants){
  add(sph,skin,0,2.155,.255).scale.set(.035,.05,.035);
  add(unit,mouthDark,0,2.075,.244).scale.set(.075,.012,.012);
  // Hoodie collar, front zip and pocket seams add definition without changing the silhouette.
- add(unit,shirtMat,-.09,1.84,.145).rotation.z=-.32;
- add(unit,shirtMat,.09,1.84,.145).rotation.z=.32;
+ addJacketCollar(add,shirtMat,unit);
  add(unit,M(0xb8c3ce,.6),0,1.48,.218).scale.set(.018,.58,.012);
  add(unit,M(0x273342,.8),-.13,1.43,.205).scale.set(.12,.16,.018);
  add(unit,M(0x273342,.8),.13,1.43,.205).scale.set(.12,.16,.018);
