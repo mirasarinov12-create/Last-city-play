@@ -803,9 +803,12 @@ $('mis').innerHTML=`<b>${m.n}</b> ${this.k}/${m.p.length}${m.t?' · '+Math.ceil(
 /* ===== City Life ===== */
 const sig=[0,1].map(()=>[0xff2020,0xffbb00,0x20ff60].map(c=>new Std({color:0x151515,emissive:c})));
 for(const x of roads)for(const z of roads)for(const q of[-1,1]){const px=x+8*q,pz=z+8*q;box(.25,6.4,.25,0x2b2f33,px,3.2,pz);for(const ax of[0,1]){const lx=ax?px:px-5*q,lz=ax?pz-5*q:pz;box(ax?.16:5,.16,ax?5:.16,0x2b2f33,(px+lx)/2,6.2,(pz+lz)/2);box(.55,1.7,.55,0x111111,lx,5.6,lz);sig[ax].forEach((m,k)=>box(ax?.66:.34,.34,ax?.34:.66,0,lx,6.15-k*.55,lz,scene,m))}}
-const blocks=[-120,-60,0,60,120],npcNames=['Арман','Данияр','Алия','Мира','Тимур','София','Ерлан','Амина','Ильяс','Диана'],peds=Array.from({length:touch?14:30},(_,n)=>({x:blocks[n%5],z:blocks[(n*3+n/5|0)%5],u:n*31%160,pace:.86+(n%6)*.055,pause:0,fall:0,respawn:0,name:npcNames[n%npcNames.length],...person([0x3b82f6,0xf59e0b,0x10b981,0xec4899,0xe5e7eb][n%5],0x374151)})),stolenCars=[],stolenOwners=[];
+const blocks=[-120,-60,0,60,120],npcNames=['Арман','Данияр','Алия','Мира','Тимур','София','Ерлан','Амина','Ильяс','Диана'],peds=Array.from({length:touch?14:30},(_,n)=>({x:blocks[n%5],z:blocks[(n*3+n/5|0)%5],u:n*31%160,pace:(.86+(n%6)*.055)*[1.1,.88,1.2,.82,.94][n%5],role:pedestrianRoleFor(n),activity:'walking',pause:0,fall:0,respawn:0,name:npcNames[n%npcNames.length],...person([0x3b82f6,0xf59e0b,0x10b981,0xec4899,0xe5e7eb][n%5],0x374151)})),stolenCars=[],stolenOwners=[];
 function pedestrianTrafficYield(vehicle,pedestrian,dirX,dirZ){const dx=pedestrian.x-vehicle.x,dz=pedestrian.z-vehicle.z,ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX);if(ahead<=0||ahead>=13||lateral>=2.4)return 1;return Math.max(0,(ahead-6.5)/6.5)}
 function pedestrianPauseDuration(roll){return roll<.12?1.2+roll/.12*2:0}
+function pedestrianRoleFor(index){return ['commuter','shopper','courier','visitor','local'][Math.abs(index|0)%5]}
+function pedestrianActivityAt(role,time){const phase=((Number(time)||0)%240+240)%240;const evening=phase>=160;const midday=phase>=80&&phase<160;if(role==='commuter')return evening?'heading-home':'commuting';if(role==='shopper')return midday||evening?'shopping':'walking';if(role==='courier')return 'delivering';if(role==='visitor')return midday?'sightseeing':'exploring';return evening?'strolling':'walking'}
+function pedestrianPauseForRole(role,time,roll){const phase=((Number(time)||0)%240+240)%240,activity=pedestrianActivityAt(role,phase),chance=role==='shopper'?(phase>=80?.3:.12):role==='visitor'?.26:role==='local'?.16:role==='courier'?.08:.035;if(!Number.isFinite(roll)||roll<0||roll>=chance)return 0;const base=role==='shopper'?2.2:role==='visitor'?2.6:role==='local'?1.5:role==='courier'?.8:.6;return base+((roll/chance)*.9)}
 function nearestNPC(max=3.6){let best=null,bd=max;for(const q of peds){if(!q.g.visible)continue;const d=dist(pos(),q.g.position);if(d<bd){best=q;bd=d}}return best?{npc:best,d:bd}:null}
 function nearestStealable(max=5.2){let best=null,bd=max;for(const c of[...traffic.filter(v=>v!==amb&&v!==cityBus&&!v.stolen),...parked,...stolenCars]){if(!c.g.visible)continue;const d=dist(pos(),c.g.position);if(d<bd){best=c;bd=d}}return best?{car:best,d:bd}:null}
 function createCarOwner(c){const a=c.a||0,x=c.g.position.x+Math.cos(a)*2.7,z=c.g.position.z-Math.sin(a)*2.7,actor=person(0xc47b42,0x303642),owner={x,z:z+20,u:20,pace:.92,pause:0,fall:0,respawn:0,name:npcNames[(stolenOwners.length+3)%npcNames.length],ownerCar:c,...actor};owner.g.position.set(x,.08,z);owner.g.rotation.y=a+PI/2;peds.push(owner);stolenOwners.push(owner);return owner}
@@ -903,15 +906,15 @@ if(c.s*c.d>156)c.s=-156*c.d;const da=Math.atan2(hx,hz)-c.a||0;c.a=(c.a||0)+Math.
 for(const q of peds){if(!q.g.visible&&q.respawn<=0)continue;const m=q.g.position,car=P.car&&Math.hypot(P.car.vx,P.car.vz)>4&&dist(m,pos());
 if(q.fall>0){q.fall-=dt;q.g.rotation.x=-PI/2;m.y=.4;if(q.fall<=0){q.g.visible=false;q.respawn=8}continue}if(q.respawn>0){q.respawn-=dt;if(q.respawn<=0){q.g.position.set(q.x,.08,q.z);q.g.rotation.set(0,0,0);q.g.visible=true}continue}if(car&&car<2.4){q.fall=22;crash(9);UI.say('Пешеход сбит. Вызваны службы города.');if(P.car)flagTrafficIncident('Наезд на пешехода',250);continue}
 let x,z,ang,walk=1;const sp=(car&&car<12?7:(1.4+q.g.scale.x*.5)*q.pace);
-if(q.go){const o=q.go,[cx,cz]=CN[o.k];if(o.t>0||green[o.dx?1:0])o.t+=dt*3.5/20;else walk=0;x=cx+o.dx*20*o.t;z=cz+o.dz*20*o.t;ang=Math.atan2(o.dx,o.dz);x+=q.x;z+=q.z;if(o.t>=1){q.x+=o.dx*60;q.z+=o.dz*60;q.u=o.nk*40;q.go=0;q.done=(q.done||0)+1}}
+if(q.go){q.activity=q.role==='courier'?'delivering':'commuting';const o=q.go,[cx,cz]=CN[o.k];if(o.t>0||green[o.dx?1:0])o.t+=dt*3.5/20;else walk=0;x=cx+o.dx*20*o.t;z=cz+o.dz*20*o.t;ang=Math.atan2(o.dx,o.dz);x+=q.x;z+=q.z;if(o.t>=1){q.x+=o.dx*60;q.z+=o.dz*60;q.u=o.nk*40;q.go=0;q.done=(q.done||0)+1}}
 else{
 const k0=q.u/40|0;let k=k0;
 if(q.pause>0){q.pause=Math.max(0,q.pause-dt);walk=0}
 else{
 q.u=(q.u+dt*sp)%160;k=q.u/40|0;
 if(k!==k0){
-const pause=pedestrianPauseDuration(Math.random());
-if(pause){q.u=k*40;q.pause=pause;walk=0}
+const pause=pedestrianPauseForRole(q.role,T,Math.random());
+if(pause){q.u=k*40;q.pause=pause;q.activity=pedestrianActivityAt(q.role,T);walk=0}else q.activity='walking'
 else if(Math.random()<.45){
 const[cx,cz]=CN[k],az=Math.random()<.5,dx=az?0:Math.sign(cx),dz=az?Math.sign(cz):0;
 if(Math.abs(q.x+60*dx)<=120&&Math.abs(q.z+60*dz)<=120){q.u=k*40;q.go={t:0,dx,dz,k,nk:az?3-k:k^1}}
