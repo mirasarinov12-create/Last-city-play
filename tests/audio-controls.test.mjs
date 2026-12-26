@@ -7,6 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 test('audio buses provide independent music, engine, effects and ambience volume', () => {
   assert.ok(html.includes('const makeBus=()=>{const g=ac.createGain();g.connect(ear.getInput());return g};const musicBus=makeBus(),engineBus=makeBus(),effectsBus=makeBus(),ambienceBus=makeBus()'));
   assert.ok(html.includes('lp.connect(engineBus)'));
+  assert.ok(html.includes('trafficAudio.forEach(a=>a.setVolume(.12*S.volEngine))'));
   assert.ok(html.includes('function voice(type,f,out=effectsBus)'));
   assert.ok(html.includes('function noiseSrc(f,vol,out=ambienceBus)'));
   assert.match(html, /musicBus\.gain\.setTargetAtTime\(S\.volMusic/);
