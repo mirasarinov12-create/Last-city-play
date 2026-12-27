@@ -58,6 +58,13 @@ namespace LastCity
             bool action = _externalAction;
             bool brake = _externalBrake;
             bool horn = _externalHorn;
+
+            // Одноразовые экранные нажатия забираются здесь, после чтения.
+            // Если UI обновится позже в этом кадре, нажатие сохранится до следующего Update.
+            _externalJump = false;
+            _externalAction = false;
+            _externalHorn = false;
+
             bool lookHeld = false;
             float zoom = 0f;
 
@@ -112,15 +119,12 @@ namespace LastCity
             Zoom = zoom;
         }
 
-        /// <summary>Сбрасывает состояние «одноразовых» нажатий. Вызывается в конце кадра.</summary>
+        /// <summary>Сбрасывает опубликованные одноразовые нажатия в конце кадра.</summary>
         public static void EndFrame()
         {
             Jump = false;
             Action = false;
             Horn = false;
-            _externalJump = false;
-            _externalAction = false;
-            _externalHorn = false;
         }
     }
 }

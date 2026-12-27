@@ -121,12 +121,13 @@ namespace LastCity
 #endif
         }
 
-        /// <summary>Находит кнопку под точкой экрана.</summary>
+        /// <summary>Находит активную кнопку под точкой экрана.</summary>
         public UiButton FindAt(Vector2 screenPosition)
         {
             foreach (UiButton button in Buttons)
             {
-                if (button == null || button.Rect == null || !button.Enabled) continue;
+                if (button == null || button.Rect == null || !button.Enabled ||
+                    !button.Rect.gameObject.activeInHierarchy) continue;
 
                 Vector2 local;
                 if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(button.Rect, screenPosition, null, out local))
