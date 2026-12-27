@@ -1,0 +1,62 @@
+using UnityEngine;
+
+namespace LastCity
+{
+    /// <summary>
+    /// Все настройки игры в одном месте.
+    /// Меняешь числа здесь — меняется поведение игры. Никаких «магических» чисел в коде.
+    /// </summary>
+    public static class GameConfig
+    {
+        // ---------- Мир ----------
+        public const float CellPitch = 60f;       // расстояние между центрами соседних улиц
+        public const float RoadHalfWidth = 7f;    // половина ширины проезжей части
+        public const float SidewalkWidth = 4.5f;  // ширина тротуара
+        public const float GroundSize = 420f;     // размер земельного полотна
+        public const int RoadAxisCount = 4;       // 4 улицы по каждой оси -> 9 кварталов
+
+        // ---------- Игрок ----------
+        public const float PlayerWalkSpeed = 3.4f;
+        public const float PlayerRunSpeed = 6.6f;
+        public const float PlayerAcceleration = 20f;
+        public const float PlayerAirControl = 0.35f;
+        public const float PlayerJumpHeight = 1.15f;
+        public const float Gravity = -24f;
+        public const float PlayerRadius = 0.45f;
+        public const float PlayerHeight = 1.75f;
+        public const float InteractRange = 3.4f;
+
+        // ---------- Камера ----------
+        public const float CameraDistance = 6.4f;
+        public const float CameraHeight = 2.0f;
+        public const float CameraMinPitch = -38f;
+        public const float CameraMaxPitch = 64f;
+        public const float CameraSensitivity = 0.18f;
+        public const float CameraMinDistance = 2.2f;
+        public const float CameraMaxDistance = 11f;
+
+        // ---------- Машины ----------
+        public const float CarHealthMax = 100f;
+        public const float TrafficSpeedLimitKmh = 60f;
+        public const float InteriorSpeedLimitKmh = 35f;
+        public const float EnterExitRadius = 4.6f;
+
+        // ---------- NPC ----------
+        public const int PedestrianCount = 26;
+        public const int TrafficCarCount = 8;
+        public const float NpcTalkRange = 3.6f;
+
+        // ---------- Экономика ----------
+        public const int StartingMoney = 2500;
+        public const float FuelPricePerLiter = 1.6f;
+        public const float FuelTankCapacity = 55f;
+
+        // ---------- Розыск ----------
+        public const int MaxWantedLevel = 3;
+        public const float WantedDecaySeconds = 32f;
+
+        // ---------- Сохранение ----------
+        public const string SaveFileName = "lastcity_save.json";
+        public const string SaveBackupFileName = "lastcity_save.bak.json";
+    }
+}

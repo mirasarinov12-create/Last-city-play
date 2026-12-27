@@ -1,0 +1,52 @@
+# Unity: сгенерированные файлы не храним в Git.
+# Исходники проекта (Assets, Packages, ProjectSettings) — храним.
+
+# Папки Library, Temp, Obj, Build, Logs, UserSettings — создаются сами.
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Сборки под конкретные платформы.
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+*.pdb
+*.mdb
+*.exe
+*.ilk
+*.so
+*.dylib
+*.dll
+*.x86
+*.x86_64
+*.app
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.user
+*.suo
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+
+# Прочее
+sysinfo.txt
+*.apk
+*.unitypackage
+crashlytics-build.properties
+.DS_Store

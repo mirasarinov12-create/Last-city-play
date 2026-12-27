@@ -1,0 +1,49 @@
+# Unity рекомендует фиксировать переводы строк в .meta и ассетах,
+# иначе на разных машинах файлы меняются и появляются ложные правки.
+
+# Все файлы проекта — текст.
+* text=auto
+
+# Метаданные Unity: всегда LF, должны быть в репозитории.
+*.meta text eol=lf
+
+# Сцены и ассеты Unity: LF, merge-драйверы для YAML.
+*.unity text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.asset text eol=lf merge=unityyamlmerge
+*.mat text eol=lf merge=unityyamlmerge
+*.controller text eol=lf merge=unityyamlmerge
+*.anim text eol=lf merge=unityyamlmerge
+*.physicMaterial text eol=lf merge=unityyamlmerge
+*.physicsMaterial2D text eol=lf merge=unityyamlmerge
+
+# Код и настройки.
+*.cs text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.txt text eol=lf
+*.shader text eol=lf
+*.hlsl text eol=lf
+*.cginc text eol=lf
+*.compute text eol=lf
+
+# Бинарные файлы — не трогаем переводы строк.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.psd binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.mp4 binary
+*.unitypackage binary
+*.fbx binary
+*.obj binary
+*.blend binary

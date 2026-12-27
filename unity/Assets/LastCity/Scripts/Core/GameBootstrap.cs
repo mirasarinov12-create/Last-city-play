@@ -1,0 +1,315 @@
+using UnityEngine;
+
+namespace LastCity
+{
+    /// <summary>
+    /// Точка входа в игру. Создаёт весь мир: город, игрока, камеру, машины, людей,
+    /// полицию, задания и интерфейс. В сцене лежит только один пустой объект с этим скриптом.
+    /// </summary>
+    [DefaultExecutionOrder(-1000)]
+    public class GameBootstrap : MonoBehaviour
+    {
+        public static GameBootstrap Instance { get; private set; }
+
+        public GameState State { get; private set; }
+
+        private CityBuilder _city;
+        private ThirdPersonCamera _camera;
+        private PlayerController _player;
+        private PlayerInteractor _interactor;
+        private PlayerAvatar _avatar;
+        private TrafficSystem _traffic;
+        private NpcDirector _npcs;
+        private PoliceSystem _police;
+        private MissionManager _missions;
+        private EconomyService _economy;
+        private HudController _hud;
+        private GameClock _clock;
+        private VehicleController _playerCar;
+        private Transform _worldRoot;
+
+        private void Awake()
+        {
+            Instance = this;
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 1;
+
+            State = new GameState();
+            State.OwnedCarIndex = 0;
+
+            LoadProgress();
+
+            BuildWorld();
+        }
+
+        private void BuildWorld()
+        {
+            _worldRoot = new GameObject("World").transform;
+            _worldRoot.SetParent(transform, false);
+
+            BuildCamera();
+            BuildLighting();
+
+            // Город.
+            var cityObject = new GameObject("City");
+            cityObject.transform.SetParent(_worldRoot, false);
+            _city = cityObject.AddComponent<CityBuilder>();
+            _city.Build(20261227);
+
+            // Игрок.
+            BuildPlayer();
+
+            // Трафик.
+            var trafficObject = new GameObject("Traffic");
+            trafficObject.transform.SetParent(_worldRoot, false);
+            _traffic = trafficObject.AddComponent<TrafficSystem>();
+            _traffic.Initialize(trafficObject.transform, _city);
+            _traffic.Spawn(GameConfig.TrafficCarCount, 4242);
+
+            // Прохожие.
+            var npcObject = new GameObject("Pedestrians");
+            npcObject.transform.SetParent(_worldRoot, false);
+            _npcs = npcObject.AddComponent<NpcDirector>();
+            int npcCount = Application.isMobilePlatform ? 14 : GameConfig.PedestrianCount;
+            _npcs.Spawn(npcCount, 777);
+
+            // Полиция.
+            var policeObject = new GameObject("Police");
+            policeObject.transform.SetParent(_worldRoot, false);
+            _police = policeObject.AddComponent<PoliceSystem>();
+            _police.Initialize(State, policeObject.transform);
+            _police.SpawnPatrols(2, 99);
+
+            // Задания.
+            var missionObject = new GameObject("Missions");
+            missionObject.transform.SetParent(_worldRoot, false);
+            _missions = missionObject.AddComponent<MissionManager>();
+            _missions.Initialize(State, missionObject.transform);
+
+            // Экономика.
+            var economyObject = new GameObject("Economy");
+            economyObject.transform.SetParent(_worldRoot, false);
+            _economy = economyObject.AddComponent<EconomyService>();
+            _economy.State = State;
+
+            // Машина игрока.
+            SpawnPlayerCar(State.OwnedCarIndex);
+
+            // Интерфейс.
+            var hudObject = new GameObject("HUD");
+            hudObject.transform.SetParent(transform, false);
+            _hud = hudObject.AddComponent<HudController>();
+            _hud.Initialize(State, _economy, _missions);
+
+            // Точки обслуживания становятся интерактивными (нужен интерфейс для автосалона).
+            AttachServicePoints();
+
+            GameEvents.RaiseMoneyChanged(State.Money);
+            GameEvents.RaiseHealthChanged(State.Health);
+        }
+
+        private void BuildCamera()
+        {
+            var cameraObject = new GameObject("MainCamera");
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.SetParent(_worldRoot, false);
+
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 65f;
+            camera.nearClipPlane = 0.15f;
+            camera.farClipPlane = 500f;
+            camera.clearFlags = CameraClearFlags.Skybox;
+
+            cameraObject.AddComponent<AudioListener>();
+
+            _camera = cameraObject.AddComponent<ThirdPersonCamera>();
+        }
+
+        private void BuildLighting()
+        {
+            var sunObject = new GameObject("Sun");
+            sunObject.transform.SetParent(_worldRoot, false);
+            var sun = sunObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.65f;
+
+            var fillObject = new GameObject("FillLight");
+            fillObject.transform.SetParent(_worldRoot, false);
+            var fill = fillObject.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.intensity = 0.35f;
+            fill.color = new Color(0.65f, 0.72f, 0.9f);
+            fill.shadows = LightShadows.None;
+
+            var clockObject = new GameObject("Clock");
+            clockObject.transform.SetParent(_worldRoot, false);
+            _clock = clockObject.AddComponent<GameClock>();
+            _clock.Configure(sun, fill);
+
+            // Небо.
+            Shader skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader != null)
+            {
+                var sky = new Material(skyShader) { name = "CitySky", hideFlags = HideFlags.DontSave };
+                if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", 0.04f);
+                if (sky.HasProperty("_AtmosphereThickness")) sky.SetFloat("_AtmosphereThickness", 0.7f);
+                if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", 1.15f);
+                RenderSettings.skybox = sky;
+            }
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.62f, 0.68f, 0.76f);
+            RenderSettings.fogStartDistance = 120f;
+            RenderSettings.fogEndDistance = 320f;
+        }
+
+        private void BuildPlayer()
+        {
+            var playerObject = new GameObject("Player");
+            playerObject.transform.SetParent(_worldRoot, false);
+            // Точка старта — тротуар перед автосалоном.
+            playerObject.transform.position = new Vector3(-21.3f, 0.3f, 10f);
+
+            playerObject.AddComponent<CharacterController>();
+            _player = playerObject.AddComponent<PlayerController>();
+            _avatar = playerObject.AddComponent<PlayerAvatar>();
+            _avatar.Build(new Color(0.24f, 0.52f, 0.95f), new Color(0.18f, 0.20f, 0.26f), new Color(0.88f, 0.72f, 0.58f));
+
+            // Отдельный объект для взаимодействий: он не отключается, когда игрок в машине.
+            var interactorObject = new GameObject("PlayerInteractor");
+            interactorObject.transform.SetParent(_worldRoot, false);
+            _interactor = interactorObject.AddComponent<PlayerInteractor>();
+
+            _player.SetCamera(_camera.transform);
+            _interactor.Initialize(_player, _camera, _avatar);
+            _camera.SetTarget(_player.transform);
+        }
+
+        /// <summary>Создаёт (или пересоздаёт) машину игрока на парковке автосалона.</summary>
+        public void SpawnPlayerCar(int definitionIndex)
+        {
+            if (_playerCar != null)
+            {
+                if (_traffic != null) _traffic.Obstacles.Remove(_playerCar);
+                Destroy(_playerCar.gameObject);
+                _playerCar = null;
+            }
+
+            VehicleDefinition definition = VehicleCatalog.Get(definitionIndex);
+            if (definition == null) return;
+
+            var carObject = new GameObject("PlayerCar");
+            carObject.transform.SetParent(_worldRoot, false);
+
+            VehicleFactory.Create(definition, carObject.transform);
+            // Припаркованы у обочины рядом с автосалоном.
+            carObject.transform.position = new Vector3(-24.5f, 0.1f, 4f);
+            carObject.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+
+            _playerCar = carObject.AddComponent<VehicleController>();
+            _playerCar.Definition = definition;
+
+            var collider = carObject.AddComponent<BoxCollider>();
+            collider.size = new Vector3(definition.Width, definition.Height, definition.Length);
+            collider.center = new Vector3(0f, definition.Height * 0.5f, 0f);
+
+            if (_traffic != null) _traffic.Obstacles.Add(_playerCar);
+        }
+
+        private void AttachServicePoints()
+        {
+            foreach (ServicePoint service in CityLayout.ServicePoints)
+            {
+                var behaviour = service.Root.AddComponent<ServicePointBehaviour>();
+                behaviour.Service = service;
+                behaviour.Economy = _economy;
+                behaviour.Hud = _hud;
+            }
+        }
+
+        // ---------------------------------------------------------------- цикл
+
+        private void Update()
+        {
+            InputService.Update();
+
+            if (InputService.Look.sqrMagnitude > 0f && _camera != null)
+            {
+                _camera.ApplyLook(InputService.Look);
+            }
+
+            if (InputService.Zoom != 0f && _camera != null)
+            {
+                _camera.ApplyZoom(InputService.Zoom * 6f);
+            }
+
+            if (_avatar != null && _player != null && _interactor != null && _interactor.CurrentVehicle == null)
+            {
+                _avatar.Animate(_player.CurrentSpeed, Time.deltaTime);
+            }
+
+            if (_city != null && _clock != null)
+            {
+                _city.UpdateLighting(_clock.Daylight);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            InputService.EndFrame();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveNow();
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveNow();
+        }
+
+        // ---------------------------------------------------------------- сохранение
+
+        public bool SaveNow()
+        {
+            Vector3 playerPosition = _player != null ? _player.transform.position : Vector3.zero;
+            float playerYaw = _player != null ? _player.transform.eulerAngles.y : 0f;
+            Vector3 carPosition = _playerCar != null ? _playerCar.transform.position : Vector3.zero;
+            float carYaw = _playerCar != null ? _playerCar.transform.eulerAngles.y : 0f;
+
+            return SaveSystem.Write(State, playerPosition, playerYaw, carPosition, carYaw, State.OwnedCarIndex);
+        }
+
+        private void LoadProgress()
+        {
+            SaveSnapshot snapshot;
+            if (!SaveSystem.TryRead(out snapshot) || snapshot == null) return;
+
+            State.Money = snapshot.Money;
+            State.Health = snapshot.Health;
+            State.WantedLevel = snapshot.WantedLevel;
+            State.TrafficViolations = snapshot.TrafficViolations;
+            State.WarningUsed = snapshot.WarningUsed;
+            State.OwnedCarIndex = snapshot.OwnedCarIndex;
+            State.Fuel = snapshot.Fuel;
+            State.CarHealth = snapshot.CarHealth;
+
+            foreach (string mission in snapshot.CompletedMissions) State.CompletedMissions.Add(mission);
+            foreach (string citation in snapshot.Citations) State.CitationLog.Add(citation);
+        }
+
+        public void ResetProgress()
+        {
+            SaveSystem.Delete();
+            State.Reset();
+            State.OwnedCarIndex = 0;
+            SpawnPlayerCar(0);
+            GameEvents.RaiseMoneyChanged(State.Money);
+            GameEvents.RaiseHealthChanged(State.Health);
+            GameEvents.RaiseWantedChanged(0);
+        }
+    }
+}

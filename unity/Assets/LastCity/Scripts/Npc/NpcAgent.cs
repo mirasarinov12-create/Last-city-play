@@ -1,0 +1,206 @@
+using UnityEngine;
+
+namespace LastCity
+{
+    /// <summary>
+    /// Прохожий: ходит по тротуарам, иногда останавливается, разговаривает с соседями.
+    /// Путь строится по сетке улиц — без NavMesh, поэтому работает сразу после запуска.
+    /// </summary>
+    public class NpcAgent : Interactable
+    {
+        public NpcProfile Profile;
+
+        /// <summary>Куда сейчас идёт (может отличаться от направления взгляда).</summary>
+        private bool _familyAlongX = true;
+        private int _axisIndex;
+        private int _side = 1;
+        private float _along;
+        private int _travelDir = 1;
+        private float _pauseTimer;
+
+        private Transform _body;
+        private Transform _leftLeg;
+        private Transform _rightLeg;
+        private Transform _leftArm;
+        private Transform _rightArm;
+        private float _phase;
+        private float _lookTimer;
+
+        public override string Prompt => "Поговорить с " + (Profile != null ? Profile.Name : "прохожим");
+
+        public override float Priority => 1f;
+
+        public override void Interact(PlayerInteractor interactor)
+        {
+            GameEvents.RaiseMessage(Line(Profile != null ? Profile.Name : "Прохожий"));
+        }
+
+        /// <summary>Короткая фраза, которую говорит прохожий.</summary>
+        public string Line(string name)
+        {
+            string[] lines =
+            {
+                $"{name}: Добрый день! Город сегодня оживлённый.",
+                $"{name}: В автосалоне на углу новые машины привезли.",
+                $"{name}: На заправке очередь была — лучше ездить полным баком.",
+                $"{name}: Полиция остановила машину у перекрёстка. Осторожней с speed.",
+                $"{name}: В парке сегодня много людей.",
+                $"{name}: Нужно забрать посылку в промзоне, поможешь?"
+            };
+            int index = Mathf.Abs(name.GetHashCode()) % lines.Length;
+            return lines[index];
+        }
+
+        /// <summary>Создаёт прохожего и ставит его на тротуар.</summary>
+        public void Initialize(NpcProfile profile, int seed)
+        {
+            Profile = profile;
+            var random = new System.Random(seed);
+
+            _axisIndex = random.Next(CityLayout.RoadAxes.Length);
+            _side = random.Next(2) == 0 ? -1 : 1;
+            _travelDir = random.Next(2) == 0 ? -1 : 1;
+            _familyAlongX = random.Next(2) == 0;
+
+            _along = CityLayout.RoadAxes[random.Next(CityLayout.RoadAxes.Length)];
+            transform.position = ComputePosition();
+            transform.rotation = Quaternion.Euler(0f, FacingYaw(), 0f);
+
+            BuildVisual();
+        }
+
+        private void BuildVisual()
+        {
+            if (Profile == null) return;
+
+            Material shirt = MaterialLibrary.Solid(Profile.Shirt, 0.1f);
+            Material pants = MaterialLibrary.Solid(Profile.Pants, 0.1f);
+            Material skin = MaterialLibrary.Solid(Profile.Skin, 0.15f);
+
+            _body = new GameObject("Body").transform;
+            _body.SetParent(transform, false);
+
+            GameObject torso = ProcGeometry.Create(ProcGeometry.Box(new Vector3(0.54f, 0.66f, 0.30f)), shirt, "Torso", _body);
+            torso.transform.localPosition = new Vector3(0f, 1.10f, 0f);
+
+            GameObject head = ProcGeometry.Create(ProcGeometry.Box(new Vector3(0.32f, 0.34f, 0.30f)), skin, "Head", _body);
+            head.transform.localPosition = new Vector3(0f, 1.60f, 0f);
+
+            _leftLeg = Limb("LeftLeg", new Vector3(-0.14f, 0.76f, 0f), new Vector3(0.19f, 0.76f, 0.21f), pants);
+            _rightLeg = Limb("RightLeg", new Vector3(0.14f, 0.76f, 0f), new Vector3(0.19f, 0.76f, 0.21f), pants);
+            _leftArm = Limb("LeftArm", new Vector3(-0.37f, 1.32f, 0f), new Vector3(0.16f, 0.64f, 0.18f), shirt);
+            _rightArm = Limb("RightArm", new Vector3(0.37f, 1.32f, 0f), new Vector3(0.16f, 0.64f, 0.18f), shirt);
+        }
+
+        private Transform Limb(string name, Vector3 position, Vector3 size, Material material)
+        {
+            GameObject limb = ProcGeometry.Create(ProcGeometry.Box(size), material, name, _body);
+            limb.transform.localPosition = position;
+            return limb.transform;
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            _lookTimer -= dt;
+
+            if (Profile != null && Profile.Role == NpcRole.Group)
+            {
+                // Стоящие в группе слегка поворачиваются и жестикулируют.
+                if (_lookTimer <= 0f)
+                {
+                    _lookTimer = 2.5f + UnityEngine.Random.value * 4f;
+                    transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(-60f, 60f), 0f);
+                }
+                Animate(0f, dt);
+                return;
+            }
+
+            if (_pauseTimer > 0f)
+            {
+                _pauseTimer -= dt;
+                Animate(0f, dt);
+                return;
+            }
+
+            float speed = 1.35f * (Profile != null ? Profile.Pace : 1f);
+            float step = speed * dt * _travelDir;
+
+            _along += step;
+
+            bool atEnd = _along > CityLayout.RoadAxes[CityLayout.RoadAxes.Length - 1] ||
+                         _along < CityLayout.RoadAxes[0];
+            if (atEnd)
+            {
+                Turn();
+            }
+            else if (UnityEngine.Random.value < 0.0015f)
+            {
+                _pauseTimer = 1.5f + UnityEngine.Random.value * 3f;
+            }
+
+            transform.position = ComputePosition();
+
+            Quaternion target = Quaternion.Euler(0f, FacingYaw(), 0f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-10f * dt));
+
+            Animate(speed, dt);
+        }
+
+        private void Turn()
+        {
+            // Разворачиваемся на ближайшую поперечную улицу.
+            int outerIndex = _along > 0f ? CityLayout.RoadAxes.Length - 1 : 0;
+            int oldAxis = _axisIndex;
+            int oldSide = _side;
+            bool oldFamily = _familyAlongX;
+
+            // Меняем направление движения на перпендикулярное.
+            _familyAlongX = !oldFamily;
+            _axisIndex = outerIndex;
+
+            // Новая координата «вдоль» — это прежняя поперечная координата тротуара.
+            _along = CityLayout.RoadAxes[oldAxis] + oldSide * SidewalkOffset();
+
+            _travelDir = UnityEngine.Random.value < 0.5f ? -1 : 1;
+        }
+
+        private static float SidewalkOffset() => GameConfig.RoadHalfWidth + GameConfig.SidewalkWidth * 0.5f;
+
+        private Vector3 ComputePosition()
+        {
+            float offset = SidewalkOffset();
+            if (_familyAlongX)
+            {
+                return new Vector3(_along, 0.18f, CityLayout.RoadAxes[_axisIndex] + _side * offset);
+            }
+            return new Vector3(CityLayout.RoadAxes[_axisIndex] + _side * offset, 0.18f, _along);
+        }
+
+        private float FacingYaw()
+        {
+            if (_familyAlongX) return _travelDir > 0 ? 90f : -90f;
+            return _travelDir > 0 ? 0f : 180f;
+        }
+
+        private void Animate(float speed, float dt)
+        {
+            if (_leftLeg == null) return;
+            if (speed <= 0.05f)
+            {
+                _leftLeg.localRotation = Quaternion.Lerp(_leftLeg.localRotation, Quaternion.identity, dt * 6f);
+                _rightLeg.localRotation = Quaternion.Lerp(_rightLeg.localRotation, Quaternion.identity, dt * 6f);
+                _leftArm.localRotation = Quaternion.Lerp(_leftArm.localRotation, Quaternion.identity, dt * 6f);
+                _rightArm.localRotation = Quaternion.Lerp(_rightArm.localRotation, Quaternion.identity, dt * 6f);
+                return;
+            }
+
+            _phase += dt * Mathf.Clamp(speed * 3.2f, 2f, 12f);
+            float swing = Mathf.Sin(_phase) * 0.55f;
+            _leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
+            _rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
+            _leftArm.localRotation = Quaternion.Euler(-swing * 0.7f, 0f, 0f);
+            _rightArm.localRotation = Quaternion.Euler(swing * 0.7f, 0f, 0f);
+        }
+    }
+}

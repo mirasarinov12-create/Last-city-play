@@ -1,0 +1,72 @@
+name: LAST CITY — проверки проекта
+
+# Этот workflow только проверяет файлы. Он ничего не публикует и не собирает игру.
+# Сборку Unity (Android/Windows) запускают вручную на машине с установленным редактором.
+
+on:
+  push:
+    branches:
+      - arena/**
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: last-city-checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unity-static-checks:
+    name: Статические проверки Unity-проекта
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Проверить синтаксис C#
+        run: node unity/Tools/check-csharp.js unity/Assets/LastCity/Scripts
+
+      - name: Проверить ссылки между классами
+        run: node unity/Tools/check-members.js unity/Assets/LastCity/Scripts
+
+      - name: Проверить, что у каждого файла в Assets есть .meta
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          missing = []
+          for root, dirs, files in os.walk("unity/Assets"):
+              for name in list(dirs) + files:
+                  if name.endswith(".meta"):
+                      continue
+                  path = os.path.join(root, name)
+                  if not os.path.exists(path + ".meta"):
+                      missing.append(path)
+          if missing:
+              print("Нет .meta для:")
+              print("\n".join(sorted(missing)))
+              sys.exit(1)
+          print("Все объекты Assets имеют .meta")
+          PY
+
+      - name: Проверить, что manifest.json и ProjectVersion.txt на месте
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          m = json.load(open("unity/Packages/manifest.json", encoding="utf-8"))
+          assert "com.unity.render-pipelines.universal" in m["dependencies"], "нет URP"
+          assert "com.unity.inputsystem" in m["dependencies"], "нет Input System"
+          ver = open("unity/ProjectSettings/ProjectVersion.txt", encoding="utf-8").read()
+          assert "6000.3." in ver, "ожидалась ветка Unity 6.3 LTS (6000.3.x)"
+          print("Пакеты и версия редактора в порядке")
+          PY
+
+      - name: Регрессионные тесты старой браузерной версии
+        run: node --test tests/vehicle-damage.test.mjs tests/city-life.test.mjs

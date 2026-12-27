@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace LastCity
+{
+    /// <summary>
+    /// Сохранение и загрузка прогресса в JSON.
+    /// Файл лежит в Application.persistentDataPath (на Android это внутренняя память приложения).
+    /// Перед записью старый файл копируется в резервную копию — если запись оборвалась,
+    /// прогресс не потеряется целиком.
+    /// </summary>
+    public static class SaveSystem
+    {
+        [Serializable]
+        private class SaveData
+        {
+            public int version = 1;
+            public int money;
+            public float health;
+            public int wantedLevel;
+            public int trafficViolations;
+            public bool warningUsed;
+            public int ownedCarIndex;
+            public float fuel;
+            public float carHealth;
+            public string[] completedMissions = Array.Empty<string>();
+            public string[] citations = Array.Empty<string>();
+            public bool wasInVehicle;
+            public float playerX, playerY, playerZ, playerYaw;
+            public float carX, carY, carZ, carYaw;
+            public int carIndexInWorld;
+        }
+
+        public static string SavePath => Path.Combine(Application.persistentDataPath, GameConfig.SaveFileName);
+        public static string BackupPath => Path.Combine(Application.persistentDataPath, GameConfig.SaveBackupFileName);
+        public static bool Exists => File.Exists(SavePath);
+
+        /// <summary>Записывает состояние игрока и позицию в мире.</summary>
+        public static bool Write(GameState state, Vector3 playerPosition, float playerYaw,
+                                 Vector3 carPosition, float carYaw, int carIndexInWorld)
+        {
+            if (state == null) return false;
+
+            var data = new SaveData
+            {
+                money = state.Money,
+                health = state.Health,
+                wantedLevel = state.WantedLevel,
+                trafficViolations = state.TrafficViolations,
+                warningUsed = state.WarningUsed,
+                ownedCarIndex = state.OwnedCarIndex,
+                fuel = state.Fuel,
+                carHealth = state.CarHealth,
+                completedMissions = new List<string>(state.CompletedMissions).ToArray(),
+                citations = state.CitationLog.ToArray(),
+                wasInVehicle = state.WasInVehicle,
+                playerX = playerPosition.x,
+                playerY = playerPosition.y,
+                playerZ = playerPosition.z,
+                playerYaw = playerYaw,
+                carX = carPosition.x,
+                carY = carPosition.y,
+                carZ = carPosition.z,
+                carYaw = carYaw,
+                carIndexInWorld = carIndexInWorld
+            };
+
+            try
+            {
+                if (File.Exists(SavePath))
+                {
+                    File.Copy(SavePath, BackupPath, true);
+                }
+
+                string json = JsonUtility.ToJson(data, true);
+                File.WriteAllText(SavePath, json);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Не удалось сохранить прогресс: {e.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Читает сохранение. Если основной файл битый — пробует резервную копию.</summary>
+        public static bool TryRead(out SaveSnapshot snapshot)
+        {
+            snapshot = null;
+
+            if (!TryReadFile(SavePath, out snapshot)) return false;
+            if (snapshot != null) return true;
+
+            Debug.LogWarning("[LAST CITY] Файл сохранения повреждён, пробуем резервную копию.");
+            return TryReadFile(BackupPath, out snapshot);
+        }
+
+        private static bool TryReadFile(string path, out SaveSnapshot snapshot)
+        {
+            snapshot = null;
+            if (!File.Exists(path)) return false;
+
+            try
+            {
+                string json = File.ReadAllText(path);
+                var data = JsonUtility.FromJson<SaveData>(json);
+                if (data == null) return false;
+
+                snapshot = new SaveSnapshot
+                {
+                    Money = data.money,
+                    Health = data.health,
+                    WantedLevel = data.wantedLevel,
+                    TrafficViolations = data.trafficViolations,
+                    WarningUsed = data.warningUsed,
+                    OwnedCarIndex = data.ownedCarIndex,
+                    Fuel = data.fuel,
+                    CarHealth = data.carHealth,
+                    CompletedMissions = data.completedMissions ?? Array.Empty<string>(),
+                    Citations = data.citations ?? Array.Empty<string>(),
+                    WasInVehicle = data.wasInVehicle,
+                    PlayerPosition = new Vector3(data.playerX, data.playerY, data.playerZ),
+                    PlayerYaw = data.playerYaw,
+                    CarPosition = new Vector3(data.carX, data.carY, data.carZ),
+                    CarYaw = data.carYaw,
+                    CarIndexInWorld = data.carIndexInWorld
+                };
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Ошибка чтения сохранения ({path}): {e.Message}");
+                return false;
+            }
+        }
+
+        public static void Delete()
+        {
+            try
+            {
+                if (File.Exists(SavePath)) File.Delete(SavePath);
+                if (File.Exists(BackupPath)) File.Delete(BackupPath);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Не удалось удалить сохранение: {e.Message}");
+            }
+        }
+    }
+
+    /// <summary>Прочитанное состояние сохранения.</summary>
+    public class SaveSnapshot
+    {
+        public int Money;
+        public float Health;
+        public int WantedLevel;
+        public int TrafficViolations;
+        public bool WarningUsed;
+        public int OwnedCarIndex;
+        public float Fuel;
+        public float CarHealth;
+        public string[] CompletedMissions = Array.Empty<string>();
+        public string[] Citations = Array.Empty<string>();
+        public bool WasInVehicle;
+        public Vector3 PlayerPosition;
+        public float PlayerYaw;
+        public Vector3 CarPosition;
+        public float CarYaw;
+        public int CarIndexInWorld;
+    }
+}

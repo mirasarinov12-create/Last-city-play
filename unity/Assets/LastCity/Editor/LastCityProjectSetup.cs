@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace LastCity.EditorTools
+{
+    /// <summary>
+    /// Автоматическая настройка проекта под LAST CITY:
+    /// создаёт URP-ассеты, ставит правильные настройки игрока, добавляет сцену в сборку
+    /// и создаёт сцену, если её ещё нет.
+    ///
+    /// Всё сделано через Reflection и try/catch, чтобы одинаково работать
+    /// в разных версиях Unity и не ломать проект, если какого-то модуля нет.
+    /// </summary>
+    public static class LastCityProjectSetup
+    {
+        private const string UrpAssetPath = "Assets/LastCity/Settings/LastCityURPAsset.asset";
+        private const string RendererDataPath = "Assets/LastCity/Settings/LastCityRenderer.asset";
+        private const string ScenePath = "Assets/LastCity/Scenes/LastCity.unity";
+        private const string SettingsFolder = "Assets/LastCity/Settings";
+
+        private static bool _ranThisSession;
+
+        [MenuItem("LAST CITY/Настроить проект", false, 10)]
+        public static void RunSetupMenu()
+        {
+            RunSetup(true);
+            EditorUtility.DisplayDialog("LAST CITY", "Проект настроен.", "ОК");
+        }
+
+        [MenuItem("LAST CITY/Пересоздать сцену", false, 20)]
+        public static void RecreateScene()
+        {
+            CreateScene(true);
+            AssetDatabase.SaveAssets();
+        }
+
+        [InitializeOnLoadMethod]
+        private static void ScheduleAutoSetup()
+        {
+            if (_ranThisSession) return;
+            _ranThisSession = true;
+            EditorApplication.delayCall += () => RunSetup(false);
+        }
+
+        private static void RunSetup(bool verbose)
+        {
+            try
+            {
+                EnsureFolder("Assets/LastCity");
+                EnsureFolder(SettingsFolder);
+                CreateUrpAssets();
+                ConfigurePlayerSettings();
+                ConfigureBuildSettings();
+                CreateScene(false);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+
+                if (verbose) Debug.Log("[LAST CITY] Настройка проекта завершена.");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Автонастройка не завершилась: {e.Message}");
+            }
+        }
+
+        // ---------------------------------------------------------------- URP
+
+        private static void CreateUrpAssets()
+        {
+            if (GraphicsSettings.defaultRenderPipeline != null)
+            {
+                // Пайплайн уже назначен — ничего не трогаем.
+                return;
+            }
+
+            Type urpAssetType = FindType("UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset");
+            Type rendererDataType = FindType("UnityEngine.Rendering.Universal.UniversalRendererData");
+
+            if (urpAssetType == null || rendererDataType == null)
+            {
+                Debug.LogWarning("[LAST CITY] Пакет URP не найден. Создайте ассет вручную: " +
+                                 "Create > Rendering > URP Pipeline Asset (Universal Renderer) и назначьте его в " +
+                                 "Project Settings > Graphics > Scriptable Render Pipeline Settings.");
+                return;
+            }
+
+            ScriptableObject rendererData = CreateInstance(rendererDataType);
+            if (rendererData == null) return;
+
+            AssetDatabase.CreateAsset(rendererData, RendererDataPath);
+            EnsureShaderResources(rendererData, rendererDataType);
+
+            MethodInfo create = urpAssetType.GetMethod("Create", BindingFlags.Public | BindingFlags.Static,
+                null, new[] { rendererDataType }, null);
+            if (create == null)
+            {
+                create = urpAssetType.GetMethod("Create", BindingFlags.Public | BindingFlags.Static,
+                    null, new[] { FindType("UnityEngine.Rendering.ScriptableRendererData") }, null);
+            }
+
+            ScriptableObject urpAsset = null;
+            if (create != null)
+            {
+                urpAsset = create.Invoke(null, new object[] { rendererData }) as ScriptableObject;
+            }
+
+            if (urpAsset == null)
+            {
+                // Запасной путь: создаём ассет вручную и прописываем список рендереров.
+                urpAsset = ScriptableObject.CreateInstance(urpAssetType);
+                SetRendererList(urpAsset, urpAssetType, rendererData);
+            }
+
+            if (urpAsset == null) return;
+
+            AssetDatabase.CreateAsset(urpAsset, UrpAssetPath);
+            AssignRenderPipeline(urpAsset);
+            AddAlwaysIncludedShaders();
+        }
+
+        private static void EnsureShaderResources(ScriptableObject rendererData, Type rendererDataType)
+        {
+            Type resourcesType = FindType("UnityEngine.Rendering.Universal.UniversalRendererShaderResources");
+            if (resourcesType == null) return;
+
+            PropertyInfo property = rendererDataType.GetProperty("shaderResources",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (property == null || !property.CanWrite) return;
+
+            object resources = typeof(ScriptableObject).IsAssignableFrom(resourcesType)
+                ? ScriptableObject.CreateInstance(resourcesType)
+                : Activator.CreateInstance(resourcesType);
+
+            if (resources != null) property.SetValue(rendererData, resources);
+        }
+
+        private static void SetRendererList(ScriptableObject urpAsset, Type urpAssetType, ScriptableObject rendererData)
+        {
+            FieldInfo field = urpAssetType.GetField("m_RendererDataList", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (field == null) return;
+
+            Type listType = typeof(List<>).MakeGenericType(FindType("UnityEngine.Rendering.ScriptableRendererData"));
+            if (listType == null) return;
+
+            var list = (System.Collections.IList)Activator.CreateInstance(listType);
+            list.Add(rendererData);
+            field.SetValue(urpAsset, list);
+        }
+
+        private static void AssignRenderPipeline(ScriptableObject urpAsset)
+        {
+            PropertyInfo property = typeof(GraphicsSettings).GetProperty("defaultRenderPipeline",
+                BindingFlags.Public | BindingFlags.Static);
+            if (property != null && property.CanWrite)
+            {
+                property.SetValue(null, urpAsset);
+            }
+            else
+            {
+                Debug.LogWarning("[LAST CITY] Не удалось назначить URP автоматически. " +
+                                 "Project Settings > Graphics > Scriptable Render Pipeline Settings.");
+            }
+
+            try
+            {
+                QualitySettings.renderPipeline = urpAsset;
+            }
+            catch
+            {
+                // Не критично.
+            }
+        }
+
+        private static void AddAlwaysIncludedShaders()
+        {
+            var shaders = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
+            if (shaders == null) shaders = new List<Shader>();
+
+            AddShader(shaders, "Universal Render Pipeline/Lit");
+            AddShader(shaders, "Universal Render Pipeline/Unlit");
+
+            GraphicsSettings.alwaysIncludedShaders = shaders.ToArray();
+        }
+
+        private static void AddShader(List<Shader> shaders, string shaderName)
+        {
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null) return;
+            foreach (Shader existing in shaders)
+            {
+                if (existing == shader) return;
+            }
+            shaders.Add(shader);
+        }
+
+        // ---------------------------------------------------------------- настройки игрока
+
+        private static void ConfigurePlayerSettings()
+        {
+            try
+            {
+                PlayerSettings.productName = "LAST CITY";
+                PlayerSettings.companyName = "LastCity Studio";
+                PlayerSettings.bundleVersion = "0.1.0";
+                PlayerSettings.colorSpace = ColorSpace.Linear;
+                PlayerSettings.defaultScreenOrientation = UIOrientation.AutoRotation;
+                PlayerSettings.allowedAutorotateToPortrait = true;
+                PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+                PlayerSettings.allowedAutorotateToLandscapeRight = true;
+                PlayerSettings.runInBackground = true;
+                PlayerSettings.resizableWindow = true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Часть настроек игрока не применилась: {e.Message}");
+            }
+
+            TrySetIdentifier("Android", "com.lastcity.game");
+            TrySetIdentifier("Standalone", "com.lastcity.game");
+
+            try
+            {
+                PlayerSettings.Android.bundleVersionCode = 1;
+                PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            }
+            catch
+            {
+                // Модуль Android может быть не установлен — это не ошибка.
+            }
+        }
+
+        private static void TrySetIdentifier(string targetName, string identifier)
+        {
+            try
+            {
+                NamedBuildTarget target = targetName == "Android"
+                    ? NamedBuildTarget.Android
+                    : NamedBuildTarget.Standalone;
+
+                PlayerSettings.SetApplicationIdentifier(target, identifier);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Идентификатор приложения ({targetName}) не установлен: {e.Message}");
+            }
+        }
+
+        // ---------------------------------------------------------------- сборка
+
+        private static void ConfigureBuildSettings()
+        {
+            var scenes = new List<EditorBuildSettingsScene>();
+            foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
+            {
+                if (scene.path == ScenePath) continue;
+                scenes.Add(scene);
+            }
+            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void CreateScene(bool force)
+        {
+            if (!force && File.Exists(ScenePath)) return;
+
+            var active = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (!force && active.isDirty)
+            {
+                Debug.LogWarning("[LAST CITY] Сцена не создана: в редакторе есть несохранённые изменения. " +
+                                 "Сохраните их или используйте LAST CITY > Пересоздать сцену.");
+                return;
+            }
+
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+                UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                UnityEditor.SceneManagement.NewSceneMode.Single);
+
+            var root = new GameObject("LastCity");
+            root.AddComponent<GameBootstrap>();
+
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.Refresh();
+            Debug.Log("[LAST CITY] Сцена создана: " + ScenePath);
+        }
+
+        // ---------------------------------------------------------------- вспомогательное
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+
+            string[] parts = path.Split('/');
+            string current = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next)) AssetDatabase.CreateFolder(current, parts[i]);
+                current = next;
+            }
+        }
+
+        private static Type FindType(string fullName)
+        {
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type type = assembly.GetType(fullName);
+                if (type != null) return type;
+            }
+            return null;
+        }
+    }
+}
