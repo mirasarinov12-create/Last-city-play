@@ -360,3 +360,9 @@ test('player car is clamped to the same world edge as the on-foot player', () =>
   assert.ok(html.includes('P.car.g.position.z=Math.max(-224,Math.min(224,P.car.g.position.z))'));
   assert.ok(html.includes('keys.Space);P.car.g.position.x='), 'clamp must run right after drive() in step()');
 });
+
+test('test hook warp also moves the driven car and exposes the next mission target', () => {
+  assert.ok(html.includes('if(P.car){P.car.g.position.x=x;P.car.g.position.z=z}'));
+  assert.ok(html.includes('money:S.money'));
+  assert.ok(html.includes('next:()=>{const t=Missions.targets()[0];return t?{x:t.x,z:t.z}:null}'));
+});

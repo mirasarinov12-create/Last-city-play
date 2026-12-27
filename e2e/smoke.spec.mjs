@@ -273,3 +273,68 @@ test('startup diagnostics: blocked Three.js CDN shows an error instead of eterna
   await expect(page.locator('#load')).toContainText('Не удалось запустить LAST CITY', { timeout: 30000 });
   await expect(page.getByRole('button', { name: 'Перезагрузить игру' })).toBeVisible();
 });
+
+test('mission completion: delivery pays out, clears the save and stays cleared after reload', async ({ page }) => {
+  const errors = [];
+  const consoleErrors = [];
+  await hermetic(page, errors, consoleErrors);
+  await bootToCity(page);
+
+  const goal = await page.evaluate(() => window.__LC?.goal());
+  expect(goal?.n, 'test hook must expose the first mission goal').toBeTruthy();
+  const money0 = await page.evaluate(() => window.__LC?.mission()?.money);
+  expect(typeof money0, 'test hook must expose the balance').toBe('number');
+
+  // Accept the mission on foot at its start point.
+  await page.evaluate((g) => window.__LC?.warp(g.x, g.z), goal);
+  await page.keyboard.press('e');
+  await expect
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 20000, message: 'mission should start' })
+    .toBe(goal.n);
+
+  // Board the owned garage car next to the spawn plaza.
+  const warpToCar = () => page.evaluate(() => window.__LC?.warp(-17.5, -9.5));
+  await warpToCar();
+  let boarded = false;
+  for (let attempt = 0; attempt < 8 && !boarded; attempt++) {
+    if (await page.locator('#menu').isVisible().catch(() => false)) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+    }
+    await page.keyboard.press('e');
+    await page.waitForTimeout(800);
+    boarded = await inCar(page);
+    if (!boarded) await warpToCar();
+  }
+  expect(boarded, 'should board the owned car for the delivery').toBe(true);
+
+  // Warp the car through every remaining mission point in order; each
+  // arrival must register (remaining count drops) within a few frames.
+  for (let guard = 0; guard < 6; guard++) {
+    const state = await page.evaluate(() => window.__LC?.mission());
+    if (!state?.name) break;
+    const target = await page.evaluate(() => window.__LC?.next());
+    expect(target, 'active mission must expose a next target').toBeTruthy();
+    await page.evaluate((t) => window.__LC?.warp(t.x, t.z), target);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__LC?.mission()))?.left ?? -1, { timeout: 20000, message: 'mission point should register when the car arrives' })
+      .toBeLessThan(state.left);
+  }
+
+  await expect
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 20000, message: 'mission should complete after the last point' })
+    .toBeNull();
+  const money1 = await page.evaluate(() => window.__LC?.mission()?.money);
+  expect(money1, `delivery should pay out (money ${money0} -> ${money1})`).toBeGreaterThan(money0);
+  const saved = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('lastcity1') || 'null'); } catch { return null; } });
+  expect(saved?.mission ?? null, 'completed mission must be cleared from the save').toBeNull();
+  expect(saved?.done?.[goal.n], 'completed mission must be recorded in save.done').toBe(true);
+
+  await bootToCity(page);
+  await expect
+    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 15000, message: 'completed mission must not be restored after reload' })
+    .toBeNull();
+
+  expect(errors, 'no uncaught page errors during mission completion').toEqual([]);
+  expect(consoleErrors, 'no console errors during mission completion').toEqual([]);
+});
