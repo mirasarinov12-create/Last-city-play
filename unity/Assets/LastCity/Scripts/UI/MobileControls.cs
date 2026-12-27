@@ -10,9 +10,30 @@ namespace LastCity
     /// <summary>
     /// Экранное управление для телефона: джойстик слева и кнопки справа.
     /// Джойстик работает и как газ/тормоз, когда игрок сидит в машине.
+    /// Набор кнопок зависит от ситуации: пешком — бег и прыжок, за рулём — тормоз и выход.
     /// </summary>
     public class MobileControls : MonoBehaviour
     {
+        /// <summary>Когда кнопка доступна.</summary>
+        private enum ButtonScope
+        {
+            /// <summary>Всегда.</summary>
+            Always,
+
+            /// <summary>Только когда игрок пешком.</summary>
+            OnFoot,
+
+            /// <summary>Только когда игрок за рулём.</summary>
+            InVehicle
+        }
+
+        /// <summary>Кнопка и правило её видимости.</summary>
+        private class ScopedButton
+        {
+            public UiButton Button;
+            public ButtonScope Scope;
+        }
+
         private const float JoystickRadius = 90f;
 
         private Image _joystickBase;
@@ -20,7 +41,7 @@ namespace LastCity
         private RectTransform _joystickRect;
         private UiInputRouter _router;
         private readonly List<UiButton> _buttons = new List<UiButton>();
-        private UiButton _exitButton;
+        private readonly List<ScopedButton> _scoped = new List<ScopedButton>();
         private UiButton _menuButton;
 
         private int _joystickTouchId = -1;
@@ -51,39 +72,41 @@ namespace LastCity
             _joystickKnob = UiFactory.CreateCircle(root.transform, "JoystickKnob", new Color(1f, 1f, 1f, 0.45f));
             UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(150f, 170f), new Vector2(84f, 84f));
 
-            // Кнопки справа.
-            CreateButton(root.transform, "Бег", new Vector2(1f, 0f), new Vector2(-120f, 120f), 110f, () =>
+            // Кнопки справа: два столбца, чтобы не налезали друг на друга.
+            CreateButton(root.transform, "Бег", new Vector2(1f, 0f), new Vector2(-125f, 120f), 104f, ButtonScope.OnFoot, () =>
             {
                 InputService.SetExternalRun(true);
             }, () => InputService.SetExternalRun(false));
 
-            CreateButton(root.transform, "Тормоз", new Vector2(1f, 0f), new Vector2(-235f, 210f), 96f, () =>
-            {
-                InputService.SetExternalBrake(true);
-            }, () => InputService.SetExternalBrake(false));
-
-            CreateButton(root.transform, "E", new Vector2(1f, 0f), new Vector2(-120f, 300f), 104f, () =>
+            CreateButton(root.transform, "E", new Vector2(1f, 0f), new Vector2(-125f, 300f), 104f, ButtonScope.Always, () =>
             {
                 InputService.SetExternalAction(true);
             });
 
-            CreateButton(root.transform, "Сигнал", new Vector2(1f, 0f), new Vector2(-255f, 60f), 88f, () =>
+            CreateButton(root.transform, "Выход", new Vector2(1f, 0f), new Vector2(-125f, 440f), 104f, ButtonScope.InVehicle, () =>
+            {
+                InputService.SetExternalExit(true);
+            });
+
+            CreateButton(root.transform, "Сигнал", new Vector2(1f, 0f), new Vector2(-255f, 60f), 92f, ButtonScope.Always, () =>
             {
                 InputService.SetExternalHorn(true);
             });
 
-            // Переключение вида камеры.
-            CreateButton(root.transform, "Вид", new Vector2(1f, 0f), new Vector2(-255f, 350f), 88f, () =>
+            CreateButton(root.transform, "Прыжок", new Vector2(1f, 0f), new Vector2(-255f, 170f), 92f, ButtonScope.OnFoot, () =>
+            {
+                InputService.SetExternalJump(true);
+            });
+
+            CreateButton(root.transform, "Тормоз", new Vector2(1f, 0f), new Vector2(-255f, 280f), 92f, ButtonScope.InVehicle, () =>
+            {
+                InputService.SetExternalBrake(true);
+            }, () => InputService.SetExternalBrake(false));
+
+            CreateButton(root.transform, "Вид", new Vector2(1f, 0f), new Vector2(-255f, 390f), 92f, ButtonScope.Always, () =>
             {
                 InputService.SetExternalCameraToggle(true);
             });
-
-            // Выход из машины — появляется, только когда игрок за рулём.
-            CreateButton(root.transform, "Выход", new Vector2(1f, 0f), new Vector2(-120f, 430f), 104f, () =>
-            {
-                InputService.SetExternalExit(true);
-            });
-            _exitButton = _buttons[_buttons.Count - 1];
 
             // Кнопка меню — на телефоне нет клавиши Esc.
             Image menuBackground = UiFactory.CreateCircle(root.transform, "Button_Меню", new Color(0.12f, 0.14f, 0.18f, 0.55f));
@@ -107,7 +130,7 @@ namespace LastCity
         }
 
         private void CreateButton(Transform parent, string label, Vector2 anchor, Vector2 position, float size,
-                                  System.Action onPress, System.Action onRelease = null)
+                                  ButtonScope scope, System.Action onPress, System.Action onRelease = null)
         {
             Image background = UiFactory.CreateCircle(parent, "Button_" + label, new Color(0.12f, 0.14f, 0.18f, 0.55f));
             UiFactory.Place(background.rectTransform, anchor, new Vector2(0.5f, 0.5f), position, new Vector2(size, size));
@@ -128,20 +151,15 @@ namespace LastCity
             // Поэтому OnClick здесь не нужен — иначе действие выполнилось бы дважды.
 
             _buttons.Add(button);
+            _scoped.Add(new ScopedButton { Button = button, Scope = scope });
             if (_router != null) _router.Register(button);
         }
 
         public void SetVisible(bool visible)
         {
             Visible = visible;
-            if (_joystickRect == null) return;
-            _joystickRect.gameObject.SetActive(visible);
-            if (_joystickKnob != null) _joystickKnob.gameObject.SetActive(visible);
-            foreach (UiButton button in _buttons)
-            {
-                if (button.Rect != null) button.Rect.gameObject.SetActive(visible);
-            }
-            ApplyExitButtonVisibility();
+            ApplyButtonVisibility();
+
             if (!visible)
             {
                 ResetJoystick();
@@ -159,6 +177,9 @@ namespace LastCity
                 if (button == null || button == _menuButton) continue;
                 button.Enabled = value;
             }
+
+            ApplyButtonVisibility();
+
             if (!value)
             {
                 ResetJoystick();
@@ -172,6 +193,7 @@ namespace LastCity
             InputService.SetExternalBrake(false);
             InputService.SetExternalAction(false);
             InputService.SetExternalHorn(false);
+            InputService.SetExternalJump(false);
             InputService.SetExternalCameraToggle(false);
             InputService.SetExternalExit(false);
         }
@@ -180,6 +202,11 @@ namespace LastCity
         {
             _joystickTouchId = -1;
             InputService.SetExternalMove(Vector2.zero);
+            if (_joystickRect != null)
+            {
+                UiFactory.Place(_joystickRect, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
+                    new Vector2(150f, 170f), new Vector2(190f, 190f));
+            }
             if (_joystickKnob != null)
             {
                 UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
@@ -249,7 +276,7 @@ namespace LastCity
 #endif
         }
 
-        /// <summary>Кнопка «Выход» нужна только когда игрок сидит в машине.</summary>
+        /// <summary>Набор кнопок зависит от того, за рулём ли игрок.</summary>
         private void UpdateVehicleState()
         {
             if (_interactor == null) _interactor = UnityCompat.FindFirst<PlayerInteractor>();
@@ -258,13 +285,41 @@ namespace LastCity
             if (inVehicle == _inVehicle) return;
 
             _inVehicle = inVehicle;
-            ApplyExitButtonVisibility();
+            ApplyButtonVisibility();
         }
 
-        private void ApplyExitButtonVisibility()
+        private void ApplyButtonVisibility()
         {
-            if (_exitButton == null || _exitButton.Rect == null) return;
-            _exitButton.Rect.gameObject.SetActive(Visible && _inVehicle);
+            bool showJoystick = Visible && _enabled;
+            if (_joystickRect != null) _joystickRect.gameObject.SetActive(showJoystick);
+            if (_joystickKnob != null) _joystickKnob.gameObject.SetActive(showJoystick);
+
+            foreach (ScopedButton scoped in _scoped)
+            {
+                if (scoped == null || scoped.Button == null || scoped.Button.Rect == null) continue;
+
+                bool visible = Visible && _enabled;
+                if (visible)
+                {
+                    switch (scoped.Scope)
+                    {
+                        case ButtonScope.OnFoot:
+                            visible = !_inVehicle;
+                            break;
+                        case ButtonScope.InVehicle:
+                            visible = _inVehicle;
+                            break;
+                    }
+                }
+
+                scoped.Button.Rect.gameObject.SetActive(visible);
+            }
+
+            // Кнопка меню остаётся на экране: на телефоне это единственный способ закрыть окно.
+            if (_menuButton != null && _menuButton.Rect != null)
+            {
+                _menuButton.Rect.gameObject.SetActive(Visible);
+            }
         }
 
         private void MoveJoystickTo(Vector2 screenPosition)
@@ -293,17 +348,17 @@ namespace LastCity
             Vector2 clamped = Vector2.ClampMagnitude(delta, JoystickRadius);
             InputService.SetExternalMove(clamped / JoystickRadius);
 
-            if (_joystickKnob != null)
+            if (_joystickKnob == null) return;
+
+            RectTransform parent = (RectTransform)_joystickRect.parent;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, _joystickOrigin + clamped, null, out local))
             {
-                Vector2 knobPosition = _joystickOrigin + clamped;
-                RectTransform parent = (RectTransform)_joystickRect.parent;
-                Vector2 local;
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, knobPosition, null, out local))
-                {
-                    UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
-                        local, new Vector2(84f, 84f));
-                }
+                return;
             }
+
+            UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
+                local, new Vector2(84f, 84f));
         }
     }
 }

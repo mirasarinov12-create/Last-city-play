@@ -32,6 +32,13 @@ namespace LastCity
         private Image _menuPanel;
         private RectTransform _menuList;
 
+        private CarShowroom _showroom;
+        private RawImage _carPreviewImage;
+        private Text _carPreviewName;
+        private Text _carPreviewStats;
+        private UiButton _buySelectedCarButton;
+        private int _selectedCarIndex;
+
         private MinimapRenderer _minimap;
         private MobileControls _touchControls;
 
@@ -127,22 +134,62 @@ namespace LastCity
 
         private void BuildShopPanel()
         {
-            _shopPanel = UiFactory.CreatePanel(_canvas.transform, "ShopPanel", new Color(0.05f, 0.06f, 0.09f, 0.94f));
-            UiFactory.Place(_shopPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 620f));
+            _shopPanel = UiFactory.CreatePanel(_canvas.transform, "ShopPanel", new Color(0.035f, 0.045f, 0.065f, 0.97f));
+            UiFactory.Place(_shopPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1220f, 760f));
 
-            Text title = UiFactory.CreateText(_shopPanel.transform, "Title", "АВТОСАЛОН", 42, TextAnchor.UpperCenter, Color.white);
-            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(600f, 54f));
+            Text title = UiFactory.CreateText(_shopPanel.transform, "Title", "АВТОСАЛОН  ·  ВЫБЕРИ АВТОМОБИЛЬ", 38, TextAnchor.UpperCenter, Color.white);
+            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(1120f, 52f));
 
-            _shopInfoText = UiFactory.CreateText(_shopPanel.transform, "Info", string.Empty, 24, TextAnchor.UpperLeft, new Color(0.8f, 0.85f, 0.9f));
-            UiFactory.Place(_shopInfoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -92f), new Vector2(700f, 30f));
+            _shopInfoText = UiFactory.CreateText(_shopPanel.transform, "Info", string.Empty, 22, TextAnchor.UpperLeft, new Color(0.72f, 0.82f, 0.92f));
+            UiFactory.Place(_shopInfoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -84f), new Vector2(560f, 30f));
+
+            // Список машин слева.
+            Image listPanel = UiFactory.CreatePanel(_shopPanel.transform, "VehicleListPanel", new Color(0.075f, 0.09f, 0.12f, 0.98f));
+            UiFactory.Place(listPanel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -124f), new Vector2(410f, 560f));
+
+            Text listTitle = UiFactory.CreateText(listPanel.transform, "ListTitle", "КАТАЛОГ", 23, TextAnchor.MiddleLeft, new Color(0.55f, 0.78f, 0.95f));
+            UiFactory.Place(listTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -14f), new Vector2(360f, 32f));
 
             _shopList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
-            _shopList.SetParent(_shopPanel.transform, false);
-            UiFactory.Place(_shopList, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -134f), new Vector2(700f, 420f));
+            _shopList.SetParent(listPanel.transform, false);
+            UiFactory.Place(_shopList, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -54f), new Vector2(382f, 440f));
 
-            UiButton close = CreateTextButton(_shopPanel.transform, "Закрыть", new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(240f, 54f),
+            // Витрина справа: живой трёхмерный обзор выбранной машины.
+            Image previewPanel = UiFactory.CreatePanel(_shopPanel.transform, "VehiclePreviewPanel", new Color(0.075f, 0.09f, 0.12f, 0.98f));
+            UiFactory.Place(previewPanel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -124f), new Vector2(756f, 560f));
+
+            Text previewHeading = UiFactory.CreateText(previewPanel.transform, "PreviewHeading", "ОБЗОР АВТОМОБИЛЯ", 23, TextAnchor.MiddleLeft, new Color(0.55f, 0.78f, 0.95f));
+            UiFactory.Place(previewHeading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -14f), new Vector2(690f, 32f));
+
+            _carPreviewImage = new GameObject("Car3DPreview", typeof(RectTransform)).AddComponent<RawImage>();
+            _carPreviewImage.transform.SetParent(previewPanel.transform, false);
+            _carPreviewImage.color = Color.white;
+            _carPreviewImage.raycastTarget = false;
+            UiFactory.Place(_carPreviewImage.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -52f), new Vector2(700f, 320f));
+
+            _carPreviewName = UiFactory.CreateText(previewPanel.transform, "VehicleName", string.Empty, 32, TextAnchor.MiddleCenter, Color.white);
+            UiFactory.Place(_carPreviewName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -380f), new Vector2(690f, 42f));
+
+            _carPreviewStats = UiFactory.CreateText(previewPanel.transform, "VehicleStats", string.Empty, 20, TextAnchor.MiddleCenter, new Color(0.75f, 0.82f, 0.9f));
+            UiFactory.Place(_carPreviewStats.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -426f), new Vector2(690f, 30f));
+
+            Text hint = UiFactory.CreateText(previewPanel.transform, "Hint", "ЗАПРАВКА — ТОЛЬКО НА АЗС  ·  РЕМОНТ — В АВТОСАЛОНЕ", 18, TextAnchor.MiddleCenter, new Color(0.6f, 0.66f, 0.72f));
+            UiFactory.Place(hint.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -460f), new Vector2(690f, 26f));
+
+            // Кнопка внутри панели: низ на 12 пикселей выше её края.
+            _buySelectedCarButton = CreateTextButton(previewPanel.transform, "КУПИТЬ АВТОМОБИЛЬ", new Vector2(0.5f, 0f), new Vector2(-220f, 68f),
+                new Vector2(440f, 56f), () => BuySelectedCar());
+            _buySelectedCarButton.Label.alignment = TextAnchor.MiddleCenter;
+            _buySelectedCarButton.Label.fontSize = 25;
+            _buySelectedCarButton.Background.color = new Color(0.12f, 0.36f, 0.27f, 1f);
+
+            UiButton close = CreateTextButton(_shopPanel.transform, "Закрыть", new Vector2(0f, 0f), new Vector2(26f, 66f), new Vector2(240f, 54f),
                 () => CloseShop());
-            close.Label.fontSize = 26;
+            close.Label.alignment = TextAnchor.MiddleCenter;
+            close.Label.fontSize = 25;
+
+            _showroom = gameObject.AddComponent<CarShowroom>();
+            _showroom.Initialize(_carPreviewImage);
 
             _shopPanel.gameObject.SetActive(false);
         }
@@ -170,38 +217,89 @@ namespace LastCity
             }
             _shopInfoText.text = info;
 
-            float y = 0f;
             for (int i = 0; i < VehicleCatalog.All.Length; i++)
             {
                 VehicleDefinition definition = VehicleCatalog.All[i];
+                int index = i;
                 bool owned = _state != null && _state.OwnedCarIndex == i;
-                bool affordable = _state != null && _state.Money >= definition.Price;
+                bool selected = i == _selectedCarIndex;
 
-                string label = owned
-                    ? $"{definition.Name}  —  уже в гараже"
-                    : $"{definition.Name}  —  ${definition.Price}";
+                string label = (selected ? "▶  " : "    ") + definition.Name +
+                               (owned ? "  ·  В ГАРАЖЕ" : $"  ·  ${definition.Price}");
 
-                UiButton button = CreateTextButton(_shopList, label, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(700f, 48f),
-                    () => BuyCar(i));
-                button.Label.fontSize = 24;
-                button.Label.color = owned ? new Color(0.6f, 0.9f, 0.6f) : (affordable ? Color.white : new Color(0.75f, 0.55f, 0.55f));
-                button.SetInteractable(!owned && affordable);
-
-                y += 54f;
+                UiButton button = CreateTextButton(_shopList, label, new Vector2(0f, 1f), new Vector2(0f, -i * 50f),
+                    new Vector2(382f, 44f), () => SelectCar(index));
+                button.Label.fontSize = 21;
+                button.Label.color = selected
+                    ? Color.white
+                    : (owned ? new Color(0.55f, 0.88f, 0.62f) : new Color(0.78f, 0.84f, 0.9f));
+                button.Background.color = selected
+                    ? new Color(0.12f, 0.31f, 0.43f, 1f)
+                    : new Color(0.12f, 0.15f, 0.19f, 1f);
             }
 
+            float listBottom = VehicleCatalog.All.Length * 50f + 6f;
             if (current != null)
             {
-                UiButton refuel = CreateTextButton(_shopList, "Заправить (полный бак)", new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(700f, 48f),
-                    () => Refuel());
-                refuel.Label.fontSize = 24;
-                y += 54f;
-
-                UiButton repair = CreateTextButton(_shopList, "Починить машину", new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(700f, 48f),
-                    () => Repair());
-                repair.Label.fontSize = 24;
-                y += 54f;
+                UiButton repair = CreateTextButton(_shopList, "Починить машину", new Vector2(0f, 1f), new Vector2(0f, -listBottom),
+                    new Vector2(382f, 44f), () => Repair());
+                repair.Label.fontSize = 20;
+                repair.Label.alignment = TextAnchor.MiddleCenter;
             }
+
+            UpdatePreview();
+        }
+
+        /// <summary>Выбор машины в каталоге — только обзор, покупка отдельным действием.</summary>
+        private void SelectCar(int index)
+        {
+            if (VehicleCatalog.All.Length == 0) return;
+            _selectedCarIndex = Mathf.Clamp(index, 0, VehicleCatalog.All.Length - 1);
+            RefreshShop();
+        }
+
+        /// <summary>Обновляет витрину и кнопку покупки под выбранную машину.</summary>
+        private void UpdatePreview()
+        {
+            VehicleDefinition definition = VehicleCatalog.Get(_selectedCarIndex);
+            if (definition == null) return;
+
+            if (_showroom != null) _showroom.Show(definition);
+
+            bool owned = _state != null && _state.OwnedCarIndex == _selectedCarIndex;
+            bool affordable = _state != null && _state.Money >= definition.Price;
+
+            if (_carPreviewName != null)
+            {
+                _carPreviewName.text = definition.Name.ToUpperInvariant() + (owned ? "  ·  В ГАРАЖЕ" : string.Empty);
+            }
+
+            if (_carPreviewStats != null)
+            {
+                _carPreviewStats.text = $"МАКС. СКОРОСТЬ  {Mathf.RoundToInt(definition.MaxSpeed * 3.6f)} КМ/Ч" +
+                                        $"     ·     РАЗГОН  {definition.Acceleration:0.0} М/С²" +
+                                        $"     ·     ЦЕНА  " + (definition.Price == 0 ? "БЕСПЛАТНО" : "$" + definition.Price);
+            }
+
+            if (_buySelectedCarButton == null) return;
+
+            if (owned)
+            {
+                _buySelectedCarButton.Label.text = "УЖЕ В ГАРАЖЕ";
+                _buySelectedCarButton.SetInteractable(false);
+            }
+            else
+            {
+                _buySelectedCarButton.Label.text = affordable
+                    ? $"КУПИТЬ  ·  ${definition.Price}"
+                    : $"НЕ ХВАТАЕТ ДЕНЕГ  ·  ${definition.Price}";
+                _buySelectedCarButton.SetInteractable(affordable);
+            }
+
+            // SetInteractable красит кнопку в белый — возвращаем цвет действия.
+            _buySelectedCarButton.Background.color = _buySelectedCarButton.Enabled
+                ? new Color(0.12f, 0.36f, 0.27f, 1f)
+                : new Color(0.10f, 0.17f, 0.15f, 1f);
         }
 
         private UiButton CreateTextButton(Transform parent, string label, Vector2 anchor, Vector2 position, Vector2 size,
@@ -321,6 +419,14 @@ namespace LastCity
             UpdateCameraButton();
         }
 
+        private void OnDestroy()
+        {
+            GameEvents.MoneyChanged -= OnMoneyChanged;
+            GameEvents.HealthChanged -= OnHealthChanged;
+            GameEvents.WantedChanged -= OnWantedChanged;
+            GameEvents.MessagePosted -= OnMessage;
+        }
+
         private void UpdatePrompt()
         {
             if (_interactor == null)
@@ -417,14 +523,24 @@ namespace LastCity
         public void OpenShop()
         {
             _shopOpen = true;
-            _shopPanel.gameObject.SetActive(true);
+            _selectedCarIndex = _state != null && _state.OwnedCarIndex >= 0
+                ? Mathf.Clamp(_state.OwnedCarIndex, 0, VehicleCatalog.All.Length - 1)
+                : 0;
+
+            // Сначала собираем витрину, потом показываем окно: так камера
+            // сразу смотрит на нужную машину, без лишнего кадра «в пустоту».
             RefreshShop();
+
+            _shopPanel.gameObject.SetActive(true);
+            if (_showroom != null) _showroom.SetActive(true);
         }
 
         public void CloseShop()
         {
             _shopOpen = false;
             _shopPanel.gameObject.SetActive(false);
+            // Витрина не рендерится, пока окно закрыто — экономим батарею телефона.
+            if (_showroom != null) _showroom.SetActive(false);
         }
 
         public void OpenMenu()
@@ -451,26 +567,12 @@ namespace LastCity
 
         // ---------------------------------------------------------------- покупки
 
-        private void BuyCar(int index)
+        /// <summary>Покупка выбранной машины — отдельное действие после выбора в каталоге.</summary>
+        private void BuySelectedCar()
         {
             if (_economy == null) return;
             string message;
-            if (_economy.BuyCar(index, out message))
-            {
-                OnMessage(message);
-                RefreshShop();
-            }
-            else
-            {
-                OnMessage(message);
-            }
-        }
-
-        private void Refuel()
-        {
-            if (_economy == null) return;
-            string message;
-            _economy.Refuel(out message);
+            _economy.BuyCar(_selectedCarIndex, out message);
             OnMessage(message);
             RefreshShop();
         }

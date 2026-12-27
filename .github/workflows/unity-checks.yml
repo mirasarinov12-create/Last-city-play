@@ -37,6 +37,9 @@ jobs:
       - name: Проверить ссылки между классами
         run: node unity/Tools/check-members.js unity/Assets/LastCity
 
+      - name: Проверить контракты проекта (ввод, витрина, сохранения)
+        run: node unity/Tools/check-project-contracts.js unity
+
       - name: Проверить, что у каждого файла в Assets есть .meta
         run: |
           python3 - <<'PY'

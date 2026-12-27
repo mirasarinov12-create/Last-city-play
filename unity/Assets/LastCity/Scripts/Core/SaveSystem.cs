@@ -69,7 +69,12 @@ namespace LastCity
 
             try
             {
-                if (File.Exists(SavePath))
+                // Резервную копию заменяем только рабочим файлом:
+                // иначе повреждённое сохранение затёрло бы хорошую копию.
+                SaveSnapshot previousSnapshot;
+                if (File.Exists(SavePath) &&
+                    TryReadFile(SavePath, out previousSnapshot) &&
+                    previousSnapshot != null)
                 {
                     File.Copy(SavePath, BackupPath, true);
                 }

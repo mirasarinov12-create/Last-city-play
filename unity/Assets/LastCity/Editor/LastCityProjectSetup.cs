@@ -199,24 +199,61 @@ namespace LastCity.EditorTools
 
         private static void AddAlwaysIncludedShaders()
         {
-            var shaders = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
-            if (shaders == null) shaders = new List<Shader>();
+            // GraphicsSettings.alwaysIncludedShaders не является публичным API в Unity 6,
+            // поэтому правим сериализованный ассет настроек графики.
+            GraphicsSettings graphicsSettings = LoadGraphicsSettings();
+            if (graphicsSettings == null)
+            {
+                Debug.LogWarning("[LAST CITY] Не найден ProjectSettings/GraphicsSettings.asset — " +
+                                 "шейдеры URP не добавлены в Always Included Shaders.");
+                return;
+            }
+
+            var serialized = new SerializedObject(graphicsSettings);
+            SerializedProperty shaders = serialized.FindProperty("m_AlwaysIncludedShaders");
+            if (shaders == null || !shaders.isArray)
+            {
+                Debug.LogWarning("[LAST CITY] Не найден сериализованный список Always Included Shaders.");
+                return;
+            }
 
             AddShader(shaders, "Universal Render Pipeline/Lit");
             AddShader(shaders, "Universal Render Pipeline/Unlit");
 
-            GraphicsSettings.alwaysIncludedShaders = shaders.ToArray();
+            serialized.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
         }
 
-        private static void AddShader(List<Shader> shaders, string shaderName)
+        private static GraphicsSettings LoadGraphicsSettings()
+        {
+            const string path = "ProjectSettings/GraphicsSettings.asset";
+
+            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            foreach (UnityEngine.Object asset in assets)
+            {
+                if (asset is GraphicsSettings settings) return settings;
+            }
+
+            return AssetDatabase.LoadAssetAtPath<GraphicsSettings>(path);
+        }
+
+        private static void AddShader(SerializedProperty shaders, string shaderName)
         {
             Shader shader = Shader.Find(shaderName);
-            if (shader == null) return;
-            foreach (Shader existing in shaders)
+            if (shader == null)
             {
-                if (existing == shader) return;
+                Debug.LogWarning("[LAST CITY] Не найден шейдер: " + shaderName);
+                return;
             }
-            shaders.Add(shader);
+
+            for (int i = 0; i < shaders.arraySize; i++)
+            {
+                if (shaders.GetArrayElementAtIndex(i).objectReferenceValue == shader) return;
+            }
+
+            int index = shaders.arraySize;
+            shaders.InsertArrayElementAtIndex(index);
+            shaders.GetArrayElementAtIndex(index).objectReferenceValue = shader;
         }
 
         // ---------------------------------------------------------------- настройки игрока

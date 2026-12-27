@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/**
+ * Проверки контрактов Unity-проекта LAST CITY.
+ *
+ * Это проверки исходников, а не замена компиляции Unity и Play Mode:
+ * они ловят те ошибки, которые Unity не покажет, пока проект не откроют
+ * в редакторе (несуществующий API, забытый сброс ввода, потерянная резервная копия).
+ *
+ *   node Tools/check-project-contracts.js .
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const projectRoot = process.argv[2] || path.resolve(__dirname, '..');
+const assetsRoot = path.join(projectRoot, 'Assets', 'LastCity');
+
+if (!fs.existsSync(assetsRoot)) {
+  console.error('Не найдена папка Assets/LastCity. Запускать из корня Unity-проекта.');
+  process.exit(2);
+}
+
+const failures = [];
+
+function read(relative) {
+  const file = path.join(assetsRoot, relative);
+  if (!fs.existsSync(file)) {
+    failures.push(`Нет обязательного файла: ${relative}`);
+    return '';
+  }
+  return fs.readFileSync(file, 'utf8');
+}
+
+function requireText(source, pattern, label) {
+  if (!pattern.test(source)) failures.push(`Нарушен контракт: ${label}`);
+}
+
+function forbidText(source, pattern, label) {
+  if (pattern.test(source)) failures.push(`Нарушен запрет: ${label}`);
+}
+
+// ---------------------------------------------------------------- редактор и сборка
+
+const setup = read('Editor/LastCityProjectSetup.cs');
+requireText(setup, /FindProperty\("m_AlwaysIncludedShaders"\)/, 'список Always Included Shaders правится через SerializedProperty');
+requireText(setup, /AssetDatabase\.LoadAssetAtPath<GraphicsSettings>|LoadAllAssetsAtPath/, 'GraphicsSettings грузится через AssetDatabase');
+forbidText(setup, /GraphicsSettings\.alwaysIncludedShaders\s*=/, 'несуществующий публичный API GraphicsSettings.alwaysIncludedShaders');
+requireText(setup, /SetScriptingBackend\(NamedBuildTarget\.Android,\s*ScriptingImplementation\.IL2CPP\)/, 'Android собирается через IL2CPP');
+requireText(setup, /AndroidApiLevel24/, 'минимальный API Android 24');
+
+// ---------------------------------------------------------------- ввод
+
+const input = read('Scripts/Input/InputService.cs');
+const updateStart = input.indexOf('public static void Update()');
+const updateEnd = input.indexOf('public static void EndFrame()', updateStart);
+if (updateStart < 0 || updateEnd < 0) {
+  failures.push('В InputService не найдены Update/EndFrame');
+} else {
+  const updateBody = input.slice(updateStart, updateEnd);
+  const endFrameBody = input.slice(updateEnd);
+  requireText(updateBody, /_externalAction\s*=\s*false/, 'одноразовое действие сбрасывается в Update');
+  requireText(updateBody, /_externalHorn\s*=\s*false/, 'одноразовый сигнал сбрасывается в Update');
+  requireText(updateBody, /_externalJump\s*=\s*false/, 'одноразовый прыжок сбрасывается в Update');
+  requireText(updateBody, /_externalExit\s*=\s*false/, 'одноразовый выход сбрасывается в Update');
+  forbidText(endFrameBody, /_external(?:Action|Horn|Jump|Exit)\s*=\s*false/, 'одноразовый экранный ввод нельзя сбрасывать до Update');
+}
+
+// ---------------------------------------------------------------- экранное управление
+
+const mobile = read('Scripts/UI/MobileControls.cs');
+requireText(mobile, /InputService\.SetExternalJump\(true\)/, 'на телефоне есть кнопка прыжка');
+requireText(mobile, /InputService\.SetExternalBrake\(true\)/, 'на телефоне есть кнопка тормоза');
+requireText(mobile, /ButtonScope\.OnFoot/, 'набор кнопок зависит от того, пешком игрок или за рулём');
+requireText(mobile, /InputService\.SetExternalExit\(true\)/, 'на телефоне есть выход из машины');
+requireText(mobile, /SetActive\(visible\)/, 'видимость экранных кнопок переключается по ситуации');
+
+const router = read('Scripts/UI/UiButton.cs');
+requireText(router, /!button\.Rect\.gameObject\.activeInHierarchy/, 'скрытые кнопки не ловят нажатия');
+requireText(router, /OnPress\?\.Invoke\(\)/, 'кнопка сообщает о нажатии');
+requireText(router, /OnRelease\?\.Invoke\(\)/, 'кнопка сообщает об отпускании');
+
+// ---------------------------------------------------------------- автосалон и витрина
+
+const hud = read('Scripts/UI/HudController.cs');
+requireText(hud, /private void SelectCar\(int index\)/, 'выбор машины отделён от покупки');
+requireText(hud, /private void BuySelectedCar\(\)/, 'покупка — отдельное действие');
+requireText(hud, /_showroom\.Show\(definition\)/, 'витрина показывает выбранную машину');
+requireText(hud, /_showroom\.SetActive\(false\)/, 'витрина выключается вместе с окном');
+forbidText(hud, /Заправить/, 'заправка доступна только на АЗС, а не в меню автосалона');
+
+const showroom = read('Scripts/UI/CarShowroom.cs');
+requireText(showroom, /new RenderTexture\(/, 'витрина рендерится в RenderTexture');
+requireText(showroom, /VehicleFactory\.Create\(definition,\s*_pivot\)/, 'витрина показывает настоящую модель машины');
+requireText(showroom, /_texture\.Release\(\)/, 'текстура витрины освобождается при уничтожении');
+requireText(showroom, /1 << PreviewLayer/, 'сцена витрины живёт на отдельном слое');
+requireText(showroom, /mainCamera\.cullingMask &= ~\(1 << PreviewLayer\)/, 'слой витрины исключён из кадра игровой камеры');
+
+// ---------------------------------------------------------------- сохранения
+
+const save = read('Scripts/Core/SaveSystem.cs');
+requireText(save, /TryReadFile\(SavePath,\s*out previousSnapshot\)/, 'повреждённое сохранение не затирает резервную копию');
+requireText(save, /TryReadFile\(BackupPath,\s*out snapshot\)/, 'при повреждённом основном файле читается резервная копия');
+
+// ---------------------------------------------------------------- покупка и сервисы
+
+const economy = read('Scripts/Economy/EconomyService.cs');
+requireText(economy, /GameEvents\.RaiseCarPurchased\(index\)/, 'покупка публикует событие, мир ставит машину на парковку');
+requireText(economy, /public bool Refuel\(out string message\)/, 'заправка машины реализована в экономике');
+
+const service = read('Scripts/City/ServicePointBehaviour.cs');
+requireText(service, /case ServicePointType\.FuelStation:/, 'АЗС заправляет машину');
+requireText(service, /case ServicePointType\.CarShop:/, 'автосалон открывает меню покупок');
+
+const bootstrap = read('Scripts/Core/GameBootstrap.cs');
+requireText(bootstrap, /GameEvents\.CarPurchased \+= OnCarPurchased/, 'покупка подхватывается миром');
+requireText(bootstrap, /_interactor\.ExitVehicle\(\)/, 'перед заменой машины игрок высаживается');
+
+// ---------------------------------------------------------------- итог
+
+if (failures.length > 0) {
+  console.error('Контракты проекта нарушены:');
+  for (const failure of failures) console.error('  - ' + failure);
+  process.exit(1);
+}
+
+console.log('Контракты Unity-проекта LAST CITY соблюдены.');
+console.log('Это проверки исходников. Компиляция в Unity Editor, Play Mode и сборки на устройстве — отдельные этапы.');
