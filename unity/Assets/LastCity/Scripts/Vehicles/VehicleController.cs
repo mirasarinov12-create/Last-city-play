@@ -31,8 +31,13 @@ namespace LastCity
         /// <summary>Управляет ли машиной трафик (НПС). Угнанная машина перестаёт быть трафиковой.</summary>
         public bool IsAiDriven { get; set; }
 
+        /// <summary>
+        /// Можно ли сесть в машину. Автобус едет по своему маршруту — в него не садятся.
+        /// </summary>
+        public bool CanBeEntered = true;
+
         /// <summary>Можно ли сесть в машину (угонять чужие можно).</summary>
-        public bool Enterable => true;
+        public bool Enterable => CanBeEntered;
 
         public float Health = GameConfig.CarHealthMax;
         public float Fuel = GameConfig.FuelTankCapacity;

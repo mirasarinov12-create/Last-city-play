@@ -38,6 +38,30 @@ namespace LastCity
         /// <summary>Реакция — посмотреть, а не отойти.</summary>
         private bool _reactLook;
 
+        /// <summary>Остановка, на которой стоит прохожий-пассажир.</summary>
+        private BusStop _stop;
+
+        /// <summary>Сколько ещё едет в автобусе (пока положительное — человека не видно).</summary>
+        private float _busTimer;
+
+        /// <summary>Идёт ли прохожие к подъехавшему автобусу.</summary>
+        private bool _boarding;
+
+        /// <summary>Куда идти к автобусу.</summary>
+        private Vector3 _doorTarget;
+
+        /// <summary>Место у остановки, куда пассажир возвращается после поездки.</summary>
+        private Vector3 _homePosition;
+
+        /// <summary>Ждёт ли прохожий автобус (ещё не сел).</summary>
+        public bool IsWaitingForBus => Profile != null && Profile.Role == NpcRole.Commuter && _busTimer <= 0f;
+
+        /// <summary>Едет ли прохожие в автобусе прямо сейчас.</summary>
+        public bool IsOnBus => _busTimer > 0f;
+
+        /// <summary>Остановка, на которой стоит пассажир.</summary>
+        public BusStop Stop => _stop;
+
         public override string Prompt => "Поговорить с " + (Profile != null ? Profile.Name : "прохожим");
 
         public override float Priority => 1f;
@@ -103,6 +127,39 @@ namespace LastCity
             _reactTimer = GameConfig.HornLookDuration;
         }
 
+        /// <summary>
+        /// Ставит прохожего на остановку: он стоит и ждёт автобус.
+        /// </summary>
+        public void InitializeCommuter(NpcProfile profile, BusStop stop, Vector3 position, float yaw)
+        {
+            Profile = profile;
+            _stop = stop;
+            _homePosition = position;
+            transform.position = position;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            BuildVisual();
+        }
+
+        /// <summary>Автобус подъехал: пассажир идёт к двери.</summary>
+        public void NotifyBusArrived(Vector3 doorPosition)
+        {
+            if (!IsWaitingForBus) return;
+
+            _boarding = true;
+            _doorTarget = doorPosition;
+        }
+
+        /// <summary>Пассажир сел в автобус: на время поездки его не видно.</summary>
+        public void BoardBus(float rideSeconds)
+        {
+            if (!IsWaitingForBus) return;
+
+            _boarding = false;
+            _busTimer = rideSeconds;
+            HideBody(true);
+        }
+
         /// <summary>Создаёт прохожего и ставит его на тротуар.</summary>
         public void Initialize(NpcProfile profile, int seed)
         {
@@ -120,6 +177,13 @@ namespace LastCity
             transform.rotation = Quaternion.Euler(0f, FacingYaw(), 0f);
 
             BuildVisual();
+        }
+
+        /// <summary>Прячет или показывает тело прохожего (пассажир в автобусе не виден).</summary>
+        private void HideBody(bool hidden)
+        {
+            if (_body == null) return;
+            _body.gameObject.SetActive(!hidden);
         }
 
         private void BuildVisual()
@@ -176,6 +240,12 @@ namespace LastCity
                 return;
             }
 
+            if (Profile != null && Profile.Role == NpcRole.Commuter)
+            {
+                UpdateCommuter(dt);
+                return;
+            }
+
             if (Profile != null && Profile.Role == NpcRole.Group)
             {
                 // Стоящие в группе слегка поворачиваются и жестикулируют.
@@ -224,6 +294,50 @@ namespace LastCity
             transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-10f * dt));
 
             Animate(speed, dt);
+        }
+
+        /// <summary>Поведение пассажира: стоит у остановки, идёт к автобусу, едет в нём.</summary>
+        private void UpdateCommuter(float dt)
+        {
+            if (_busTimer > 0f)
+            {
+                // Едет в автобусе: человека не видно, но он вернётся на остановку.
+                _busTimer -= dt;
+                if (_busTimer <= 0f)
+                {
+                    _busTimer = 0f;
+                    HideBody(false);
+                    transform.position = _homePosition;
+                }
+                return;
+            }
+
+            if (_boarding)
+            {
+                Vector3 delta = _doorTarget - transform.position;
+                delta.y = 0f;
+                float distance = delta.magnitude;
+
+                if (distance > 0.4f)
+                {
+                    float step = Mathf.Min(distance, GameConfig.PlayerWalkSpeed * 0.55f * dt);
+                    transform.position += delta / distance * step;
+
+                    float yaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+                    Quaternion target = Quaternion.Euler(0f, yaw, 0f);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-8f * dt));
+                    Animate(1.6f, dt);
+                }
+                else
+                {
+                    Animate(0f, dt);
+                }
+                return;
+            }
+
+            // Стоит на остановке и ждёт.
+            transform.position = _homePosition;
+            Animate(0f, dt);
         }
 
         private void Turn()

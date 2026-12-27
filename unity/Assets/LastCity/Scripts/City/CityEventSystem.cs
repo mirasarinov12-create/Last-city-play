@@ -32,6 +32,7 @@ namespace LastCity
     {
         private GameState _state;
         private Transform _parent;
+        private BusSystem _bus;
         private System.Random _random;
 
         private GameObject _marker;
@@ -43,10 +44,11 @@ namespace LastCity
         /// <summary>Сколько секунд осталось на текущее событие.</summary>
         public float TimeLeft { get; private set; }
 
-        public void Initialize(GameState state, Transform parent)
+        public void Initialize(GameState state, Transform parent, BusSystem bus = null)
         {
             _state = state;
             _parent = parent;
+            _bus = bus;
             _random = new System.Random(20261227);
             _timer = GameConfig.CityEventFirstDelay;
         }
@@ -135,6 +137,9 @@ namespace LastCity
                 case CityEventPlace.Sidewalk:
                     return SidewalkPosition();
 
+                case CityEventPlace.BusStop:
+                    return BusStopPosition();
+
                 default:
                     return RoadPosition();
             }
@@ -158,6 +163,25 @@ namespace LastCity
             }
 
             return new Vector3(axis, 0f, along);
+        }
+
+        /// <summary>
+        /// Остановка автобуса: сумку там и правда теряют.
+        /// Столб ставим рядом с навесом, а не внутри него.
+        /// </summary>
+        private Vector3 BusStopPosition()
+        {
+            if (_bus == null || _bus.Stops.Count == 0) return SidewalkPosition();
+
+            BusStop stop = _bus.Stops[_random.Next(_bus.Stops.Count)];
+            Vector3 position = stop.Position;
+
+            // Сдвигаем вдоль улицы, чтобы столб не оказался внутри навеса.
+            if (stop.AlongX) position.x += 4f;
+            else position.z += 4f;
+
+            position.y = 0f;
+            return position;
         }
 
         /// <summary>Центр городского парка — там гуляют люди.</summary>

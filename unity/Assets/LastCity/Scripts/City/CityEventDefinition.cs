@@ -12,7 +12,10 @@ namespace LastCity
         Plaza,
 
         /// <summary>У дороги на тротуаре, рядом со зданием.</summary>
-        Sidewalk
+        Sidewalk,
+
+        /// <summary>На остановке автобуса — там теряют сумки и пакеты.</summary>
+        BusStop
     }
 
     /// <summary>
@@ -82,7 +85,7 @@ namespace LastCity
                 Heal = 0f,
                 Duration = 45f,
                 Color = new Color(0.22f, 0.74f, 0.97f),
-                Place = CityEventPlace.Sidewalk
+                Place = CityEventPlace.BusStop
             },
             new CityEventDefinition
             {

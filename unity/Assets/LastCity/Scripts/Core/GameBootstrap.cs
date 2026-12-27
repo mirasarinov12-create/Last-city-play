@@ -22,6 +22,7 @@ namespace LastCity
         private PlayerInteractor _interactor;
         private PlayerAvatar _avatar;
         private TrafficSystem _traffic;
+        private BusSystem _bus;
         private NpcDirector _npcs;
         private PoliceSystem _police;
         private MissionManager _missions;
@@ -65,6 +66,7 @@ namespace LastCity
 
             if (_traffic != null) _traffic.Respawn(GraphicsQuality.TrafficCarCount, 4242);
             if (_npcs != null) _npcs.Respawn(GraphicsQuality.PedestrianCount, 777);
+            if (_bus != null) _bus.Spawn(3131);
         }
 
         /// <summary>Тени солнца зависят от уровня графики.</summary>
@@ -126,6 +128,13 @@ namespace LastCity
             _npcs = npcObject.AddComponent<NpcDirector>();
             _npcs.Spawn(GraphicsQuality.PedestrianCount, 777);
 
+            // Автобус на круговой линии: остановки, пассажиры и сам автобус.
+            var busObject = new GameObject("Bus");
+            busObject.transform.SetParent(_worldRoot, false);
+            _bus = busObject.AddComponent<BusSystem>();
+            _bus.Initialize(busObject.transform, _city, _npcs, _traffic);
+            _bus.Spawn(3131);
+
             _loading.SetProgress(0.96f, "Полиция и задания");
             yield return null;
 
@@ -146,7 +155,7 @@ namespace LastCity
             var eventsObject = new GameObject("CityEvents");
             eventsObject.transform.SetParent(_worldRoot, false);
             _cityEvents = eventsObject.AddComponent<CityEventSystem>();
-            _cityEvents.Initialize(State, eventsObject.transform);
+            _cityEvents.Initialize(State, eventsObject.transform, _bus);
 
             // Экономика.
             var economyObject = new GameObject("Economy");

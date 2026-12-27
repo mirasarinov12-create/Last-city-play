@@ -72,6 +72,32 @@ namespace LastCity
             }
         }
 
+        /// <summary>
+        /// Создаёт пассажира у остановки автобуса. Он стоит и ждёт машину.
+        /// </summary>
+        public NpcAgent SpawnCommuter(BusStop stop, Vector3 position, float yaw, int seed)
+        {
+            var profile = new NpcProfile
+            {
+                Name = NpcCatalog.Names[seed % NpcCatalog.Names.Length],
+                Shirt = NpcCatalog.Shirts[seed % NpcCatalog.Shirts.Length],
+                Pants = NpcCatalog.Pants[seed % NpcCatalog.Pants.Length],
+                Skin = NpcCatalog.Skins[seed % NpcCatalog.Skins.Length],
+                Pace = 1f,
+                Role = NpcRole.Commuter
+            };
+
+            var go = new GameObject("NPC_" + profile.Name);
+            go.transform.SetParent(transform, false);
+
+            var agent = go.AddComponent<NpcAgent>();
+            agent.InitializeCommuter(profile, stop, position, yaw);
+
+            stop.Waiting.Add(agent);
+            Agents.Add(agent);
+            return agent;
+        }
+
         /// <summary>Убирает всех прохожих — нужно при смене уровня графики.</summary>
         public void Clear()
         {

@@ -154,8 +154,37 @@ const hudMenu = read('Scripts/UI/HudController.cs');
 requireText(hudMenu, /private void CycleQuality\(\)/, 'уровень графики переключается в меню');
 requireText(hudMenu, /private void ToggleFpsCounter\(\)/, 'в меню есть счётчик кадров для проверки на телефоне');
 
-// ---------------------------------------------------------------- городские события и сигнал
+// ---------------------------------------------------------------- автобус и остановки
 
+const busSystem = read('Scripts/Vehicles/BusSystem.cs');
+requireText(busSystem, /public class BusSystem : MonoBehaviour/, 'есть система автобуса');
+requireText(busSystem, /private void BuildRoute\(\)/, 'маршрут автобуса строится кодом');
+requireText(busSystem, /private void SpawnCommuters\(int seed\)/, 'на остановках стоят пассажиры');
+requireText(busSystem, /GameConfig\.BusStopHold/, 'автобус стоит на остановке несколько секунд');
+requireText(busSystem, /GameConfig\.BusBoardTime/, 'пассажиры садятся перед отправлением');
+requireText(busSystem, /GameConfig\.BusRideTime/, 'после посадки пассажир едет в автобусе');
+requireText(busSystem, /light\.AllowsMovement\(leg\.RoadIndex\)/, 'автобус ждёт зелёного сигнала');
+requireText(busSystem, /_traffic\.Obstacles\.Add\(Bus\)/, 'трафик видит автобус и тормозит перед ним');
+requireText(busSystem, /Bus\.CanBeEntered = false;/, 'в автобус нельзя сесть: он едет по своему маршруту');
+
+const busStop = read('Scripts/City/BusStop.cs');
+requireText(busStop, /public bool HasWaiting/, 'остановка знает, ждёт ли кто-нибудь');
+requireText(busStop, /public void NotifyBusArrived\(Vector3 doorPosition\)/, 'пассажиры идут к подъехавшему автобусу');
+requireText(busStop, /public void BoardAll\(float rideSeconds\)/, 'пассажиры садятся в автобус');
+
+const busStopBuilder = read('Scripts/City/BusStopBuilder.cs');
+requireText(busStopBuilder, /public static GameObject Build\(/, 'навес остановки строится кодом');
+requireText(busStopBuilder, /SignBoard|Sign/, 'у остановки есть знак');
+
+const npcCommuter = read('Scripts/Npc/NpcAgent.cs');
+requireText(npcCommuter, /public void InitializeCommuter\(/, 'прохожие умеют ждать автобус');
+requireText(npcCommuter, /public bool IsWaitingForBus/, 'прохожие умеют ждать автобус');
+requireText(npcCommuter, /public void BoardBus\(float rideSeconds\)/, 'прохожие умеют садиться в автобус');
+
+const npcDirectorBus = read('Scripts/Npc/NpcDirector.cs');
+requireText(npcDirectorBus, /public NpcAgent SpawnCommuter\(/, 'директор создаёт пассажиров у остановок');
+
+// ---------------------------------------------------------------- городские события и сигнал
 const cityEvents = read('Scripts/City/CityEventSystem.cs');
 requireText(cityEvents, /public class CityEventMarker : Interactable/, 'событие отмечается столбом, с которым можно взаимодействовать');
 requireText(cityEvents, /public void Complete\(CityEventDefinition definition\)/, 'событие можно выполнить');
@@ -170,6 +199,10 @@ requireText(eventCatalog, /Id = "busker"/, 'есть событие с улич�
 requireText(eventCatalog, /Id = "parcel"/, 'есть событие с забытой сумкой');
 requireText(eventCatalog, /Id = "roadside"/, 'есть событие с помощью водителю');
 requireText(eventCatalog, /Id = "market"/, 'есть событие с уличной ярмаркой');
+requireText(eventCatalog, /Place = CityEventPlace\.BusStop/, 'забытая сумка появляется на остановке автобуса');
+
+const eventPlacement = read('Scripts/City/CityEventSystem.cs');
+requireText(eventPlacement, /private Vector3 BusStopPosition\(\)/, 'событие умеет появляться на остановке автобуса');
 
 const npcAgent = read('Scripts/Npc/NpcAgent.cs');
 requireText(npcAgent, /public void ReactToHorn\(Vector3 hornPosition, Vector3 hornDirection\)/, 'прохожие реагируют на сигнал');

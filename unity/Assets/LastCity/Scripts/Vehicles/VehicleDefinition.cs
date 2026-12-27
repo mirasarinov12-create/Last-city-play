@@ -26,6 +26,26 @@ namespace LastCity
     /// <summary>Каталог машин автосалона.</summary>
     public static class VehicleCatalog
     {
+        /// <summary>
+        /// Городской автобус. Он не продаётся и не катается по маршруту игрока —
+        /// это часть живого города, поэтому он живёт отдельно от каталога.
+        /// </summary>
+        public static readonly VehicleDefinition Bus = new VehicleDefinition
+        {
+            Name = "Автобус",
+            Price = 0,
+            Color = new Color(0.92f, 0.62f, 0.18f),
+            Acceleration = 4.5f,
+            MaxSpeed = 8f,
+            TurnRate = 1.4f,
+            Grip = 0.72f,
+            BrakeForce = 11f,
+            Length = 11f,
+            Width = 2.5f,
+            Height = 3.1f,
+            WheelRadius = 0.52f
+        };
+
         public static readonly VehicleDefinition[] All =
         {
             new VehicleDefinition { Name = "Седан",       Price = 0,    Color = new Color(0.23f, 0.47f, 0.85f), Acceleration = 9f,  MaxSpeed = 30f, TurnRate = 2.2f, Grip = 0.85f, BrakeForce = 16f, Length = 4.5f, Width = 1.85f, Height = 1.45f },

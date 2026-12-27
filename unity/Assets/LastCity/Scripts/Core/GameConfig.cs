@@ -97,6 +97,31 @@ namespace LastCity
         /// <summary>Пауза между сигналами, чтобы сигнал не срабатывал каждый кадр.</summary>
         public const float HornCooldown = 0.8f;
 
+        // ---------- Автобус ----------
+        /// <summary>Скорость автобуса, м/с.</summary>
+        public const float BusMaxSpeed = 8f;
+
+        /// <summary>Сколько автобус стоит на остановке, с.</summary>
+        public const float BusStopHold = 3.2f;
+
+        /// <summary>За сколько секунд до отправления пассажиры садятся в автобус, с.</summary>
+        public const float BusBoardTime = 1.2f;
+
+        /// <summary>Сколько пассажир едет в автобусе, с.</summary>
+        public const float BusRideTime = 18f;
+
+        /// <summary>На каком расстоянии автобус считает себя у остановки, м.</summary>
+        public const float BusStopDistance = 3.5f;
+
+        /// <summary>На каком расстоянии автобус считает точку маршрута пройденной, м.</summary>
+        public const float BusLaneReach = 3.2f;
+
+        /// <summary>Смещение полосы от центра дороги, м.</summary>
+        public const float RoadLaneOffset = 2.4f;
+
+        /// <summary>Насколько навес остановки вынесен к краю дороги, м.</summary>
+        public const float BusStopOffset = 1.6f;
+
         // ---------- NPC ----------
         public const int PedestrianCount = 26;
         public const int TrafficCarCount = 8;

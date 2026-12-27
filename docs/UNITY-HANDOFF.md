@@ -85,6 +85,7 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Деньги, ремонт, заправка, лечение | `Economy/EconomyService.cs` |
 | Сервисные точки (5 типов) | `City/ServicePoint.cs`, `City/ServicePointBehaviour.cs` |
 | Городские события (5 типов) | `City/CityEventDefinition.cs`, `City/CityEventSystem.cs` |
+| Автобус, остановки и пассажиры | `Vehicles/BusSystem.cs`, `City/BusStop.cs`, `City/BusStopBuilder.cs` |
 | Реакция прохожих на сигнал | `Npc/NpcAgent.cs`, `Npc/NpcDirector.cs` |
 | HUD, мини-карта, магазин | `UI/HudController.cs`, `UI/MinimapRenderer.cs` |
 | 3D-витрина в автосалоне | `UI/CarShowroom.cs` |
