@@ -179,24 +179,47 @@ namespace LastCity.EditorTools
 
         private static void AddAlwaysIncludedShaders()
         {
-            var shaders = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
-            if (shaders == null) shaders = new List<Shader>();
+            // GraphicsSettings.alwaysIncludedShaders is not a public C# API in Unity 6.
+            // Edit the serialized ProjectSettings asset instead.
+            GraphicsSettings graphicsSettings = AssetDatabase.LoadAssetAtPath<GraphicsSettings>(
+                "ProjectSettings/GraphicsSettings.asset");
+            if (graphicsSettings == null)
+            {
+                Debug.LogWarning("[LAST CITY] Не найден ProjectSettings/GraphicsSettings.asset.");
+                return;
+            }
 
-            AddShader(shaders, "Universal Render Pipeline/Lit");
-            AddShader(shaders, "Universal Render Pipeline/Unlit");
+            var serializedSettings = new SerializedObject(graphicsSettings);
+            SerializedProperty shadersProperty = serializedSettings.FindProperty("m_AlwaysIncludedShaders");
+            if (shadersProperty == null || !shadersProperty.isArray)
+            {
+                Debug.LogWarning("[LAST CITY] Не найден сериализованный список Always Included Shaders.");
+                return;
+            }
 
-            GraphicsSettings.alwaysIncludedShaders = shaders.ToArray();
+            AddShader(shadersProperty, "Universal Render Pipeline/Lit");
+            AddShader(shadersProperty, "Universal Render Pipeline/Unlit");
+            serializedSettings.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
         }
 
-        private static void AddShader(List<Shader> shaders, string shaderName)
+        private static void AddShader(SerializedProperty shadersProperty, string shaderName)
         {
             Shader shader = Shader.Find(shaderName);
-            if (shader == null) return;
-            foreach (Shader existing in shaders)
+            if (shader == null)
             {
-                if (existing == shader) return;
+                Debug.LogWarning("[LAST CITY] Не найден шейдер: " + shaderName);
+                return;
             }
-            shaders.Add(shader);
+
+            for (int i = 0; i < shadersProperty.arraySize; i++)
+            {
+                if (shadersProperty.GetArrayElementAtIndex(i).objectReferenceValue == shader) return;
+            }
+
+            int newIndex = shadersProperty.arraySize;
+            shadersProperty.InsertArrayElementAtIndex(newIndex);
+            shadersProperty.GetArrayElementAtIndex(newIndex).objectReferenceValue = shader;
         }
 
         // ---------------------------------------------------------------- настройки игрока
@@ -229,6 +252,7 @@ namespace LastCity.EditorTools
                 PlayerSettings.Android.bundleVersionCode = 1;
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             }
             catch
             {
