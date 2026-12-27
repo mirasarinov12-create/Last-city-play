@@ -189,11 +189,6 @@ namespace LastCity
 
             if (current != null)
             {
-                UiButton refuel = CreateTextButton(_shopList, "Заправить (полный бак)", new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(700f, 48f),
-                    () => Refuel());
-                refuel.Label.fontSize = 24;
-                y += 54f;
-
                 UiButton repair = CreateTextButton(_shopList, "Починить машину", new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(700f, 48f),
                     () => Repair());
                 repair.Label.fontSize = 24;

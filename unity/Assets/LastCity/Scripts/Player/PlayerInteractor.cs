@@ -46,7 +46,17 @@ namespace LastCity
 
             if (CurrentVehicle != null)
             {
-                ExitVehicle();
+                // В машине E обслуживает заправку, если рядом находится АЗС.
+                ServicePointBehaviour service = Current as ServicePointBehaviour;
+                if (service != null && service.Service != null &&
+                    service.Service.Type == ServicePointType.FuelStation)
+                {
+                    TryInteract();
+                }
+                else
+                {
+                    ExitVehicle();
+                }
                 return;
             }
 

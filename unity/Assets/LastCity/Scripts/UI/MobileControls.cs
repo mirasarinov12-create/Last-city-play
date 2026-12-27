@@ -67,6 +67,11 @@ namespace LastCity
                 InputService.SetExternalAction(true);
             });
 
+            CreateButton(root.transform, "Прыжок", new Vector2(1f, 0f), new Vector2(-255f, 330f), 100f, () =>
+            {
+                InputService.SetExternalJump(true);
+            });
+
             CreateButton(root.transform, "Сигнал", new Vector2(1f, 0f), new Vector2(-255f, 60f), 88f, () =>
             {
                 InputService.SetExternalHorn(true);
