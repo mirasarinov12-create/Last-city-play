@@ -18,6 +18,9 @@ namespace LastCity
         private int _travelDir = 1;
         private float _pauseTimer;
 
+        /// <summary>Через сколько секунд прохожий может снова остановиться.</summary>
+        private float _nextPauseIn;
+
         private Transform _body;
         private Transform _leftLeg;
         private Transform _rightLeg;
@@ -63,6 +66,7 @@ namespace LastCity
             _familyAlongX = random.Next(2) == 0;
 
             _along = CityLayout.RoadAxes[random.Next(CityLayout.RoadAxes.Length)];
+            _nextPauseIn = 4f + (float)random.NextDouble() * 9f;
             transform.position = ComputePosition();
             transform.rotation = Quaternion.Euler(0f, FacingYaw(), 0f);
 
@@ -134,9 +138,16 @@ namespace LastCity
             {
                 Turn();
             }
-            else if (UnityEngine.Random.value < 0.0015f)
+            else
             {
-                _pauseTimer = 1.5f + UnityEngine.Random.value * 3f;
+                // Пауза отсчитывается в секундах, а не «по кадру»:
+                // так поведение прохожих одинаково при любом FPS.
+                _nextPauseIn -= dt;
+                if (_nextPauseIn <= 0f)
+                {
+                    _nextPauseIn = 5f + UnityEngine.Random.value * 9f;
+                    _pauseTimer = 1.2f + UnityEngine.Random.value * 2.8f;
+                }
             }
 
             transform.position = ComputePosition();

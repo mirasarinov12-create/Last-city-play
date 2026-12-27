@@ -47,7 +47,8 @@ namespace LastCity
             }
 
             State.OwnedCarIndex = index;
-            message = $"Куплена машина «{definition.Name}». Ищи её на парковке автосалона.";
+            GameEvents.RaiseCarPurchased(index);
+            message = $"Куплена машина «{definition.Name}». Она стоит на парковке автосалона.";
             return true;
         }
 

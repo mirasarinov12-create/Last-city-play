@@ -9,6 +9,16 @@ namespace LastCity
     /// </summary>
     public class TrafficSystem : MonoBehaviour
     {
+        /// <summary>Что делает машина сейчас.</summary>
+        private enum TrafficPhase
+        {
+            /// <summary>Едет по своей полосе к перекрёстку.</summary>
+            Approach,
+
+            /// <summary>Проезжает через перекрёсток на новую улицу.</summary>
+            Turning
+        }
+
         /// <summary>Состояние одной машины трафика.</summary>
         private class TrafficAgent
         {
@@ -25,6 +35,15 @@ namespace LastCity
 
             /// <summary>Направление движения: +1 или -1.</summary>
             public int Step = 1;
+
+            /// <summary>Текущая фаза движения.</summary>
+            public TrafficPhase Phase = TrafficPhase.Approach;
+
+            /// <summary>Решено ли, будет ли поворот на текущем перекрёстке.</summary>
+            public bool TurnDecided;
+
+            /// <summary>Планируется ли поворот на текущем перекрёстке.</summary>
+            public bool WillTurn;
         }
 
         public List<VehicleController> Cars { get; } = new List<VehicleController>();
@@ -36,6 +55,9 @@ namespace LastCity
         private readonly List<TrafficLightGroup> _lights = new List<TrafficLightGroup>();
         private Transform _parent;
 
+        /// <summary>Свой генератор случайностей: трафик повторяется одинаково при одном seed.</summary>
+        private System.Random _random = new System.Random(0);
+
         public void Initialize(Transform parent, CityBuilder city)
         {
             _parent = parent;
@@ -46,6 +68,7 @@ namespace LastCity
         public void Spawn(int count, int seed)
         {
             var random = new System.Random(seed);
+            _random = new System.Random(seed + 7919);
             int length = CityLayout.RoadAxes.Length;
 
             for (int i = 0; i < count; i++)
@@ -72,7 +95,7 @@ namespace LastCity
                 };
 
                 agent.NextIndex = agent.Step > 0 ? 0 : length - 1;
-                Vector3 position = Waypoint(agent);
+                Vector3 position = LaneWaypoint(agent);
                 Vector3 forward = agent.AlongX
                     ? new Vector3(agent.Step, 0f, 0f)
                     : new Vector3(0f, 0f, agent.Step);
@@ -87,20 +110,29 @@ namespace LastCity
         /// <summary>Смещение от центра дороги к правой полосе.</summary>
         private static float LaneOffset => GameConfig.RoadHalfWidth - 2.4f;
 
-        /// <summary>Точка, к которой едет машина.</summary>
-        private Vector3 Waypoint(TrafficAgent agent)
+        /// <summary>Центр перекрёстка, к которому едет машина.</summary>
+        private static Vector3 IntersectionPoint(TrafficAgent agent)
         {
-            int length = CityLayout.RoadAxes.Length;
-            float along = CityLayout.RoadAxes[Mathf.Clamp(agent.NextIndex, 0, length - 1)];
+            float along = CityLayout.RoadAxes[Mathf.Clamp(agent.NextIndex, 0, CityLayout.RoadAxes.Length - 1)];
+            float road = CityLayout.RoadAxes[Mathf.Clamp(agent.RoadIndex, 0, CityLayout.RoadAxes.Length - 1)];
+
+            return agent.AlongX ? new Vector3(along, 0.1f, road) : new Vector3(road, 0.1f, along);
+        }
+
+        /// <summary>Точка, к которой едет машина: та же точка, но в её полосе.</summary>
+        private static Vector3 LaneWaypoint(TrafficAgent agent)
+        {
+            float along = CityLayout.RoadAxes[Mathf.Clamp(agent.NextIndex, 0, CityLayout.RoadAxes.Length - 1)];
+            float road = CityLayout.RoadAxes[Mathf.Clamp(agent.RoadIndex, 0, CityLayout.RoadAxes.Length - 1)];
 
             if (agent.AlongX)
             {
                 // Едет вдоль X, дорога задаётся координатой Z.
-                return new Vector3(along, 0.1f, CityLayout.RoadAxes[agent.RoadIndex] + agent.Step * LaneOffset);
+                return new Vector3(along, 0.1f, road + agent.Step * LaneOffset);
             }
 
             // Едет вдоль Z, дорога задаётся координатой X.
-            return new Vector3(CityLayout.RoadAxes[agent.RoadIndex] - agent.Step * LaneOffset, 0.1f, along);
+            return new Vector3(road - agent.Step * LaneOffset, 0.1f, along);
         }
 
         private void Update()
@@ -119,16 +151,50 @@ namespace LastCity
             VehicleController car = agent.Car;
             Vector3 position = car.transform.position;
 
-            float distance = Vector3.Distance(new Vector3(position.x, 0f, position.z),
-                                             new Vector3(Waypoint(agent).x, 0f, Waypoint(agent).z));
+            Vector3 intersection = IntersectionPoint(agent);
 
-            if (distance < 6f)
+            if (agent.Phase == TrafficPhase.Approach)
             {
-                ChooseNext(agent);
+                // Решение о повороте принимается заранее, но сам поворот
+                // выполняется в центре перекрёстка — так машина не срезает угол.
+                if (!agent.TurnDecided && Distance2D(position, intersection) < GameConfig.TrafficTurnDecisionDistance)
+                {
+                    agent.TurnDecided = true;
+                    agent.WillTurn = _random.NextDouble() < GameConfig.TrafficTurnChance;
+                }
+
+                if (agent.WillTurn)
+                {
+                    agent.Phase = TrafficPhase.Turning;
+                }
+                else
+                {
+                    Vector3 lane = LaneWaypoint(agent);
+                    if (Distance2D(position, lane) < GameConfig.TrafficLaneReachDistance)
+                    {
+                        AdvanceStraight(agent);
+                    }
+                }
             }
 
-            Vector3 waypoint = Waypoint(agent);
-            Vector3 toTarget = waypoint - position;
+            Vector3 target;
+            if (agent.Phase == TrafficPhase.Turning)
+            {
+                target = intersection;
+
+                bool passed = Vector3.Dot(intersection - position, car.transform.forward) < 0f;
+                if (passed || Distance2D(position, intersection) < GameConfig.RoadHalfWidth)
+                {
+                    ApplyTurn(agent);
+                    target = LaneWaypoint(agent);
+                }
+            }
+            else
+            {
+                target = LaneWaypoint(agent);
+            }
+
+            Vector3 toTarget = target - position;
             toTarget.y = 0f;
             if (toTarget.sqrMagnitude < 0.01f) return;
 
@@ -152,12 +218,17 @@ namespace LastCity
             {
                 throttle = 0.35f;
             }
+            else if (Mathf.Abs(angle) > 110f)
+            {
+                // Разворот на тупике улицы — едем почти на месте.
+                throttle = 0.2f;
+            }
 
             car.SetAiInput(throttle, steer, brake);
         }
 
-        /// <summary>Выбирает следующий перекрёсток: прямо или поворот.</summary>
-        private void ChooseNext(TrafficAgent agent)
+        /// <summary>Продолжает движение по той же улице.</summary>
+        private void AdvanceStraight(TrafficAgent agent)
         {
             int length = CityLayout.RoadAxes.Length;
             int next = agent.NextIndex + agent.Step;
@@ -167,33 +238,40 @@ namespace LastCity
                 // Дорога кончилась — разворачиваемся.
                 agent.Step = -agent.Step;
                 agent.NextIndex = Mathf.Clamp(agent.NextIndex + agent.Step, 0, length - 1);
+                agent.TurnDecided = false;
+                agent.WillTurn = false;
                 return;
             }
 
-            if (UnityEngine.Random.value >= 0.35f)
-            {
-                agent.NextIndex = next;
-                return;
-            }
+            agent.NextIndex = next;
+            agent.TurnDecided = false;
+            agent.WillTurn = false;
+        }
 
-            // Поворот на поперечную улицу.
-            int newStep = UnityEngine.Random.value < 0.5f ? 1 : -1;
-            int newNext = next + newStep;
+        /// <summary>Поворачивает на поперечную улицу.</summary>
+        private void ApplyTurn(TrafficAgent agent)
+        {
+            int length = CityLayout.RoadAxes.Length;
+
+            int oldRoad = agent.RoadIndex;
+            int oldNext = agent.NextIndex;
+
+            int newStep = _random.Next(2) == 0 ? 1 : -1;
+            int newNext = oldRoad + newStep;
             if (newNext < 0 || newNext >= length)
             {
                 newStep = -newStep;
-                newNext = next + newStep;
-            }
-            if (newNext == next)
-            {
-                agent.NextIndex = next;
-                return;
+                newNext = oldRoad + newStep;
             }
 
-            agent.RoadIndex = next;
+            // Новая дорога — та, которую машина пересекала.
+            agent.RoadIndex = oldNext;
             agent.AlongX = !agent.AlongX;
             agent.Step = newStep;
-            agent.NextIndex = newNext;
+            agent.NextIndex = Mathf.Clamp(newNext, 0, length - 1);
+            agent.Phase = TrafficPhase.Approach;
+            agent.TurnDecided = false;
+            agent.WillTurn = false;
         }
 
         /// <summary>Светофор на перекрёстке, к которому едет машина.</summary>
@@ -201,9 +279,7 @@ namespace LastCity
         {
             if (_lights.Count == 0) return null;
 
-            float x = agent.AlongX ? CityLayout.RoadAxes[agent.NextIndex] : CityLayout.RoadAxes[agent.RoadIndex];
-            float z = agent.AlongX ? CityLayout.RoadAxes[agent.RoadIndex] : CityLayout.RoadAxes[agent.NextIndex];
-            Vector3 target = new Vector3(x, 0f, z);
+            Vector3 target = IntersectionPoint(agent);
 
             TrafficLightGroup best = null;
             float bestDistance = float.MaxValue;
@@ -224,8 +300,7 @@ namespace LastCity
             TrafficLightGroup light = FindLight(agent);
             if (light == null) return false;
 
-            float distance = Vector3.Distance(new Vector3(position.x, 0f, position.z),
-                                             new Vector3(light.transform.position.x, 0f, light.transform.position.z));
+            float distance = Distance2D(position, light.transform.position);
             if (distance > 13f || distance < 5.5f) return false;
 
             // Дорога, по которой едет машина, — это RoadIndex.
@@ -249,13 +324,32 @@ namespace LastCity
             return false;
         }
 
+        /// <summary>
+        /// Машина считается «впереди», только если она в той же полосе:
+        /// иначе трафик реагировал бы на встречные машины и соседние улицы.
+        /// </summary>
         private static bool IsAhead(VehicleController other, Vector3 position, Vector3 forward)
         {
             Vector3 delta = other.transform.position - position;
             delta.y = 0f;
             float distance = delta.magnitude;
             if (distance > 14f || distance < 0.01f) return false;
-            return Vector3.Dot(delta.normalized, forward) >= 0.75f;
+
+            Vector3 direction = delta / distance;
+            if (Vector3.Dot(direction, forward) < 0.75f) return false;
+
+            if (!CityLayout.IsOnRoad(other.transform.position)) return false;
+
+            // Боковое отклонение в метрах: попутная машина в соседней полосе не мешает.
+            Vector3 lateral = direction - forward * Vector3.Dot(direction, forward);
+            return lateral.magnitude * distance <= GameConfig.TrafficLaneCheckWidth;
+        }
+
+        private static float Distance2D(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
         }
 
         /// <summary>Возвращает машину в ряд — после угона или перезагрузки.</summary>

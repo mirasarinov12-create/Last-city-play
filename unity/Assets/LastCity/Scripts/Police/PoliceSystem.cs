@@ -18,6 +18,9 @@ namespace LastCity
         private readonly Dictionary<VehicleController, float> _stuckTimers = new Dictionary<VehicleController, float>();
         private readonly Dictionary<VehicleController, PatrolState> _patrolStates = new Dictionary<VehicleController, PatrolState>();
 
+        /// <summary>Свой генератор случайностей — маршруты патрулей повторяемы.</summary>
+        private System.Random _random = new System.Random(0);
+
         public void Initialize(GameState state, Transform parent)
         {
             _state = state;
@@ -27,6 +30,7 @@ namespace LastCity
         public void SpawnPatrols(int count, int seed)
         {
             var random = new System.Random(seed);
+            _random = new System.Random(seed + 104729);
 
             for (int i = 0; i < count; i++)
             {
@@ -129,9 +133,27 @@ namespace LastCity
 
         private void Chase(VehicleController patrol, Vector3 target, float dt)
         {
-            Vector3 to = target - patrol.transform.position;
+            float distance = Vector3.Distance(patrol.transform.position, target);
+            PatrolState state = GetState(patrol);
+
+            // Вблизи едем напрямую, издалека — по маршруту по улицам,
+            // чтобы патруль не врезался в дома.
+            Vector3 aimPoint = target;
+            if (distance > 22f)
+            {
+                state.RecalculateTimer -= dt;
+                if (state.RecalculateTimer <= 0f || state.Route.Count == 0)
+                {
+                    RecalculateRoute(state, patrol.transform.position, target);
+                    state.RecalculateTimer = 0.75f;
+                }
+
+                aimPoint = NextWaypoint(state, patrol.transform.position);
+            }
+
+            Vector3 to = aimPoint - patrol.transform.position;
             to.y = 0f;
-            float distance = to.magnitude;
+            if (to.sqrMagnitude < 0.01f) return;
 
             Vector3 forward = Vector3.ProjectOnPlane(patrol.transform.forward, Vector3.up).normalized;
             float angle = Vector3.SignedAngle(forward, to.normalized, Vector3.up);
@@ -161,22 +183,19 @@ namespace LastCity
 
         private void Patrol(VehicleController patrol, float dt)
         {
-            if (!_patrolStates.TryGetValue(patrol, out PatrolState state) || state == null)
+            PatrolState state = GetState(patrol);
+
+            if (state.Route.Count == 0 || state.RouteIndex >= state.Route.Count)
             {
-                state = new PatrolState { Target = NextPatrolPoint(patrol.transform.position) };
-                _patrolStates[patrol] = state;
+                // Новый маршрут — к случайному перекрёстку.
+                int column = _random.Next(CityLayout.RoadAxes.Length);
+                int row = _random.Next(CityLayout.RoadAxes.Length);
+                RecalculateRoute(state, patrol.transform.position, RoadGraph.IntersectionPoint(column, row));
             }
 
-            Vector3 to = state.Target - patrol.transform.position;
+            Vector3 waypoint = NextWaypoint(state, patrol.transform.position);
+            Vector3 to = waypoint - patrol.transform.position;
             to.y = 0f;
-
-            if (to.magnitude < 9f)
-            {
-                state.Target = NextPatrolPoint(patrol.transform.position);
-                to = state.Target - patrol.transform.position;
-                to.y = 0f;
-            }
-
             if (to.sqrMagnitude < 0.01f) return;
 
             Vector3 forward = Vector3.ProjectOnPlane(patrol.transform.forward, Vector3.up).normalized;
@@ -187,18 +206,53 @@ namespace LastCity
             patrol.SetAiInput(throttle, steer, false);
         }
 
-        /// <summary>Следующая точка маршрута патруля — случайный перекрёсток.</summary>
-        private Vector3 NextPatrolPoint(Vector3 from)
+        private PatrolState GetState(VehicleController patrol)
         {
-            Vector3 road = CityLayout.NearestRoadPoint(from);
-            int i = UnityEngine.Random.Range(0, CityLayout.RoadAxes.Length);
-            int j = UnityEngine.Random.Range(0, CityLayout.RoadAxes.Length);
-            return new Vector3(CityLayout.RoadAxes[i], 0.1f, CityLayout.RoadAxes[j]);
+            if (!_patrolStates.TryGetValue(patrol, out PatrolState state) || state == null)
+            {
+                state = new PatrolState();
+                _patrolStates[patrol] = state;
+            }
+            return state;
+        }
+
+        private static void RecalculateRoute(PatrolState state, Vector3 from, Vector3 to)
+        {
+            RoadGraph.NearestIntersection(from, out int fromColumn, out int fromRow);
+            RoadGraph.NearestIntersection(to, out int toColumn, out int toRow);
+
+            state.Route.Clear();
+            state.Route.AddRange(RoadGraph.FindRoute(fromColumn, fromRow, toColumn, toRow));
+            state.RouteIndex = 0;
+        }
+
+        /// <summary>Следующая точка маршрута: пройденные пропускаются.</summary>
+        private static Vector3 NextWaypoint(PatrolState state, Vector3 position)
+        {
+            while (state.RouteIndex < state.Route.Count &&
+                   Vector3.Distance(state.Route[state.RouteIndex], position) < 12f)
+            {
+                state.RouteIndex++;
+            }
+
+            if (state.RouteIndex >= state.Route.Count)
+            {
+                return state.Route.Count > 0 ? state.Route[state.Route.Count - 1] : position;
+            }
+
+            return state.Route[state.RouteIndex];
         }
 
         private class PatrolState
         {
-            public Vector3 Target;
+            /// <summary>Маршрут по перекрёсткам.</summary>
+            public readonly List<Vector3> Route = new List<Vector3>();
+
+            /// <summary>Индекс текущей точки маршрута.</summary>
+            public int RouteIndex;
+
+            /// <summary>Когда пересчитать маршрут (при погоне).</summary>
+            public float RecalculateTimer;
         }
     }
 }

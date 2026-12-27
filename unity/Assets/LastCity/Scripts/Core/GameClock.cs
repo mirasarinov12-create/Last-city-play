@@ -30,6 +30,10 @@ namespace LastCity
         {
             _sun = sun;
             _fill = fill;
+
+            // Второй источник — «луна»: он светит сбоку и остаётся включённым ночью.
+            if (_fill != null) _fill.transform.rotation = Quaternion.Euler(52f, 35f, 0f);
+
             ApplyLighting();
         }
 
@@ -45,19 +49,20 @@ namespace LastCity
             // 0.0 — полночь, 6.0 — рассвет, 12.0 — полдень, 18.0 — закат, 22.0 — ночь
             float sunAngle = (Hour - 6f) / 12f * Mathf.PI; // 0..PI в течение дня
             float height = Mathf.Sin(sunAngle);
-            Daylight = Mathf.Clamp01((height + 0.12f) / 0.62f);
+            Daylight = Mathf.Clamp01((height + 0.18f) / 0.55f);
 
             if (_sun != null)
             {
-                _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(6f, 62f, 1f - Daylight), -48f, 0f);
+                // Днём солнце высоко над горизонтом, ночью уходит под него и гаснет.
+                _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(-24f, 74f, Daylight), -48f, 0f);
                 _sun.color = Color.Lerp(_nightSun, _daySun, Daylight);
-                _sun.intensity = Mathf.Lerp(0.18f, 2.1f, Daylight);
+                _sun.intensity = Mathf.Lerp(0f, 2.1f, Daylight);
                 _sun.enabled = _sun.intensity > 0.02f;
             }
 
             if (_fill != null)
             {
-                _fill.intensity = Mathf.Lerp(0.16f, 0.55f, Daylight);
+                _fill.intensity = Mathf.Lerp(0.22f, 0.55f, Daylight);
             }
 
             RenderSettings.ambientLight = Color.Lerp(_nightAmbient, _dayAmbient, Daylight);
