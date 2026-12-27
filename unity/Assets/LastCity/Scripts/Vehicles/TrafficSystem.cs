@@ -64,6 +64,26 @@ namespace LastCity
             if (city != null) _lights.AddRange(city.TrafficLights);
         }
 
+        /// <summary>Убирает все машины трафика — нужно при смене уровня графики.</summary>
+        public void Clear()
+        {
+            foreach (TrafficAgent agent in _agents)
+            {
+                if (agent == null || agent.Car == null) continue;
+                Destroy(agent.Car.gameObject);
+            }
+
+            _agents.Clear();
+            Cars.Clear();
+        }
+
+        /// <summary>Пересоздаёт трафик с нужным количеством машин.</summary>
+        public void Respawn(int count, int seed)
+        {
+            Clear();
+            Spawn(count, seed);
+        }
+
         /// <summary>Создаёт машины трафика на улицах.</summary>
         public void Spawn(int count, int seed)
         {

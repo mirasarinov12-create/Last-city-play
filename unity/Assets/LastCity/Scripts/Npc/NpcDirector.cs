@@ -51,6 +51,25 @@ namespace LastCity
             }
         }
 
+        /// <summary>Убирает всех прохожих — нужно при смене уровня графики.</summary>
+        public void Clear()
+        {
+            foreach (NpcAgent agent in Agents)
+            {
+                if (agent == null) continue;
+                Destroy(agent.gameObject);
+            }
+
+            Agents.Clear();
+        }
+
+        /// <summary>Пересоздаёт прохожих с нужным количеством.</summary>
+        public void Respawn(int count, int seed)
+        {
+            Clear();
+            Spawn(count, seed);
+        }
+
         /// <summary>Все прохожие в радиусе от точки.</summary>
         public List<NpcAgent> Near(Vector3 position, float radius)
         {

@@ -43,12 +43,36 @@ namespace LastCity
             State.OwnedCarIndex = 0;
 
             GameEvents.CarPurchased += OnCarPurchased;
+            GraphicsQuality.Changed += OnQualityChanged;
 
             LoadProgress();
+
+            // Уровень графики применяется до сборки мира: от него зависят
+            // число машин и прохожих, а также настройки рендера.
+            GraphicsQuality.Set(State.Quality);
 
             // Мир строится по кадрам: на слабом телефоне это занимает время,
             // и без экрана загрузки игра выглядит зависшей.
             StartCoroutine(BuildWorldRoutine());
+        }
+
+        /// <summary>Игрок сменил уровень графики — применяем его к живому миру.</summary>
+        private void OnQualityChanged(QualityPreset preset)
+        {
+            State.Quality = preset;
+            ApplySunShadows();
+
+            if (_traffic != null) _traffic.Respawn(GraphicsQuality.TrafficCarCount, 4242);
+            if (_npcs != null) _npcs.Respawn(GraphicsQuality.PedestrianCount, 777);
+        }
+
+        /// <summary>Тени солнца зависят от уровня графики.</summary>
+        private void ApplySunShadows()
+        {
+            if (_clock == null) return;
+
+            Light sun = _clock.Sun;
+            if (sun != null) sun.shadows = GraphicsQuality.SunShadows;
         }
 
         /// <summary>Купленную машину ставим на парковку автосалона.</summary>
@@ -71,6 +95,7 @@ namespace LastCity
 
             BuildCamera();
             BuildLighting();
+            ApplySunShadows();
             _loading.SetProgress(0.06f, "Включаем свет");
             yield return null;
 
@@ -92,14 +117,13 @@ namespace LastCity
             trafficObject.transform.SetParent(_worldRoot, false);
             _traffic = trafficObject.AddComponent<TrafficSystem>();
             _traffic.Initialize(trafficObject.transform, _city);
-            _traffic.Spawn(GameConfig.TrafficCarCount, 4242);
+            _traffic.Spawn(GraphicsQuality.TrafficCarCount, 4242);
 
             // Прохожие.
             var npcObject = new GameObject("Pedestrians");
             npcObject.transform.SetParent(_worldRoot, false);
             _npcs = npcObject.AddComponent<NpcDirector>();
-            int npcCount = Application.isMobilePlatform ? 14 : GameConfig.PedestrianCount;
-            _npcs.Spawn(npcCount, 777);
+            _npcs.Spawn(GraphicsQuality.PedestrianCount, 777);
 
             _loading.SetProgress(0.96f, "Полиция и задания");
             yield return null;
@@ -209,8 +233,8 @@ namespace LastCity
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.62f, 0.68f, 0.76f);
-            RenderSettings.fogStartDistance = 120f;
-            RenderSettings.fogEndDistance = 320f;
+            RenderSettings.fogStartDistance = GraphicsQuality.FogStartDistance;
+            RenderSettings.fogEndDistance = GraphicsQuality.FogEndDistance;
         }
 
         private void BuildPlayer()
@@ -398,6 +422,7 @@ namespace LastCity
             State.Fuel = snapshot.Fuel;
             State.CarHealth = snapshot.CarHealth;
             State.WasInVehicle = snapshot.WasInVehicle;
+            State.Quality = snapshot.Quality;
 
             foreach (string mission in snapshot.CompletedMissions) State.CompletedMissions.Add(mission);
             foreach (string citation in snapshot.Citations) State.CitationLog.Add(citation);

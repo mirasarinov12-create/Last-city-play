@@ -20,6 +20,9 @@ namespace LastCity
         public float Fuel = 40f;
         public float CarHealth = GameConfig.CarHealthMax;
 
+        /// <summary>Уровень графики, выбранный игроком.</summary>
+        public QualityPreset Quality = QualityPreset.Medium;
+
         public readonly HashSet<string> CompletedMissions = new HashSet<string>();
         public readonly List<string> CitationLog = new List<string>();
 
@@ -79,6 +82,7 @@ namespace LastCity
             OwnedCarIndex = -1;
             Fuel = 40f;
             CarHealth = GameConfig.CarHealthMax;
+            Quality = QualityPreset.Medium;
             CompletedMissions.Clear();
             CitationLog.Clear();
             WasInVehicle = false;

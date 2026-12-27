@@ -49,6 +49,11 @@ namespace LastCity
         private PlayerCamera _camera;
 
         private UiButton _cameraButton;
+        private UiButton _qualityButton;
+        private UiButton _fpsButton;
+        private Text _fpsText;
+        private bool _showFps;
+        private float _smoothedFps;
 
         private float _toastTimer;
         private bool _shopOpen;
@@ -119,6 +124,11 @@ namespace LastCity
 
             _speedText = UiFactory.CreateText(_canvas.transform, "Speed", string.Empty, 34, TextAnchor.LowerRight, new Color(1f, 0.9f, 0.5f));
             UiFactory.Place(_speedText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-240f, 240f), new Vector2(200f, 44f));
+
+            // Счётчик кадров: включается в меню, нужен для проверки на телефоне.
+            _fpsText = UiFactory.CreateText(_canvas.transform, "Fps", string.Empty, 24, TextAnchor.UpperLeft, new Color(0.6f, 0.95f, 0.75f));
+            UiFactory.Place(_fpsText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -186f), new Vector2(240f, 32f));
+            _fpsText.gameObject.SetActive(false);
         }
 
         private void BuildPromptArea()
@@ -327,33 +337,71 @@ namespace LastCity
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 540f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 620f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
-            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(500f, 60f));
+            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(560f, 60f));
 
             Text subtitle = UiFactory.CreateText(_menuPanel.transform, "Sub", "ОТКРЫТЫЙ ГОРОД · 3D", 24, TextAnchor.UpperCenter, new Color(0.7f, 0.8f, 0.9f));
-            UiFactory.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(500f, 32f));
+            UiFactory.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(560f, 32f));
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(460f, 330f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 420f));
 
-            CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(460f, 50f), () => CloseMenu());
+            CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(520f, 50f), () => CloseMenu());
 
             _cameraButton = CreateTextButton(_menuList, "Камера: от 3-го лица", new Vector2(0.5f, 1f), new Vector2(0f, -58f),
-                new Vector2(460f, 50f), () => ToggleCamera());
+                new Vector2(520f, 50f), () => ToggleCamera());
             _cameraButton.Label.fontSize = 24;
 
-            CreateTextButton(_menuList, "Автосалон", new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(460f, 50f), () =>
+            CreateTextButton(_menuList, "Автосалон", new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(520f, 50f), () =>
             {
                 CloseMenu();
                 OpenShop();
             });
-            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(460f, 50f), () => SaveGame());
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(460f, 50f), () => ResetProgress());
+            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(520f, 50f), () => SaveGame());
+
+            // Уровень графики: переключается по кругу, удобно на телефоне.
+            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -232f),
+                new Vector2(520f, 50f), () => CycleQuality());
+            _qualityButton.Label.fontSize = 24;
+
+            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -290f),
+                new Vector2(520f, 50f), () => ToggleFpsCounter());
+            _fpsButton.Label.fontSize = 24;
+
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -348f), new Vector2(520f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Переключает уровень графики по кругу: низкое → среднее → высокое.</summary>
+        private void CycleQuality()
+        {
+            GraphicsQuality.Set(GraphicsQuality.Next());
+            if (_state != null) _state.Quality = GraphicsQuality.Current;
+            UpdateQualityButton();
+            OnMessage("Графика: " + GraphicsQuality.Label(GraphicsQuality.Current));
+        }
+
+        private void UpdateQualityButton()
+        {
+            if (_qualityButton == null || _qualityButton.Label == null) return;
+
+            string label = "Графика: " + GraphicsQuality.Label(GraphicsQuality.Current);
+            if (_qualityButton.Label.text != label) _qualityButton.Label.text = label;
+        }
+
+        /// <summary>Счётчик кадров — нужен, чтобы проверить игру на телефоне без редактора.</summary>
+        private void ToggleFpsCounter()
+        {
+            _showFps = !_showFps;
+            if (_fpsText != null) _fpsText.gameObject.SetActive(_showFps);
+            if (_fpsButton != null && _fpsButton.Label != null)
+            {
+                _fpsButton.Label.text = _showFps ? "Счётчик FPS: вкл" : "Счётчик FPS: выкл";
+            }
         }
 
         /// <summary>Переключает вид камеры и обновляет надпись в меню.</summary>
@@ -417,6 +465,8 @@ namespace LastCity
             UpdateClock();
             UpdateToast();
             UpdateCameraButton();
+            UpdateQualityButton();
+            UpdateFpsCounter();
         }
 
         private void OnDestroy()
@@ -468,6 +518,16 @@ namespace LastCity
                 return;
             }
             _speedText.text = $"{Mathf.RoundToInt(current.SpeedKmh)} км/ч";
+        }
+
+        /// <summary>Плавный счётчик кадров — чтобы видеть просадки на телефоне.</summary>
+        private void UpdateFpsCounter()
+        {
+            if (!_showFps || _fpsText == null) return;
+
+            float instant = 1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime);
+            _smoothedFps = Mathf.Lerp(_smoothedFps <= 0f ? instant : _smoothedFps, instant, 0.08f);
+            _fpsText.text = Mathf.RoundToInt(_smoothedFps) + " FPS";
         }
 
         private void UpdateClock()

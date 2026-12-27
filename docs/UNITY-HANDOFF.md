@@ -72,6 +72,8 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 |---|---|
 | Сборка мира из кода (по кадрам) | `Core/GameBootstrap.cs`, `City/CityBuilder.cs` |
 | Экран загрузки | `UI/LoadingScreen.cs` |
+| Уровни графики (низкое/среднее/высокое) | `Core/GraphicsQuality.cs` |
+| Счётчик кадров | `UI/HudController.cs` |
 | Камера: третье лицо **и первое лицо** | `Player/PlayerCamera.cs`, `Player/PlayerAvatar.cs` |
 | Движение игрока | `Player/PlayerController.cs` |
 | Взаимодействие (E) и выход из машины (F) | `Player/PlayerInteractor.cs`, `Player/Interactable.cs` |

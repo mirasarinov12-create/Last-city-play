@@ -25,6 +25,8 @@ namespace LastCity
             public int ownedCarIndex;
             public float fuel;
             public float carHealth;
+            // Старые сохранения не содержат этого поля — для них остаётся среднее качество.
+            public int quality = (int)QualityPreset.Medium;
             public string[] completedMissions = Array.Empty<string>();
             public string[] citations = Array.Empty<string>();
             public bool wasInVehicle;
@@ -53,6 +55,7 @@ namespace LastCity
                 ownedCarIndex = state.OwnedCarIndex,
                 fuel = state.Fuel,
                 carHealth = state.CarHealth,
+                quality = (int)state.Quality,
                 completedMissions = new List<string>(state.CompletedMissions).ToArray(),
                 citations = state.CitationLog.ToArray(),
                 wasInVehicle = state.WasInVehicle,
@@ -122,6 +125,7 @@ namespace LastCity
                     OwnedCarIndex = data.ownedCarIndex,
                     Fuel = data.fuel,
                     CarHealth = data.carHealth,
+                    Quality = (QualityPreset)Mathf.Clamp(data.quality, (int)QualityPreset.Low, (int)QualityPreset.High),
                     CompletedMissions = data.completedMissions ?? Array.Empty<string>(),
                     Citations = data.citations ?? Array.Empty<string>(),
                     WasInVehicle = data.wasInVehicle,
@@ -165,6 +169,7 @@ namespace LastCity
         public int OwnedCarIndex;
         public float Fuel;
         public float CarHealth;
+        public QualityPreset Quality = QualityPreset.Medium;
         public string[] CompletedMissions = Array.Empty<string>();
         public string[] Citations = Array.Empty<string>();
         public bool WasInVehicle;

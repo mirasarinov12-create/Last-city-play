@@ -26,6 +26,9 @@ namespace LastCity
 
         public bool IsNight => Daylight < 0.28f;
 
+        /// <summary>Солнце сцены: к нему применяются тени из настроек графики.</summary>
+        public Light Sun => _sun;
+
         public void Configure(Light sun, Light fill)
         {
             _sun = sun;

@@ -132,6 +132,28 @@ requireText(loading, /_fill\.fillAmount = clamped/, 'полоса загрузк
 requireText(loading, /Image\.Type\.Filled/, 'прогресс рисуется заполняемой полосой');
 requireText(loading, /Destroy\(_canvas\.gameObject\)/, 'экран загрузки освобождается после сборки мира');
 
+// ---------------------------------------------------------------- графика и производительность
+
+const quality = read('Scripts/Core/GraphicsQuality.cs');
+requireText(quality, /public enum QualityPreset/, 'есть уровни графики');
+requireText(quality, /ScalableBufferManager\.ResizeBuffers\(/, 'уровень графики меняет масштаб рендера');
+requireText(quality, /Application\.targetFrameRate = 30/, 'на низком уровне игра ограничена 30 кадрами');
+requireText(quality, /LightShadows\.None/, 'на низком уровне тени отключаются');
+requireText(quality, /public static int TrafficCarCount/, 'число машин зависит от уровня графики');
+requireText(quality, /public static int PedestrianCount/, 'число прохожих зависит от уровня графики');
+
+requireText(bootstrap, /GraphicsQuality\.Changed \+= OnQualityChanged/, 'смена графики подхватывается миром');
+requireText(bootstrap, /_traffic\.Respawn\(GraphicsQuality\.TrafficCarCount/, 'смена графики пересоздаёт трафик');
+requireText(bootstrap, /_npcs\.Respawn\(GraphicsQuality\.PedestrianCount/, 'смена графики пересоздаёт прохожих');
+requireText(bootstrap, /State\.Quality = snapshot\.Quality/, 'уровень графики восстанавливается из сохранения');
+
+const state = read('Scripts/Core/GameState.cs');
+requireText(state, /public QualityPreset Quality/, 'уровень графики хранится в состоянии игрока');
+
+const hudMenu = read('Scripts/UI/HudController.cs');
+requireText(hudMenu, /private void CycleQuality\(\)/, 'уровень графики переключается в меню');
+requireText(hudMenu, /private void ToggleFpsCounter\(\)/, 'в меню есть счётчик кадров для проверки на телефоне');
+
 // ---------------------------------------------------------------- итог
 
 if (failures.length > 0) {
