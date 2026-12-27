@@ -15,7 +15,7 @@ python3 -m http.server 8000
 ## Тесты
 
 ```bash
-node --test tests/*.test.mjs   # 173 юнит-теста (Node 22)
+node --test tests/*.test.mjs   # 176 юнит-тестов (Node 22)
 npm ci && npx playwright install chromium   # один раз, для браузерных тестов
 npm run test:e2e               # 2 браузерных smoke-теста (Playwright)
 ```

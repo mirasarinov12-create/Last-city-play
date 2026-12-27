@@ -125,7 +125,7 @@ test('touch joystick derives center and radius from its rendered rect', () => {
   assert.ok(!html.includes('(e.clientX-r.left-60)/45'));
 });
 
-const sanitizeMissionSave = extractFn(/function sanitizeMissionSave\(v\)\{[^\n]+\}/, 'sanitizeMissionSave');
+const sanitizeMissionSave = extractFn(/function sanitizeMissionSave\(v,defs\)\{[^\n]+\}/, 'sanitizeMissionSave');
 const savedMissionMatch = html.match(/function savedMissionState\(saved,defs\)\{[^\n]+\}/);
 assert.ok(savedMissionMatch, 'game source must define savedMissionState');
 const savedMissionState = new Function(`${sanitizeMissionSave.toString()}\n${savedMissionMatch[0]}; return savedMissionState;`)();
@@ -140,6 +140,43 @@ test('mission save sanitizer keeps only well-formed progress', () => {
   assert.equal(sanitizeMissionSave({ name: 'Доставка', left: [] }), null);
   assert.equal(sanitizeMissionSave({ name: 'Доставка' }), null);
   assert.equal(sanitizeMissionSave({ name: 'Доставка', left: [[0, 0]], time: 'soon' }).time, 0);
+});
+
+test('mission save sanitizer rejects unknown mission names when definitions are known', () => {
+  const defs = [{ n: 'Доставка' }, { n: 'Такси' }, null];
+  assert.equal(sanitizeMissionSave({ name: 'Нет такой миссии', left: [[0, 0]] }, defs), null);
+  assert.equal(sanitizeMissionSave({ name: '', left: [[0, 0]] }, defs), null);
+  assert.equal(sanitizeMissionSave({ name: 'Доставка', left: [[0, 0]] }, []), null);
+  assert.deepEqual(
+    sanitizeMissionSave({ name: 'Такси', left: [[1, 2]], time: 5 }, defs),
+    { name: 'Такси', left: [[1, 2]], time: 5 },
+  );
+});
+
+test('mission save sanitizer tolerates corrupted saves and missing definitions without throwing', () => {
+  const defs = [{ n: 'Доставка' }];
+  const corrupted = [undefined, null, 42, 'Доставка', [], {}, { name: 3, left: [[0, 0]] }, { name: 'Доставка' }, { name: 'Доставка', left: 'x' }, { name: '   ', left: [[0, 0]] }];
+  for (const value of corrupted) {
+    assert.doesNotThrow(() => sanitizeMissionSave(value, defs));
+    assert.equal(sanitizeMissionSave(value, defs), null);
+    assert.doesNotThrow(() => sanitizeMissionSave(value));
+    assert.equal(sanitizeMissionSave(value), null);
+  }
+  // Save.load() runs before mission definitions exist, so the one-argument
+  // call must stay shape-only and never throw on an unknown (but well-formed)
+  // name; the name is then rejected by savedMissionState() at restore time.
+  assert.deepEqual(
+    sanitizeMissionSave({ name: 'Нет такой миссии', left: [[0, 0]], time: 3 }),
+    { name: 'Нет такой миссии', left: [[0, 0]], time: 3 },
+  );
+  assert.equal(savedMissionState({ name: 'Нет такой миссии', left: [[0, 0]] }, defs), null);
+  assert.equal(savedMissionState({ name: '', left: [[0, 0]] }, defs), null);
+});
+
+test('mission restore validates saved names against known definitions in the game source', () => {
+  assert.ok(html.includes('function sanitizeMissionSave(v,defs){'));
+  assert.ok(html.includes('const clean=sanitizeMissionSave(saved,defs)'));
+  assert.ok(html.includes('s.mission=sanitizeMissionSave(s.mission)'));
 });
 
 test('saved mission state restores remaining points, stage and timer', () => {
