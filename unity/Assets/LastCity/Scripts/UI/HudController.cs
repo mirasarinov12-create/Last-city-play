@@ -170,13 +170,13 @@ namespace LastCity
             _carPreviewStats = UiFactory.CreateText(previewPanel.transform, "VehicleStats", string.Empty, 21, TextAnchor.MiddleCenter, new Color(0.75f, 0.82f, 0.9f));
             UiFactory.Place(_carPreviewStats.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -445f), new Vector2(690f, 34f));
 
-            _buySelectedCarButton = CreateTextButton(previewPanel.transform, "КУПИТЬ АВТОМОБИЛЬ", new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(420f, 58f),
+            _buySelectedCarButton = CreateTextButton(previewPanel.transform, "КУПИТЬ АВТОМОБИЛЬ", new Vector2(0f, 1f), new Vector2(165f, -462f), new Vector2(420f, 58f),
                 () => BuySelectedCar());
             _buySelectedCarButton.Label.alignment = TextAnchor.MiddleCenter;
             _buySelectedCarButton.Label.fontSize = 26;
             _buySelectedCarButton.Background.color = new Color(0.12f, 0.36f, 0.27f, 1f);
 
-            UiButton close = CreateTextButton(_shopPanel.transform, "ЗАКРЫТЬ", new Vector2(0f, 0f), new Vector2(30f, 28f), new Vector2(250f, 58f),
+            UiButton close = CreateTextButton(_shopPanel.transform, "ЗАКРЫТЬ", new Vector2(0f, 1f), new Vector2(30f, -672f), new Vector2(250f, 58f),
                 () => CloseShop());
             close.Label.alignment = TextAnchor.MiddleCenter;
             close.Label.fontSize = 25;
