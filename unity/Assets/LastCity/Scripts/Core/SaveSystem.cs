@@ -90,11 +90,10 @@ namespace LastCity
         {
             snapshot = null;
 
-            if (!TryReadFile(SavePath, out snapshot)) return false;
-            if (snapshot != null) return true;
+            if (TryReadFile(SavePath, out snapshot) && snapshot != null) return true;
 
-            Debug.LogWarning("[LAST CITY] Файл сохранения повреждён, пробуем резервную копию.");
-            return TryReadFile(BackupPath, out snapshot);
+            Debug.LogWarning("[LAST CITY] Основное сохранение недоступно или повреждено, пробуем резервную копию.");
+            return TryReadFile(BackupPath, out snapshot) && snapshot != null;
         }
 
         private static bool TryReadFile(string path, out SaveSnapshot snapshot)
