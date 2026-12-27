@@ -50,22 +50,43 @@ namespace LastCity.EditorTools
 
         private static void RunSetup(bool verbose)
         {
-            try
+            // Каждый шаг выполняется отдельно: если, например, URP недоступен,
+            // настройки игрока и сборки всё равно должны примениться.
+            RunStep("папки", () =>
             {
                 EnsureFolder("Assets/LastCity");
                 EnsureFolder(SettingsFolder);
-                CreateUrpAssets();
-                ConfigurePlayerSettings();
-                ConfigureBuildSettings();
-                CreateScene(false);
+            });
+
+            RunStep("URP", CreateUrpAssets);
+            RunStep("шейдеры", AddAlwaysIncludedShaders);
+            RunStep("настройки игрока", ConfigurePlayerSettings);
+            RunStep("сцены сборки", ConfigureBuildSettings);
+            RunStep("сцена", () => CreateScene(false));
+
+            try
+            {
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
-
-                if (verbose) Debug.Log("[LAST CITY] Настройка проекта завершена.");
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[LAST CITY] Автонастройка не завершилась: {e.Message}");
+                Debug.LogWarning($"[LAST CITY] Не удалось сохранить настройки: {e.Message}");
+            }
+
+            if (verbose) Debug.Log("[LAST CITY] Настройка проекта завершена.");
+        }
+
+        /// <summary>Выполняет один шаг настройки и не даёт ему сломать остальные.</summary>
+        private static void RunStep(string name, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Шаг настройки «{name}» не выполнен: {e.Message}");
             }
         }
 
@@ -121,7 +142,6 @@ namespace LastCity.EditorTools
 
             AssetDatabase.CreateAsset(urpAsset, UrpAssetPath);
             AssignRenderPipeline(urpAsset);
-            AddAlwaysIncludedShaders();
         }
 
         private static void EnsureShaderResources(ScriptableObject rendererData, Type rendererDataType)
@@ -209,30 +229,95 @@ namespace LastCity.EditorTools
                 PlayerSettings.companyName = "LastCity Studio";
                 PlayerSettings.bundleVersion = "0.1.0";
                 PlayerSettings.colorSpace = ColorSpace.Linear;
-                PlayerSettings.defaultScreenOrientation = UIOrientation.AutoRotation;
-                PlayerSettings.allowedAutorotateToPortrait = true;
-                PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-                PlayerSettings.allowedAutorotateToLandscapeRight = true;
                 PlayerSettings.runInBackground = true;
                 PlayerSettings.resizableWindow = true;
+                PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+                PlayerSettings.defaultScreenWidth = 1920;
+                PlayerSettings.defaultScreenHeight = 1080;
+                PlayerSettings.defaultIsNativeResolution = false;
+                PlayerSettings.gpuSkinning = true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"[LAST CITY] Часть настроек игрока не применилась: {e.Message}");
             }
 
+            // Многопоточность на мобильных — заметно поднимает FPS.
+            TryPlayerSetting(() => PlayerSettings.SetMobileMTRendering(NamedBuildTarget.Android, true));
+
+            // Игра рассчитана на горизонтальный экран — на телефоне удобнее ездить так.
+            TryPlayerSetting(() =>
+            {
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+                PlayerSettings.allowedAutorotateToPortrait = false;
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+                PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+                PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            });
+
             TrySetIdentifier("Android", "com.lastcity.game");
             TrySetIdentifier("Standalone", "com.lastcity.game");
 
-            try
+            ConfigureAndroid();
+            ConfigureWindows();
+        }
+
+        private static void ConfigureAndroid()
+        {
+            TryPlayerSetting(() =>
             {
                 PlayerSettings.Android.bundleVersionCode = 1;
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+                PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
-            }
-            catch
+                PlayerSettings.Android.androidTVCompatibility = false;
+            });
+
+            // IL2CPP — обязателен для Android в магазинах.
+            TryPlayerSetting(() => PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP));
+            TryPlayerSetting(() => PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release));
+            TryPlayerSetting(() => PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Low));
+            TryPlayerSetting(() => PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Android, ApiCompatibilityLevel.NET_Standard_2_0));
+
+            // Графика: сначала Vulkan, при его отсутствии — OpenGL ES 3.
+            TryPlayerSetting(() =>
             {
-                // Модуль Android может быть не установлен — это не ошибка.
+                PlayerSettings.SetUseDefaultGraphicsAPIs(NamedBuildTarget.Android, false);
+                PlayerSettings.SetGraphicsAPIs(NamedBuildTarget.Android, new[]
+                {
+                    GraphicsDeviceType.Vulkan,
+                    GraphicsDeviceType.OpenGLES3
+                });
+            });
+        }
+
+        private static void ConfigureWindows()
+        {
+            TryPlayerSetting(() => PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP));
+            TryPlayerSetting(() => PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Low));
+            TryPlayerSetting(() => PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard_2_0));
+
+            TryPlayerSetting(() =>
+            {
+                PlayerSettings.SetUseDefaultGraphicsAPIs(NamedBuildTarget.Standalone, false);
+                PlayerSettings.SetGraphicsAPIs(NamedBuildTarget.Standalone, new[]
+                {
+                    GraphicsDeviceType.Direct3D11,
+                    GraphicsDeviceType.Vulkan
+                });
+            });
+        }
+
+        /// <summary>Выполняет настройку и молча переживает её отсутствие в этой версии Unity.</summary>
+        private static void TryPlayerSetting(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LAST CITY] Настройка не применилась: {e.Message}");
             }
         }
 

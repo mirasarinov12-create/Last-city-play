@@ -29,6 +29,10 @@ crashlytics-build.properties
 *.x86_64
 *.app
 
+# URP-ассеты создаются скриптом LAST CITY → Настроить проект при первом
+# открытии проекта. В репозитории их нет, чтобы не расходились настройки рендера.
+Assets/LastCity/Settings/
+
 # IDE
 .vs/
 .idea/
