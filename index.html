@@ -721,13 +721,58 @@ const finish=paintDamageValues(S.dmg[c.i]||0);c.paint.clearcoat=finish.clearcoat
 c.wheels.forEach((w,n)=>{w.rotation.order='YXZ';w.rotation.x+=f*dt/.48;w.rotation.y=n%2?-c.steer*.5/(1+Math.abs(f)/40):0;const side=n<2?-1:1,front=n%2===0?1:-1,wx=p.x+Math.cos(c.a)*side*.92+Math.sin(c.a)*front*1.15,wz=p.z-Math.sin(c.a)*side*.92+Math.cos(c.a)*front*1.15,rough=(Math.sin(wx*.83)*Math.sin(wz*.61)+Math.sin((wx+wz)*.37)*.35)*.045,state=stepSuspension(w.userData.suspensionOffset||0,w.userData.suspensionVelocity||0,rough,dt);w.userData.suspensionOffset=state.offset;w.userData.suspensionVelocity=state.velocity;w.position.y=w.userData.restY+state.offset})}
 
 /* ===== Player Controller ===== */
-const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),torsoG=cap(.3,.45),legG=cap(.15,.66),armG=cap(.11,.62),headG=new THREE.SphereGeometry(.26,16,12),hairG=new THREE.SphereGeometry(.285,16,8,0,PI*2,0,PI*.52),pick=a=>a[Math.random()*a.length|0];
+function createTorsoMeshData(){
+ const profile=[
+  [-.50,.15,.13],
+  [-.42,.23,.17],
+  [-.28,.25,.18],
+  [-.12,.21,.155],
+  [.07,.24,.17],
+  [.24,.31,.195],
+  [.36,.32,.185],
+  [.46,.15,.135]
+ ];
+ const sides=10,positions=[],indices=[],uvs=[];
+ for(let ring=0;ring<profile.length;ring++){
+  const[y,rx,rz]=profile[ring];
+  for(let side=0;side<sides;side++){
+   const angle=side/sides*Math.PI*2;
+   positions.push(Math.cos(angle)*rx,y,Math.sin(angle)*rz);
+   uvs.push(side/sides,ring/(profile.length-1));
+  }
+ }
+ for(let ring=0;ring<profile.length-1;ring++){
+  for(let side=0;side<sides;side++){
+   const current=ring*sides+side,next=ring*sides+(side+1)%sides;
+   const upper=current+sides,upperNext=next+sides;
+   indices.push(current,upper,upperNext,current,upperNext,next);
+  }
+ }
+ const bottomCenter=positions.length/3;
+ positions.push(0,profile[0][0],0);
+ uvs.push(.5,0);
+ const topCenter=positions.length/3,topRing=(profile.length-1)*sides;
+ positions.push(0,profile[profile.length-1][0],0);
+ uvs.push(.5,1);
+ for(let side=0;side<sides;side++){
+  const next=(side+1)%sides;
+  indices.push(bottomCenter,side,next);
+  indices.push(topCenter,topRing+next,topRing+side);
+ }
+ return{positions,indices,uvs};
+}
+const torsoData=createTorsoMeshData(),torsoG=new THREE.BufferGeometry();
+torsoG.setAttribute('position',new THREE.Float32BufferAttribute(torsoData.positions,3));
+torsoG.setAttribute('uv',new THREE.Float32BufferAttribute(torsoData.uvs,2));
+torsoG.setIndex(torsoData.indices);
+torsoG.computeVertexNormals();
+const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10),legG=cap(.15,.66),armG=cap(.11,.62),headG=new THREE.SphereGeometry(.26,16,12),hairG=new THREE.SphereGeometry(.285,16,8,0,PI*2,0,PI*.52),pick=a=>a[Math.random()*a.length|0];
 const faceWhite=M(0xf1eee5,.55),eyeDark=M(0x17191d,.4),mouthDark=M(0x713f3b,.8),shoeMat=M(0x171b22,.82),soleMat=M(0x090b10,.95);
 function person(shirt,pants){
  const g=new THREE.Group(),limbs=[],skin=M(pick([0xe0ac82,0xc68642,0x8d5524,0xf1c9a5])),shirtMat=M(shirt),pantsMat=M(pants);
  const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
  // Torso, neck and head keep the existing scale so collision and camera offsets remain valid.
- add(torsoG,shirtMat,0,1.48,0).scale.set(.98,1,.72);
+ add(torsoG,shirtMat,0,1.48,0);
  add(new THREE.CylinderGeometry(.105,.125,.2,10),skin,0,1.91,0);
  add(headG,skin,0,2.2,.015).scale.set(.96,1.04,.92);
  add(hairG,M(pick([0x211912,0x49301f,0x111111,0x8a603b])),0,2.24,-.03).rotation.x=-.25;
@@ -742,9 +787,9 @@ function person(shirt,pants){
  // Hoodie collar, front zip and pocket seams add definition without changing the silhouette.
  add(unit,shirtMat,-.09,1.84,.145).rotation.z=-.32;
  add(unit,shirtMat,.09,1.84,.145).rotation.z=.32;
- add(unit,M(0xb8c3ce,.6),0,1.48,.218).scale.set(.018,.58,.012);
- add(unit,M(0x273342,.8),-.13,1.43,.205).scale.set(.12,.16,.018);
- add(unit,M(0x273342,.8),.13,1.43,.205).scale.set(.12,.16,.018);
+ add(unit,M(0xb8c3ce,.6),0,1.48,.165).scale.set(.018,.58,.012);
+ add(unit,M(0x273342,.8),-.13,1.43,.155).scale.set(.12,.16,.018);
+ add(unit,M(0x273342,.8),.13,1.43,.155).scale.set(.12,.16,.018);
  // Four animated limb pivots stay in the same order used by the existing walk cycle.
  for(const[x,y,geo,c]of[[-.17,1.05,legG,pantsMat],[.17,1.05,legG,pantsMat],[-.42,1.8,armG,shirtMat],[.42,1.8,armG,shirtMat]]){
   const l=new THREE.Group();l.position.set(x,y,0);
