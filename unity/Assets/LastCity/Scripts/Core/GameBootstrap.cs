@@ -192,6 +192,12 @@ namespace LastCity
         /// <summary>Создаёт (или пересоздаёт) машину игрока на парковке автосалона.</summary>
         public void SpawnPlayerCar(int definitionIndex)
         {
+            // Не уничтожаем машину, пока игрок находится внутри неё.
+            if (_playerCar != null && _interactor != null && _interactor.CurrentVehicle == _playerCar)
+            {
+                _interactor.ExitVehicle();
+            }
+
             if (_playerCar != null)
             {
                 if (_traffic != null) _traffic.Obstacles.Remove(_playerCar);

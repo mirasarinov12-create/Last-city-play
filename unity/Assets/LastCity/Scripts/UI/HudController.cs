@@ -395,6 +395,11 @@ namespace LastCity
             string message;
             if (_economy.BuyCar(index, out message))
             {
+                // Покупка сразу заменяет принадлежащую игроку машину в мире.
+                if (GameBootstrap.Instance != null)
+                {
+                    GameBootstrap.Instance.SpawnPlayerCar(_state.OwnedCarIndex);
+                }
                 OnMessage(message);
                 RefreshShop();
             }
