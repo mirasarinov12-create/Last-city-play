@@ -68,6 +68,35 @@ namespace LastCity
         /// <summary>Насколько далеко от центра машины ищется объект взаимодействия.</summary>
         public const float InteractCarReach = 8f;
 
+        // ---------- Городские события ----------
+        /// <summary>Через сколько секунд после старта появляется первое событие.</summary>
+        public const float CityEventFirstDelay = 25f;
+
+        /// <summary>Минимальная пауза между событиями.</summary>
+        public const float CityEventMinInterval = 50f;
+
+        /// <summary>Максимальная пауза между событиями.</summary>
+        public const float CityEventMaxInterval = 95f;
+
+        // ---------- Сигнал ----------
+        /// <summary>На каком расстоянии прохожие слышат сигнал.</summary>
+        public const float HornReactionRadius = 18f;
+
+        /// <summary>Ближе этого расстояния прохожие отходят от машины.</summary>
+        public const float HornDodgeDistance = 7.5f;
+
+        /// <summary>Сколько секунд прохожий отходит в сторону.</summary>
+        public const float HornDodgeDuration = 2.4f;
+
+        /// <summary>Сколько секунд прохожий смотрит на машину.</summary>
+        public const float HornLookDuration = 1.5f;
+
+        /// <summary>Скорость, с которой прохожий отходит в сторону.</summary>
+        public const float HornDodgeSpeed = 2.2f;
+
+        /// <summary>Пауза между сигналами, чтобы сигнал не срабатывал каждый кадр.</summary>
+        public const float HornCooldown = 0.8f;
+
         // ---------- NPC ----------
         public const int PedestrianCount = 26;
         public const int TrafficCarCount = 8;

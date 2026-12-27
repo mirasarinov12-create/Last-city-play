@@ -84,6 +84,8 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Задания (4 штуки, $500–$1000) | `Missions/MissionCatalog.cs`, `Missions/MissionManager.cs` |
 | Деньги, ремонт, заправка, лечение | `Economy/EconomyService.cs` |
 | Сервисные точки (5 типов) | `City/ServicePoint.cs`, `City/ServicePointBehaviour.cs` |
+| Городские события (5 типов) | `City/CityEventDefinition.cs`, `City/CityEventSystem.cs` |
+| Реакция прохожих на сигнал | `Npc/NpcAgent.cs`, `Npc/NpcDirector.cs` |
 | HUD, мини-карта, магазин | `UI/HudController.cs`, `UI/MinimapRenderer.cs` |
 | 3D-витрина в автосалоне | `UI/CarShowroom.cs` |
 | Мобильный ввод | `UI/MobileControls.cs`, `Input/InputService.cs` |

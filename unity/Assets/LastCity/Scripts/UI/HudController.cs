@@ -22,6 +22,7 @@ namespace LastCity
         private Text _clockText;
         private Text _wantedText;
         private Text _missionText;
+        private Text _eventText;
         private Text _promptText;
         private Text _toastText;
         private Text _speedText;
@@ -45,6 +46,7 @@ namespace LastCity
         private GameState _state;
         private EconomyService _economy;
         private MissionManager _missions;
+        private CityEventSystem _cityEvents;
         private PlayerInteractor _interactor;
         private PlayerCamera _camera;
 
@@ -59,11 +61,12 @@ namespace LastCity
         private bool _shopOpen;
         private bool _menuOpen;
 
-        public void Initialize(GameState state, EconomyService economy, MissionManager missions)
+        public void Initialize(GameState state, EconomyService economy, MissionManager missions, CityEventSystem cityEvents = null)
         {
             _state = state;
             _economy = economy;
             _missions = missions;
+            _cityEvents = cityEvents;
 
             _canvas = UiFactory.CreateCanvas("HUD", transform, 10);
             BuildTopBar();
@@ -121,6 +124,9 @@ namespace LastCity
 
             _missionText = UiFactory.CreateText(_canvas.transform, "Mission", string.Empty, 28, TextAnchor.UpperCenter, new Color(0.65f, 0.9f, 1f));
             UiFactory.Place(_missionText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(760f, 40f));
+
+            _eventText = UiFactory.CreateText(_canvas.transform, "CityEvent", string.Empty, 24, TextAnchor.UpperCenter, new Color(1f, 0.82f, 0.45f));
+            UiFactory.Place(_eventText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(760f, 34f));
 
             _speedText = UiFactory.CreateText(_canvas.transform, "Speed", string.Empty, 34, TextAnchor.LowerRight, new Color(1f, 0.9f, 0.5f));
             UiFactory.Place(_speedText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-240f, 240f), new Vector2(200f, 44f));
@@ -461,6 +467,7 @@ namespace LastCity
 
             UpdatePrompt();
             UpdateMission();
+            UpdateCityEvent();
             UpdateSpeed();
             UpdateClock();
             UpdateToast();
@@ -507,6 +514,13 @@ namespace LastCity
         {
             if (_missions == null) return;
             _missionText.text = _missions.StatusLine();
+        }
+
+        /// <summary>Строка активного городского события.</summary>
+        private void UpdateCityEvent()
+        {
+            if (_eventText == null) return;
+            _eventText.text = _cityEvents != null ? _cityEvents.StatusLine() : string.Empty;
         }
 
         private void UpdateSpeed()

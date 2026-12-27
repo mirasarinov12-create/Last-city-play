@@ -154,6 +154,37 @@ const hudMenu = read('Scripts/UI/HudController.cs');
 requireText(hudMenu, /private void CycleQuality\(\)/, 'уровень графики переключается в меню');
 requireText(hudMenu, /private void ToggleFpsCounter\(\)/, 'в меню есть счётчик кадров для проверки на телефоне');
 
+// ---------------------------------------------------------------- городские события и сигнал
+
+const cityEvents = read('Scripts/City/CityEventSystem.cs');
+requireText(cityEvents, /public class CityEventMarker : Interactable/, 'событие отмечается столбом, с которым можно взаимодействовать');
+requireText(cityEvents, /public void Complete\(CityEventDefinition definition\)/, 'событие можно выполнить');
+requireText(cityEvents, /_state\.AddMoney\(definition\.Reward\)/, 'за событие платят деньгами');
+requireText(cityEvents, /_state\.Heal\(definition\.Heal\)/, 'часть событий восстанавливает здоровье');
+requireText(cityEvents, /private Vector3 RoadPosition\(\)/, 'событие умеет ставиться на улице');
+requireText(cityEvents, /private Vector3 PlazaPosition\(\)/, 'событие умеет ставиться в парке');
+
+const eventCatalog = read('Scripts/City/CityEventDefinition.cs');
+requireText(eventCatalog, /Id = "cargo"/, 'есть событие с потерянным грузом');
+requireText(eventCatalog, /Id = "busker"/, 'есть событие с уличным музыкантом');
+requireText(eventCatalog, /Id = "parcel"/, 'есть событие с забытой сумкой');
+requireText(eventCatalog, /Id = "roadside"/, 'есть событие с помощью водителю');
+requireText(eventCatalog, /Id = "market"/, 'есть событие с уличной ярмаркой');
+
+const npcAgent = read('Scripts/Npc/NpcAgent.cs');
+requireText(npcAgent, /public void ReactToHorn\(Vector3 hornPosition, Vector3 hornDirection\)/, 'прохожие реагируют на сигнал');
+requireText(npcAgent, /GameConfig\.HornDodgeDuration/, 'прохожие отходят в сторону на несколько секунд');
+
+const npcDirector = read('Scripts/Npc/NpcDirector.cs');
+requireText(npcDirector, /GameEvents\.Horn \+= OnHorn/, 'директор прохожих слышит сигнал');
+
+const vehicle = read('Scripts/Vehicles/VehicleController.cs');
+requireText(vehicle, /GameEvents\.RaiseHorn\(transform\.position, transform\.forward\)/, 'машина игрока подаёт сигнал');
+requireText(vehicle, /if \(!IsPlayerControlled \|\| !InputService\.Horn\) return;/, 'сигнал работает только из машины игрока');
+
+const hudEvents = read('Scripts/UI/HudController.cs');
+requireText(hudEvents, /private void UpdateCityEvent\(\)/, 'в интерфейсе видно активное городское событие');
+
 // ---------------------------------------------------------------- итог
 
 if (failures.length > 0) {

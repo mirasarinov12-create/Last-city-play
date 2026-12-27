@@ -29,6 +29,15 @@ namespace LastCity
         private float _phase;
         private float _lookTimer;
 
+        /// <summary>Сколько ещё длится реакция на сигнал.</summary>
+        private float _reactTimer;
+
+        /// <summary>Куда прохожий отходит (или куда смотрит).</summary>
+        private Vector3 _reactDirection;
+
+        /// <summary>Реакция — посмотреть, а не отойти.</summary>
+        private bool _reactLook;
+
         public override string Prompt => "Поговорить с " + (Profile != null ? Profile.Name : "прохожим");
 
         public override float Priority => 1f;
@@ -52,6 +61,46 @@ namespace LastCity
             };
             int index = Mathf.Abs(name.GetHashCode()) % lines.Length;
             return lines[index];
+        }
+
+        /// <summary>
+        /// Реакция на сигнал рядом с машиной: кто-то отходит в сторону,
+        /// кто-то просто поворачивается и смотрит.
+        /// </summary>
+        public void ReactToHorn(Vector3 hornPosition, Vector3 hornDirection)
+        {
+            Vector3 delta = transform.position - hornPosition;
+            delta.y = 0f;
+            float distance = delta.magnitude;
+            if (distance > GameConfig.HornReactionRadius || distance < 0.01f) return;
+
+            Vector3 forward = hornDirection;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
+            forward.Normalize();
+
+            float ahead = Vector3.Dot(delta, forward);
+            float side = Vector3.Dot(delta, new Vector3(forward.z, 0f, -forward.x));
+            bool isGroup = Profile != null && Profile.Role == NpcRole.Group;
+
+            bool shouldDodge = distance < GameConfig.HornDodgeDistance ||
+                               (ahead > 0f && ahead < 13f && Mathf.Abs(side) < 3.4f);
+
+            if (shouldDodge && !isGroup)
+            {
+                // Отходят в сторону от машины.
+                float sign = side >= 0f ? 1f : -1f;
+                _reactDirection = new Vector3(forward.z * sign, 0f, -forward.x * sign);
+                _reactLook = false;
+                _reactTimer = GameConfig.HornDodgeDuration;
+                _pauseTimer = 0f;
+                return;
+            }
+
+            // Стоящие в группе только смотрят — иначе группа рассыпалась бы.
+            _reactDirection = -delta.normalized;
+            _reactLook = true;
+            _reactTimer = GameConfig.HornLookDuration;
         }
 
         /// <summary>Создаёт прохожего и ставит его на тротуар.</summary>
@@ -107,6 +156,25 @@ namespace LastCity
         {
             float dt = Time.deltaTime;
             _lookTimer -= dt;
+
+            // Реакция на сигнал: прохожие отходят в сторону или поворачиваются к машине.
+            if (_reactTimer > 0f)
+            {
+                _reactTimer -= dt;
+                if (_reactLook)
+                {
+                    float yaw = Mathf.Atan2(_reactDirection.x, _reactDirection.z) * Mathf.Rad2Deg;
+                    Quaternion target = Quaternion.Euler(0f, yaw, 0f);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-8f * dt));
+                    Animate(0f, dt);
+                }
+                else
+                {
+                    transform.position += _reactDirection * GameConfig.HornDodgeSpeed * dt;
+                    Animate(GameConfig.HornDodgeSpeed, dt);
+                }
+                return;
+            }
 
             if (Profile != null && Profile.Role == NpcRole.Group)
             {

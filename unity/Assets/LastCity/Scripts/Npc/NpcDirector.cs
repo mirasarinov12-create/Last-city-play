@@ -10,6 +10,27 @@ namespace LastCity
     {
         public List<NpcAgent> Agents { get; } = new List<NpcAgent>();
 
+        /// <summary>Сигнал машины: прохожие рядом реагируют на него.</summary>
+        private void OnHorn(Vector3 position, Vector3 direction)
+        {
+            for (int i = 0; i < Agents.Count; i++)
+            {
+                NpcAgent agent = Agents[i];
+                if (agent == null) continue;
+                agent.ReactToHorn(position, direction);
+            }
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.Horn += OnHorn;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.Horn -= OnHorn;
+        }
+
         public void Spawn(int count, int seed)
         {
             var random = new System.Random(seed);

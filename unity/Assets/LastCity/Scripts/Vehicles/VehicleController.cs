@@ -53,6 +53,7 @@ namespace LastCity
         private float _steer;
         private bool _handbrake;
         private bool _hasFuel = true;
+        private float _hornCooldown;
 
         public override string Prompt => IsPlayerControlled ? "Выйти из машины" : "Сесть в машину";
 
@@ -146,6 +147,22 @@ namespace LastCity
             _throttle = move.y;
             _steer = move.x;
             _handbrake = InputService.Brake;
+        }
+
+        /// <summary>
+        /// Сигнал: прохожие рядом отходят в сторону или поворачиваются к машине.
+        /// Проверяем в Update, а не в FixedUpdate: на быстром экране кадр
+        /// короче физического шага и сигнал мог бы потеряться.
+        /// </summary>
+        private void Update()
+        {
+            if (!IsPlayerControlled || !InputService.Horn) return;
+
+            _hornCooldown -= Time.deltaTime;
+            if (_hornCooldown > 0f) return;
+
+            _hornCooldown = GameConfig.HornCooldown;
+            GameEvents.RaiseHorn(transform.position, transform.forward);
         }
 
         private void ApplyPhysics(float dt)

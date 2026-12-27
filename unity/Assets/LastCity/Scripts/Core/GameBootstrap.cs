@@ -25,6 +25,7 @@ namespace LastCity
         private NpcDirector _npcs;
         private PoliceSystem _police;
         private MissionManager _missions;
+        private CityEventSystem _cityEvents;
         private EconomyService _economy;
         private HudController _hud;
         private GameClock _clock;
@@ -141,6 +142,12 @@ namespace LastCity
             _missions = missionObject.AddComponent<MissionManager>();
             _missions.Initialize(State, missionObject.transform);
 
+            // Городские события: по одному, живут ограниченное время.
+            var eventsObject = new GameObject("CityEvents");
+            eventsObject.transform.SetParent(_worldRoot, false);
+            _cityEvents = eventsObject.AddComponent<CityEventSystem>();
+            _cityEvents.Initialize(State, eventsObject.transform);
+
             // Экономика.
             var economyObject = new GameObject("Economy");
             economyObject.transform.SetParent(_worldRoot, false);
@@ -158,7 +165,7 @@ namespace LastCity
             var hudObject = new GameObject("HUD");
             hudObject.transform.SetParent(transform, false);
             _hud = hudObject.AddComponent<HudController>();
-            _hud.Initialize(State, _economy, _missions);
+            _hud.Initialize(State, _economy, _missions, _cityEvents);
 
             // Точки обслуживания становятся интерактивными (нужен интерфейс для автосалона).
             AttachServicePoints();
