@@ -7,8 +7,10 @@ on:
   push:
     branches:
       - arena/**
+      - fix/**
+      - feature/**
   pull_request:
-    branches: [main]
+    branches: [main, "fix/**", "feature/**"]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +38,9 @@ jobs:
 
       - name: Проверить ссылки между классами
         run: node unity/Tools/check-members.js unity/Assets/LastCity/Scripts
+
+      - name: Проверить важные контракты проекта
+        run: node unity/Tools/check-project-contracts.js
 
       - name: Проверить, что у каждого файла в Assets есть .meta
         run: |
