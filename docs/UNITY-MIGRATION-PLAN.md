@@ -15,7 +15,7 @@
 | Движок | Unity 6.3 LTS (6000.3.31f1), URP 17 |
 | Платформы | Android (основная) и Windows PC |
 | Графика | Стилизованный low-poly, «плоский» свет, минимум текстур |
-| Камера | От третьего лица, мышь/палец, зум, без проваливания в стены |
+| Камера | От третьего и от первого лица (переключение — V), мышь/палец, зум, без проваливания в стены |
 | Мир | Открытый город, сетка улиц, районы, парк, промзона |
 | Персонажи | Игрок, прохожие, полиция — процедурные низкополигональные модели |
 | Транспорт | Машины игрока, трафик, полиция, парковка |
@@ -56,8 +56,8 @@ unity/
         ├── Core/             GameConfig, GameState, SaveSystem, GameClock, GameEvents, GameBootstrap
         ├── Util/             MaterialLibrary, ProcGeometry, MeshAccumulator, SignFactory, UnityCompat
         ├── Input/            InputService (клавиатура + мышь + экран)
-        ├── City/             CityLayout, CityBuilder, BuildingFactory, TrafficLight, ServicePoint, ServicePointBehaviour
-        ├── Player/           PlayerController, ThirdPersonCamera, PlayerInteractor, PlayerAvatar, Interactable
+        ├── City/             CityLayout, CityBuilder, BuildingFactory, TrafficLight, ServicePoint, ServicePointBehaviour, RoadGraph
+        ├── Player/           PlayerController, PlayerCamera, PlayerInteractor, PlayerAvatar, Interactable
         ├── Vehicles/         VehicleDefinition, VehicleFactory, VehicleController, TrafficSystem
         ├── Npc/              NpcProfile, NpcAgent, NpcDirector
         ├── Missions/         MissionDefinition, MissionCatalog, MissionManager
@@ -77,10 +77,10 @@ unity/
 ```
 GameBootstrap
  ├── CityBuilder ──► CityLayout (где улицы и кварталы) ──► BuildingFactory, TrafficLight
- ├── PlayerController + ThirdPersonCamera + PlayerInteractor + PlayerAvatar
+ ├── PlayerController + PlayerCamera + PlayerInteractor + PlayerAvatar
  ├── TrafficSystem ──► VehicleFactory ──► VehicleController
  ├── NpcDirector ──► NpcAgent
- ├── PoliceSystem
+ ├── PoliceSystem ──► RoadGraph (маршруты по перекрёсткам)
  ├── MissionManager
  ├── EconomyService
  └── HudController ──► MinimapRenderer, MobileControls
@@ -127,8 +127,12 @@ GameBootstrap
 - [x] Ходят прохожие, с ними можно поговорить
 - [x] 4 задания с оплатой
 - [x] Магазин машин, заправка, ремонт, больница, маркет
-- [x] Полиция: розыск и погоня
+- [x] Полиция: розыск и погоня по улицам
 - [x] День и ночь, горящие окна
+- [x] Камера от первого лица (переключение V) — 27.12.2026
+- [x] Выход из машины по F, взаимодействие с сервисами из машины
+- [x] Сохранение восстанавливает позиции, машину, топливо и посадку за руль
+- [x] Сборка под Android и Windows: скрипт `Editor/LastCityBuild.cs` и настройки IL2CPP
 - [ ] **Проверить в Unity**: компиляция, запуск, FPS, управление с телефона
 - [ ] Собрать APK и PC-сборку
 
@@ -174,13 +178,21 @@ GameBootstrap
 
 ## 7. Сборка
 
-**Windows PC:** File → Build Settings → Windows → Build.
-**Android:** File → Build Settings → Android → Switch Platform → Build.
+**Windows PC:** `LAST CITY → Собрать → Windows (x64)` или File → Build Settings.
+**Android:** `LAST CITY → Собрать → Android (APK)` или File → Build Settings.
+Результат — в папке `unity/Builds/` (в Git не хранится). Ничего наружу не публикуется.
+
 Идентификатор приложения: `com.lastcity.game`, версия `0.1.0`, min SDK 24 (Android 7.0).
 
 Автонастройка (`LAST CITY → Настроить проект`) сама создаёт URP-ассеты,
-ставит линейное цветовое пространство, добавляет сцену в список сборки и
-настраивает идентификатор приложения. Запускается один раз автоматически при открытии проекта.
+ставит линейное цветовое пространство, IL2CPP для Android и Standalone,
+графические API (Vulkan → OpenGL ES 3 на Android, Direct3D 11 → Vulkan на Windows),
+горизонтальную ориентацию, добавляет сцену в список сборки и настраивает
+идентификатор приложения. Запускается один раз автоматически при открытии проекта;
+каждый шаг выполняется отдельно, поэтому недоступность URP не мешает остальным.
+
+Для сборки нужны модули **Windows Build Support (IL2CPP)** и
+**Android Build Support (IL2CPP)** (вместе с Android SDK/NDK и JDK 17).
 
 ---
 
@@ -198,8 +210,12 @@ GameBootstrap
 
 ## 9. Что уже сделано, а что нет — честно
 
-**Сделано:** весь код первого этапа, структура проекта, документы, автонастройка проекта.
+**Сделано:** весь код первого этапа, структура проекта, документы, автонастройка проекта,
+камера от первого лица, восстановление мира из сохранения, маршрутизация полиции по улицам,
+подготовка сборок Android и Windows.
 
 **Не сделано:** запуск в Unity. В среде, где писался этот код, редактора Unity нет,
-поэтому ни компиляция, ни «играбельность» не подтверждены. Первый шаг на стороне
+поэтому ни компиляция, ни «играбельность», ни сборка не подтверждены. Первый шаг на стороне
 разработчика — открыть `unity/` в Unity Hub и нажать Play.
+
+Подробно: отчёт — `docs/UNITY-REPORT.md`, открытые задачи — `docs/UNITY-TODO.md`.

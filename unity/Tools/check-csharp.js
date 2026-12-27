@@ -110,6 +110,22 @@ const knownTypes = new Set([
   'UiButton', 'MaterialLibrary'
 ]);
 
+// Пространства имён тоже считаем известными: LastCity.EditorTools — это не тип.
+for (const file of files) {
+  const src = fs.readFileSync(file, 'utf8');
+  const nsMatches = src.match(/\bnamespace\s+([A-Za-z_][A-Za-z0-9_.]*)/g) || [];
+  for (const match of nsMatches) {
+    const full = match.match(/namespace\s+([A-Za-z_][A-Za-z0-9_.]*)/)[1];
+    const parts = full.split('.');
+    let prefix = '';
+    for (const part of parts) {
+      prefix = prefix ? `${prefix}.${part}` : part;
+      knownTypes.add(prefix);
+      knownTypes.add(part);
+    }
+  }
+}
+
 const typeRegex = /\b(?:LastCity\.)([A-Za-z_][A-Za-z0-9_]*)/g;
 for (const file of files) {
   const src = fs.readFileSync(file, 'utf8');

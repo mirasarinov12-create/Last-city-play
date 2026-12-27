@@ -32,10 +32,10 @@ jobs:
           node-version: 22
 
       - name: Проверить синтаксис C#
-        run: node unity/Tools/check-csharp.js unity/Assets/LastCity/Scripts
+        run: node unity/Tools/check-csharp.js unity/Assets/LastCity
 
       - name: Проверить ссылки между классами
-        run: node unity/Tools/check-members.js unity/Assets/LastCity/Scripts
+        run: node unity/Tools/check-members.js unity/Assets/LastCity
 
       - name: Проверить, что у каждого файла в Assets есть .meta
         run: |
@@ -54,6 +54,28 @@ jobs:
               print("\n".join(sorted(missing)))
               sys.exit(1)
           print("Все объекты Assets имеют .meta")
+          PY
+
+      - name: Проверить, что GUID в .meta уникальны
+        run: |
+          python3 - <<'PY'
+          import os, re, sys, collections
+          guids = collections.defaultdict(list)
+          for root, dirs, files in os.walk("unity/Assets"):
+              for name in files:
+                  if not name.endswith(".meta"):
+                      continue
+                  path = os.path.join(root, name)
+                  with open(path, encoding="utf-8") as fh:
+                      match = re.search(r"^guid:\s*([0-9a-f]{32})\s*$", fh.read(), re.M)
+                  if match:
+                      guids[match.group(1)].append(path)
+          duplicates = {g: p for g, p in guids.items() if len(p) > 1}
+          if duplicates:
+              for guid, paths in duplicates.items():
+                  print(f"GUID {guid} встречается в: {paths}")
+              sys.exit(1)
+          print(f"Уникальных GUID: {len(guids)}")
           PY
 
       - name: Проверить, что manifest.json и ProjectVersion.txt на месте

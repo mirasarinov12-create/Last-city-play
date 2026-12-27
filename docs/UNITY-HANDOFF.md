@@ -12,6 +12,8 @@
 | Unity-проект | `unity/` | прототип, написан, **ещё не запускался в редакторе** |
 | Технический план | `docs/UNITY-MIGRATION-PLAN.md` | актуален |
 | Таблица механик | `docs/MECHANICS-MATRIX.md` | актуальна |
+| Отчёт о проделанной работе | `docs/UNITY-REPORT.md` | актуален |
+| Список оставшихся задач | `docs/UNITY-TODO.md` | актуален |
 | Инструкция по запуску | `unity/README.md` | актуальна |
 | Старая браузерная игра | `index.html`, `tests/` | **не трогаем**, это референс механик |
 
@@ -38,7 +40,10 @@ Unity не было, и C#-компилятора тоже не было. Поэ
    и раздел «Про .meta» в `unity/README.md`.
 4. Открыть меню **LAST CITY → Настроить проект**. Скрипт
    `unity/Assets/LastCity/Editor/LastCityProjectSetup.cs` создаст URP-ассеты
-   (`Assets/LastCity/Settings/`), выставит Player Settings и добавит сцену в сборку.
+   (`Assets/LastCity/Settings/`), выставит Player Settings (в том числе IL2CPP,
+   графические API, ориентацию экрана) и добавит сцену в сборку.
+   Скрипт отрабатывает и сам при первом открытии проекта; каждый его шаг
+   выполняется отдельно, поэтому отсутствие URP не мешает настройкам.
 5. Открыть `Assets/LastCity/Scenes/LastCity.unity` и нажать **Play**.
 
 Ожидаемый результат: сверху видно город с улицами и светофорами, по улицам ездят
@@ -53,6 +58,9 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 - `Scripts/Input/InputService.cs` — использует новый Input System.
 - `Scripts/UI/UiButton.cs` — своя реализация кнопки без `EventSystem`,
   чтобы ввод работал и мышью, и пальцем.
+- `Scripts/Player/PlayerCamera.cs` — камера от первого и третьего лица.
+- `Scripts/Police/PoliceSystem.cs` и `Scripts/City/RoadGraph.cs` — поиск пути
+  по перекрёсткам.
 
 ---
 
@@ -61,19 +69,21 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Механика | Файлы |
 |---|---|
 | Сборка мира из кода | `Core/GameBootstrap.cs`, `City/CityBuilder.cs` |
-| Третье лицо, движение | `Player/PlayerController.cs`, `Player/ThirdPersonCamera.cs` |
-| Взаимодействие (E) | `Player/PlayerInteractor.cs`, `Player/Interactable.cs` |
+| Камера: третье лицо **и первое лицо** | `Player/PlayerCamera.cs`, `Player/PlayerAvatar.cs` |
+| Движение игрока | `Player/PlayerController.cs` |
+| Взаимодействие (E) и выход из машины (F) | `Player/PlayerInteractor.cs`, `Player/Interactable.cs` |
 | Машины, вождение | `Vehicles/VehicleController.cs`, `Vehicles/VehicleFactory.cs` |
 | Трафик, полосы, светофоры | `Vehicles/TrafficSystem.cs`, `City/TrafficLight.cs` |
 | Прохожие и группы | `Npc/NpcAgent.cs`, `Npc/NpcDirector.cs` |
-| Полиция: патруль, штраф, погоня | `Police/PoliceSystem.cs` |
+| Полиция: патруль, штраф, погоня по улицам | `Police/PoliceSystem.cs`, `City/RoadGraph.cs` |
 | Задания (4 штуки, $500–$1000) | `Missions/MissionCatalog.cs`, `Missions/MissionManager.cs` |
 | Деньги, ремонт, заправка, лечение | `Economy/EconomyService.cs` |
 | Сервисные точки (5 типов) | `City/ServicePoint.cs`, `City/ServicePointBehaviour.cs` |
 | HUD, мини-карта, магазин | `UI/HudController.cs`, `UI/MinimapRenderer.cs` |
 | Мобильный ввод | `UI/MobileControls.cs`, `Input/InputService.cs` |
-| Сохранения | `Core/SaveSystem.cs` |
+| Сохранения (с восстановлением мира) | `Core/SaveSystem.cs`, `Core/GameBootstrap.cs` |
 | Смена времени суток | `Core/GameClock.cs` |
+| Сборка под Android и Windows | `Editor/LastCityBuild.cs`, `Editor/LastCityProjectSetup.cs` |
 
 ---
 
@@ -84,15 +94,14 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Компиляция в Unity | ❌ не проверено | в среде нет редактора Unity и C#-компилятора |
 | Импорт сцены | ❌ не проверено | сцена собрана руками, Unity её ещё не видел |
 | Play Mode | ❌ не проверено | следствие предыдущего |
-| Сборка Android / Windows | ❌ не проверено | нужен редактор с Android Build Support |
+| Сборка Android / Windows | ❌ не проверено | нужен редактор с модулями Build Support |
 | URP-ассеты | ⚠️ создастся сам | их нет в репозитории, создаёт `LastCityProjectSetup.cs` |
+| Камера от первого лица | ⚠️ только статика | новый код, в Play Mode не проверялся |
 | Светофоры, полосы, маршруты трафика | ⚠️ только статика | переписанный `TrafficSystem` не запускался |
-| Погоня полиции | ⚠️ только статика | `PoliceSystem` не запускался |
-| Мобильные кнопки (газ/тормоз) | ⚠️ только статика | `UiButton` не хранит `onRelease` — это известный пробел |
+| Погоня полиции по маршруту | ⚠️ только статика | `PoliceSystem` + `RoadGraph` не запускались |
+| Мобильные кнопки (газ/тормоз) | ⚠️ только статика | `UiButton` теперь умеет `OnPress`/`OnRelease`, но на телефоне не проверялось |
 
-Известный пробел, который стоит закрыть первым: `UI/UiButton.cs` не хранит и не
-вызывает колбэк отпускания (`onRelease`). Если газ/тормоз «залипают» на телефоне —
-причина здесь.
+Полный список открытых вопросов — в `docs/UNITY-TODO.md`.
 
 ---
 
@@ -100,8 +109,8 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 
 ```bash
 # Синтаксис C# и ссылки между своими классами
-node unity/Tools/check-csharp.js unity/Assets/LastCity/Scripts
-node unity/Tools/check-members.js unity/Assets/LastCity/Scripts
+node unity/Tools/check-csharp.js unity/Assets/LastCity
+node unity/Tools/check-members.js unity/Assets/LastCity
 
 # Метаданные Unity: создать недостающие .meta
 node unity/Tools/generate-meta.js unity
@@ -111,7 +120,7 @@ node --test tests/vehicle-damage.test.mjs tests/city-life.test.mjs
 ```
 
 `check-csharp.js` и `check-members.js` — это **эвристики**, а не компилятор:
-они ловят незакрытые скобки, несовпадения namespace и ссылки на несуществующие
+они ловят незакрытые скобки, несовпадение namespace и ссылки на несуществующие
 члены наших же типов. Заменой компиляции они не являются.
 
 В GitHub Actions есть workflow `.github/workflows/unity-checks.yml` — он запускает
@@ -127,21 +136,43 @@ node --test tests/vehicle-damage.test.mjs tests/city-life.test.mjs
 4. Новый файл в `Assets/` → прогнать `generate-meta.js` и закоммитить `.meta` вместе с ним.
 5. Работа идёт поэтапно: сначала основа проекта, потом игровой контент.
 6. Технический план и прототип не выдаются за готовую игру.
+7. **Никогда не писать, что сборка успешна, если она не запускалась.**
 
 ---
 
-## 7. Куда двигаться дальше (по приоритету)
+## 7. Связь с PR #28
+
+PR **#28** (`fix/unity-input-save-restoration`) — черновик, база — текущая ветка.
+Его правки **перенесены в эту ветку вручную** и доведены до ума:
+
+| Что было в PR #28 | Что в этой ветке сейчас |
+|---|---|
+| `UiButton` хранит `OnPress`/`OnRelease` | так же + вызов `OnRelease` при отпускании мышью и пальцем |
+| `MobileControls` прячет ручку джойстика, гасит удержания | так же + кнопки «Вид» и «Выход» |
+| `InputService.EndFrame` чистит внешние команды | перенесено, но с важной поправкой: одноразовые команды сбрасываются **в `Update` после чтения**, а не в `EndFrame`. Иначе нажатие экранной кнопки терялось бы между кадрами (HUD обрабатывает касания позже, чем `GameBootstrap`). |
+| `GameBootstrap` восстанавливает позиции и состояние машины | так же + машина садится за руль, если игрок был в ней |
+| `VehicleController.RestorePersistentState` | так же |
+| `SaveSystem` читает резервную копию | так же |
+
+PR #28 **не объединён** и остаётся открытым — решать это владельцу. Дублирующих
+систем в проекте нет: всё сделано внутри существующих классов.
+
+---
+
+## 8. Куда двигаться дальше (по приоритету)
 
 1. Открыть проект в Unity, починить ошибки компиляции, запустить Play.
-2. Проверить в Play: движение, камера, взаимодействие, машины, трафик, полицию.
-3. Починить `UiButton.onRelease` (мобильный ввод).
-4. Доделать URP-настройки (свет, тени, пост-обработка) под «стилизованный low-poly».
-5. Сборка Android: тест на реальном телефоне (таймфрейм, память, управление).
-6. Контент: больше машин, зданий, NPC, заданий, звук.
+2. Проверить в Play: движение, оба вида камеры, взаимодействие из машины, трафик, погоню.
+3. Доделать URP-настройки (свет, тени, пост-обработка) под «стилизованный low-poly».
+4. Сборка Android: тест на реальном телефоне (таймфрейм, память, управление).
+5. Контент: больше машин, зданий, NPC, заданий, звук.
+6. Экран загрузки и отдельная сцена меню (сейчас мир строится целиком в `Awake`).
+
+Подробный список — в `docs/UNITY-TODO.md`.
 
 ---
 
-## 8. Как это попало в GitHub
+## 9. Как это попало в GitHub
 
 - Ветка: `arena/d395dc39-last-city-play`
 - PR: открыт в `main`, **не объединён** (см. ссылку в описании PR).
