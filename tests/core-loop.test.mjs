@@ -354,3 +354,9 @@ test('test hook exposes mission state for browser probes', () => {
   assert.ok(html.includes('goal:()=>({x:list[0].s.x,z:list[0].s.z,n:list[0].n})'));
   assert.ok(html.includes("location.hostname==='127.0.0.1'"), 'hook stays restricted to local runs');
 });
+
+test('player car is clamped to the same world edge as the on-foot player', () => {
+  assert.ok(html.includes('P.car.g.position.x=Math.max(-224,Math.min(224,P.car.g.position.x))'));
+  assert.ok(html.includes('P.car.g.position.z=Math.max(-224,Math.min(224,P.car.g.position.z))'));
+  assert.ok(html.includes('keys.Space);P.car.g.position.x='), 'clamp must run right after drive() in step()');
+});

@@ -1223,7 +1223,7 @@ const a=(P.car?P.car.a:P.g.rotation.y);mc.save();mc.translate(70,92);mc.rotate(y
 mc.fillStyle='#fff';mc.font='bold 11px sans-serif';if(t)mc.fillText(Math.round(dist(p,t))+' м',8,16)}
 function step(dt){if(P.dead)return;P.invuln=Math.max(0,P.invuln-dt);P.respawnFlash=Math.max(0,P.respawnFlash-dt);$('respawnFade').style.opacity=String(Math.max(0,P.respawnFlash/1.6));const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
 if(press.KeyE)interact();looked-=dt;
-if(P.car){drive(P.car,dt,Math.max(-1,Math.min(1,iy-joy.z)),Math.max(-1,Math.min(1,ix)),keys.Space);if(P.car&&looked<0){const d=P.car.a-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4)}}
+if(P.car){drive(P.car,dt,Math.max(-1,Math.min(1,iy-joy.z)),Math.max(-1,Math.min(1,ix)),keys.Space);P.car.g.position.x=Math.max(-224,Math.min(224,P.car.g.position.x));P.car.g.position.z=Math.max(-224,Math.min(224,P.car.g.position.z));if(P.car&&looked<0){const d=P.car.a-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4)}}
 else{const fw=iy-joy.z,mx=Math.sin(yaw)*fw-Math.cos(yaw)*ix,mz=Math.cos(yaw)*fw+Math.sin(yaw)*ix,l=Math.hypot(mx,mz),run=keys.ShiftLeft||Math.hypot(joy.x,joy.z)>.95,sp=run?13:6;
 if(l>.05){const n=Math.max(1,l);P.g.position.x+=mx/n*sp*dt;P.g.position.z+=mz/n*sp*dt;P.g.rotation.y=Math.atan2(mx,mz);P.t+=dt*sp*1.4}
 if(press.Space&&P.y<=0)P.vy=8;P.vy-=22*dt;P.y=Math.max(0,P.y+P.vy*dt);if(!P.y)P.vy=0;P.g.position.y=P.y;collide(P.g.position,.5);P.g.position.x=Math.max(-224,Math.min(224,P.g.position.x));P.g.position.z=Math.max(-224,Math.min(224,P.g.position.z));
