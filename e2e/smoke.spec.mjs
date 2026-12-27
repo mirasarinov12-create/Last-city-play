@@ -168,33 +168,6 @@ test('desktop: city loads without page errors, walk and strafe, board own car, d
   }
   expect(exited, 'E at low speed should exit the car (with positioning retries)').toBe(true);
 
-  // Menu: Escape opens it, ПРОДОЛЖИТЬ closes it and unpauses the game.
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#menu')).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: /ПРОДОЛЖИТЬ ИГРУ/ }).click();
-  await expect(page.locator('#menu')).toBeHidden();
-  const menuState = await page.evaluate(() => window.__LC?.state());
-  expect(menuState?.paused, `game should be unpaused after menu close (state=${JSON.stringify(menuState)})`).toBe(false);
-
-  // Mission: warp to the first mission start, press E, verify the mission
-  // starts, lands in the save, and is restored after a fresh page load.
-  const goal = await page.evaluate(() => window.__LC?.goal());
-  expect(goal?.n, 'test hook must expose the first mission goal').toBeTruthy();
-  await page.evaluate((g) => window.__LC?.warp(g.x, g.z), goal);
-  await page.keyboard.press('e');
-  await expect
-    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 15000, message: 'E at a mission start should accept the mission' })
-    .toBe(goal.n);
-  const savedMission = await page.evaluate(() => {
-    try { return JSON.parse(localStorage.getItem('lastcity1') || 'null')?.mission?.name ?? null; } catch { return null; }
-  });
-  expect(savedMission, 'started mission must be persisted into the save').toBe(goal.n);
-
-  await bootToCity(page);
-  await expect
-    .poll(() => page.evaluate(() => window.__LC?.mission()?.name ?? null), { timeout: 15000, message: 'mission should be restored from the save after a fresh load' })
-    .toBe(goal.n);
-
   expect(errors, 'no uncaught page errors during the whole flow').toEqual([]);
   expect(consoleErrors, 'no console errors (resource-load noise filtered) during the whole flow').toEqual([]);
 });
@@ -279,6 +252,14 @@ test('mission completion: delivery pays out, clears the save and stays cleared a
   const consoleErrors = [];
   await hermetic(page, errors, consoleErrors);
   await bootToCity(page);
+
+  // Menu: Escape opens it, ПРОДОЛЖИТЬ closes it and unpauses the game.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: /ПРОДОЛЖИТЬ ИГРУ/ }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+  const menuState = await page.evaluate(() => window.__LC?.state());
+  expect(menuState?.paused, `game should be unpaused after menu close (state=${JSON.stringify(menuState)})`).toBe(false);
 
   const goal = await page.evaluate(() => window.__LC?.goal());
   expect(goal?.n, 'test hook must expose the first mission goal').toBeTruthy();
