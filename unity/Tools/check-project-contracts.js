@@ -115,6 +115,23 @@ const bootstrap = read('Scripts/Core/GameBootstrap.cs');
 requireText(bootstrap, /GameEvents\.CarPurchased \+= OnCarPurchased/, 'покупка подхватывается миром');
 requireText(bootstrap, /_interactor\.ExitVehicle\(\)/, 'перед заменой машины игрок высаживается');
 
+// ---------------------------------------------------------------- загрузка мира
+
+requireText(bootstrap, /StartCoroutine\(BuildWorldRoutine\(\)\)/, 'мир строится по кадрам, а не целиком в Awake');
+requireText(bootstrap, /LoadingScreen\.Create\(transform\)/, 'во время загрузки показывается экран загрузки');
+requireText(bootstrap, /_loading\.Hide\(\)/, 'экран загрузки убирается после сборки мира');
+forbidText(bootstrap, /private void BuildWorld\(\)/, 'мир не должен собираться одним блоком без yields');
+
+const city = read('Scripts/City/CityBuilder.cs');
+requireText(city, /public System\.Collections\.IEnumerator BuildStaged\(/, 'город строится по шагам');
+requireText(city, /yield return null;/, 'между шагами города управление возвращается движку');
+forbidText(city, /public void Build\(int seed\)/, 'нет синхронной сборки города целиком — она замирала бы на телефоне');
+
+const loading = read('Scripts/UI/LoadingScreen.cs');
+requireText(loading, /_fill\.fillAmount = clamped/, 'полоса загрузки показывает реальный прогресс');
+requireText(loading, /Image\.Type\.Filled/, 'прогресс рисуется заполняемой полосой');
+requireText(loading, /Destroy\(_canvas\.gameObject\)/, 'экран загрузки освобождается после сборки мира');
+
 // ---------------------------------------------------------------- итог
 
 if (failures.length > 0) {

@@ -31,6 +31,7 @@ namespace LastCity
         private VehicleController _playerCar;
         private Transform _worldRoot;
         private SaveSnapshot _loadedSnapshot;
+        private LoadingScreen _loading;
 
         private void Awake()
         {
@@ -45,7 +46,9 @@ namespace LastCity
 
             LoadProgress();
 
-            BuildWorld();
+            // Мир строится по кадрам: на слабом телефоне это занимает время,
+            // и без экрана загрузки игра выглядит зависшей.
+            StartCoroutine(BuildWorldRoutine());
         }
 
         /// <summary>Купленную машину ставим на парковку автосалона.</summary>
@@ -54,22 +57,35 @@ namespace LastCity
             SpawnPlayerCar(definitionIndex);
         }
 
-        private void BuildWorld()
+        /// <summary>
+        /// Создаёт мир по шагам, между шагами успевает нарисоваться экран загрузки.
+        /// </summary>
+        private System.Collections.IEnumerator BuildWorldRoutine()
         {
             _worldRoot = new GameObject("World").transform;
             _worldRoot.SetParent(transform, false);
 
+            _loading = LoadingScreen.Create(transform);
+            _loading.SetProgress(0.02f, "Готовим сцену");
+            yield return null;
+
             BuildCamera();
             BuildLighting();
+            _loading.SetProgress(0.06f, "Включаем свет");
+            yield return null;
 
-            // Город.
+            // Город — самая тяжёлая часть, строится частями.
             var cityObject = new GameObject("City");
             cityObject.transform.SetParent(_worldRoot, false);
             _city = cityObject.AddComponent<CityBuilder>();
-            _city.Build(20261227);
+            yield return _city.BuildStaged(20261227, OnCityProgress);
 
-            // Игрок.
+            _loading.SetProgress(0.9f, "Создаём игрока");
+            yield return null;
             BuildPlayer();
+
+            _loading.SetProgress(0.93f, "Выпускаем машины");
+            yield return null;
 
             // Трафик.
             var trafficObject = new GameObject("Traffic");
@@ -84,6 +100,9 @@ namespace LastCity
             _npcs = npcObject.AddComponent<NpcDirector>();
             int npcCount = Application.isMobilePlatform ? 14 : GameConfig.PedestrianCount;
             _npcs.Spawn(npcCount, 777);
+
+            _loading.SetProgress(0.96f, "Полиция и задания");
+            yield return null;
 
             // Полиция.
             var policeObject = new GameObject("Police");
@@ -108,6 +127,9 @@ namespace LastCity
             SpawnPlayerCar(State.OwnedCarIndex);
             RestoreLoadedWorldState();
 
+            _loading.SetProgress(0.99f, "Открываем интерфейс");
+            yield return null;
+
             // Интерфейс.
             var hudObject = new GameObject("HUD");
             hudObject.transform.SetParent(transform, false);
@@ -119,6 +141,19 @@ namespace LastCity
 
             GameEvents.RaiseMoneyChanged(State.Money);
             GameEvents.RaiseHealthChanged(State.Health);
+
+            if (_loading != null)
+            {
+                _loading.SetProgress(1f, "Готово");
+                _loading.Hide();
+                _loading = null;
+            }
+        }
+
+        /// <summary>Прогресс города занимает часть общей полосы загрузки.</summary>
+        private void OnCityProgress(float value)
+        {
+            if (_loading != null) _loading.SetProgress(0.06f + value * 0.82f, "Строим город");
         }
 
         private void BuildCamera()

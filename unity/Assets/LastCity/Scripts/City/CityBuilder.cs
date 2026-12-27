@@ -30,8 +30,58 @@ namespace LastCity
         private static readonly Color PropGreenColor = new Color(0.20f, 0.42f, 0.20f);
         private static readonly Color GrassColor = new Color(0.24f, 0.45f, 0.22f);
 
-        /// <summary>Строит город целиком.</summary>
-        public void Build(int seed)
+        /// <summary>
+        /// Строит город по шагам, отдавая управление движку между шагами.
+        ///
+        /// Город — это сотни объектов, и на слабом телефоне его создание
+        /// целиком занимает несколько секунд, во время которых игра выглядит
+        /// зависшей. Здесь работа разбита на части: между ними движок рисует
+        /// кадр, поэтому виден экран загрузки с прогрессом.
+        /// </summary>
+        public System.Collections.IEnumerator BuildStaged(int seed, System.Action<float> onProgress = null)
+        {
+            Prepare(seed);
+
+            onProgress?.Invoke(0.06f);
+            yield return null;
+            BuildGround();
+
+            onProgress?.Invoke(0.14f);
+            yield return null;
+            BuildRoads();
+
+            onProgress?.Invoke(0.22f);
+            yield return null;
+            BuildSidewalksAndLots();
+
+            // Кварталы строим по одному — это самая тяжёлая часть города.
+            List<District> districts = CityLayout.Districts;
+            for (int i = 0; i < districts.Count; i++)
+            {
+                BuildDistrict(districts[i]);
+                onProgress?.Invoke(0.22f + 0.38f * (i + 1) / districts.Count);
+                yield return null;
+            }
+
+            onProgress?.Invoke(0.64f);
+            yield return null;
+            BuildStreetFurniture();
+
+            onProgress?.Invoke(0.74f);
+            yield return null;
+            BuildTrafficLights();
+
+            onProgress?.Invoke(0.82f);
+            yield return null;
+            BuildServicePoints();
+
+            FlushWindows();
+            onProgress?.Invoke(0.88f);
+            yield return null;
+        }
+
+        /// <summary>Общая подготовка: зёрна случайности, корни объектов и материалы.</summary>
+        private void Prepare(int seed)
         {
             _random = new System.Random(seed);
             _root = transform;
@@ -43,16 +93,6 @@ namespace LastCity
             WindowMaterial = MaterialLibrary.Emissive(new Color(1f, 0.86f, 0.58f), 1.4f);
             LampMaterial = MaterialLibrary.Emissive(new Color(1f, 0.92f, 0.72f), 1.6f);
             _windows = new MeshAccumulator();
-
-            BuildGround();
-            BuildRoads();
-            BuildSidewalksAndLots();
-            BuildBlocks();
-            BuildStreetFurniture();
-            BuildTrafficLights();
-            BuildServicePoints();
-
-            FlushWindows();
         }
 
         // ---------------------------------------------------------------- земля и улицы
@@ -164,31 +204,29 @@ namespace LastCity
 
         // ---------------------------------------------------------------- кварталы
 
-        private void BuildBlocks()
+        /// <summary>Строит один квартал: парк или набор зданий.</summary>
+        private void BuildDistrict(District district)
         {
-            foreach (District district in CityLayout.Districts)
+            if (district.Kind == DistrictKind.Park)
             {
-                if (district.Kind == DistrictKind.Park)
-                {
-                    BuildPark(district);
-                    continue;
-                }
+                BuildPark(district);
+                return;
+            }
 
-                int count = BuildingsInDistrict(district.Kind);
-                float lotHalf = CityLayout.LotHalfSize;
+            int count = BuildingsInDistrict(district.Kind);
+            float lotHalf = CityLayout.LotHalfSize;
 
-                for (int i = 0; i < count; i++)
-                {
-                    Vector3 position = BuildingPosition(district, i, count, lotHalf);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 position = BuildingPosition(district, i, count, lotHalf);
 
-                    BuildingSpec spec = BuildingFactory.RandomSpec(district.Kind, position, _random, lotHalf * 0.42f);
-                    spec.WallColor = BuildingFactory.WallColorFor(district.Kind, _random);
-                    spec.Center = position;
+                BuildingSpec spec = BuildingFactory.RandomSpec(district.Kind, position, _random, lotHalf * 0.42f);
+                spec.WallColor = BuildingFactory.WallColorFor(district.Kind, _random);
+                spec.Center = position;
 
-                    Material wallMaterial = MaterialLibrary.Solid(spec.WallColor, 0.12f);
-                    GameObject building = BuildingFactory.Build(spec, _structureRoot, wallMaterial, WindowMaterial, _windows);
-                    building.isStatic = true;
-                }
+                Material wallMaterial = MaterialLibrary.Solid(spec.WallColor, 0.12f);
+                GameObject building = BuildingFactory.Build(spec, _structureRoot, wallMaterial, WindowMaterial, _windows);
+                building.isStatic = true;
             }
         }
 
