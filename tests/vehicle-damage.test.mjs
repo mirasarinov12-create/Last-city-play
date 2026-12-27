@@ -767,7 +767,7 @@ test('police patrol cars, pursuit, lights and wanted HUD are integrated into the
   assert.ok(html.includes('function createPoliceUnit(points,index)'));
   assert.ok(html.includes('const policeUnits=['));
   assert.ok(html.includes('function policeUpdate(dt)'));
-  assert.ok(html.includes('movePoliceVehicle(unit,target,13+wantedLevel*2.2,dt)'));
+  assert.ok(html.includes('movePoliceVehicle(unit,target,Math.max(13+wantedLevel*2.2,P.car?P.car.max*.62:0),dt)'));
   assert.ok(html.includes('unit.policeLights[0].emissiveIntensity'));
   assert.ok(html.includes("$('wanted').textContent=wantedLevel"));
   assert.ok(html.includes('policeUnits.forEach(c=>dot(c.g.position'));
@@ -974,7 +974,7 @@ test('low graphics keeps nearby parked vehicles visible and available to approac
   assert.ok(html.includes('function updateParkedVisibility()'));
   assert.ok(html.includes('parked.map(c=>({c,d:dist(p,c.g.position)}))'));
   assert.ok(html.includes('.slice(0,2)'));
-  assert.ok(html.includes('c.g.visible=P.car===c||!low||visible.has(c)'));
+  assert.ok(html.includes('c.g.visible=P.car===c||visible.has(c)'));
   assert.ok(html.includes('updateParkedVisibility()}}else press={}'));
 });
 
