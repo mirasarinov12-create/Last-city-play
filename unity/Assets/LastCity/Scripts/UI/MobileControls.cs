@@ -38,14 +38,18 @@ namespace LastCity
             OnMenuRequested = onMenuRequested;
             var root = new GameObject("TouchControls", typeof(RectTransform));
             root.transform.SetParent(canvas.transform, false);
+            RectTransform rootRect = (RectTransform)root.transform;
+            UiFactory.Stretch(rootRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             // Джойстик.
             _joystickBase = UiFactory.CreateCircle(root.transform, "JoystickBase", new Color(1f, 1f, 1f, 0.16f));
             _joystickRect = _joystickBase.rectTransform;
-            UiFactory.Place(_joystickRect, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(150f, 170f), new Vector2(190f, 190f));
+            UiFactory.Place(_joystickRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                GetJoystickRestPosition(), new Vector2(190f, 190f));
 
             _joystickKnob = UiFactory.CreateCircle(root.transform, "JoystickKnob", new Color(1f, 1f, 1f, 0.45f));
-            UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(150f, 170f), new Vector2(84f, 84f));
+            UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                GetJoystickRestPosition(), new Vector2(84f, 84f));
 
             // Кнопки справа.
             CreateButton(root.transform, "Бег", new Vector2(1f, 0f), new Vector2(-120f, 120f), 110f, () =>
@@ -86,6 +90,12 @@ namespace LastCity
             if (_router != null) _router.Register(menuButton);
 
             SetVisible(false);
+        }
+
+        private Vector2 GetJoystickRestPosition()
+        {
+            RectTransform rootRect = (RectTransform)_joystickRect.parent;
+            return new Vector2(-rootRect.rect.width * 0.5f + 150f, -rootRect.rect.height * 0.5f + 170f);
         }
 
         private void CreateButton(Transform parent, string label, Vector2 anchor, Vector2 position, float size,
@@ -156,8 +166,12 @@ namespace LastCity
             InputService.SetExternalMove(Vector2.zero);
             if (_joystickKnob != null)
             {
-                UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
-                    new Vector2(150f, 170f), new Vector2(84f, 84f));
+                UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    GetJoystickRestPosition(), new Vector2(84f, 84f));
+            }
+            if (_joystickRect != null)
+            {
+                _joystickRect.anchoredPosition = GetJoystickRestPosition();
             }
         }
 
@@ -235,9 +249,8 @@ namespace LastCity
             _joystickRect.anchoredPosition = position;
             if (_joystickKnob != null)
             {
-                Vector2 knobPosition = position;
-                UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
-                    knobPosition, new Vector2(84f, 84f));
+                UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    position, new Vector2(84f, 84f));
             }
         }
 
@@ -254,7 +267,7 @@ namespace LastCity
                 Vector2 local;
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, knobPosition, null, out local))
                 {
-                    UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
+                    UiFactory.Place(_joystickKnob.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                         local, new Vector2(84f, 84f));
                 }
             }
