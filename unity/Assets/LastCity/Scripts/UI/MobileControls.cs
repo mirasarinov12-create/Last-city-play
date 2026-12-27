@@ -20,12 +20,16 @@ namespace LastCity
         private RectTransform _joystickRect;
         private UiInputRouter _router;
         private readonly List<UiButton> _buttons = new List<UiButton>();
+        private UiButton _exitButton;
+        private UiButton _menuButton;
 
         private int _joystickTouchId = -1;
         private Vector2 _joystickOrigin;
         private int _lookTouchId = -1;
         private Vector2 _lookLastPosition;
         private bool _enabled = true;
+        private bool _inVehicle;
+        private PlayerInteractor _interactor;
 
         public bool Visible { get; private set; }
 
@@ -68,6 +72,19 @@ namespace LastCity
                 InputService.SetExternalHorn(true);
             });
 
+            // Переключение вида камеры.
+            CreateButton(root.transform, "Вид", new Vector2(1f, 0f), new Vector2(-255f, 350f), 88f, () =>
+            {
+                InputService.SetExternalCameraToggle(true);
+            });
+
+            // Выход из машины — появляется, только когда игрок за рулём.
+            CreateButton(root.transform, "Выход", new Vector2(1f, 0f), new Vector2(-120f, 430f), 104f, () =>
+            {
+                InputService.SetExternalExit(true);
+            });
+            _exitButton = _buttons[_buttons.Count - 1];
+
             // Кнопка меню — на телефоне нет клавиши Esc.
             Image menuBackground = UiFactory.CreateCircle(root.transform, "Button_Меню", new Color(0.12f, 0.14f, 0.18f, 0.55f));
             UiFactory.Place(menuBackground.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-70f, -70f), new Vector2(84f, 84f));
@@ -82,6 +99,7 @@ namespace LastCity
                 Label = menuLabel,
                 OnClick = () => OnMenuRequested?.Invoke()
             };
+            _menuButton = menuButton;
             _buttons.Add(menuButton);
             if (_router != null) _router.Register(menuButton);
 
@@ -101,18 +119,13 @@ namespace LastCity
             {
                 Rect = background.rectTransform,
                 Background = background,
-                Label = text
+                Label = text,
+                OnPress = onPress,
+                OnRelease = onRelease
             };
 
-            button.OnClick = () =>
-            {
-                onPress?.Invoke();
-                if (onRelease == null)
-                {
-                    // Одноразовое нажатие: сбрасываем в конце кадра.
-                    InputService.EndFrame();
-                }
-            };
+            // Действие срабатывает по нажатию, отпускание лишь снимает удержание.
+            // Поэтому OnClick здесь не нужен — иначе действие выполнилось бы дважды.
 
             _buttons.Add(button);
             if (_router != null) _router.Register(button);
@@ -123,18 +136,44 @@ namespace LastCity
             Visible = visible;
             if (_joystickRect == null) return;
             _joystickRect.gameObject.SetActive(visible);
+            if (_joystickKnob != null) _joystickKnob.gameObject.SetActive(visible);
             foreach (UiButton button in _buttons)
             {
                 if (button.Rect != null) button.Rect.gameObject.SetActive(visible);
             }
-            if (!visible) ResetJoystick();
+            ApplyExitButtonVisibility();
+            if (!visible)
+            {
+                ResetJoystick();
+                ReleaseContinuousButtons();
+            }
         }
 
         /// <summary>Джойстик не мешает меню магазина.</summary>
         public void SetEnabled(bool value)
         {
             _enabled = value;
-            if (!value) ResetJoystick();
+            foreach (UiButton button in _buttons)
+            {
+                // Кнопку меню не отключаем: на телефоне это единственный способ закрыть окно.
+                if (button == null || button == _menuButton) continue;
+                button.Enabled = value;
+            }
+            if (!value)
+            {
+                ResetJoystick();
+                ReleaseContinuousButtons();
+            }
+        }
+
+        private void ReleaseContinuousButtons()
+        {
+            InputService.SetExternalRun(false);
+            InputService.SetExternalBrake(false);
+            InputService.SetExternalAction(false);
+            InputService.SetExternalHorn(false);
+            InputService.SetExternalCameraToggle(false);
+            InputService.SetExternalExit(false);
         }
 
         private void ResetJoystick()
@@ -150,6 +189,8 @@ namespace LastCity
 
         private void Update()
         {
+            UpdateVehicleState();
+
 #if ENABLE_INPUT_SYSTEM
             var touchscreen = Touchscreen.current;
             if (touchscreen == null) return;
@@ -206,6 +247,24 @@ namespace LastCity
                 }
             }
 #endif
+        }
+
+        /// <summary>Кнопка «Выход» нужна только когда игрок сидит в машине.</summary>
+        private void UpdateVehicleState()
+        {
+            if (_interactor == null) _interactor = UnityCompat.FindFirst<PlayerInteractor>();
+
+            bool inVehicle = _interactor != null && _interactor.CurrentVehicle != null;
+            if (inVehicle == _inVehicle) return;
+
+            _inVehicle = inVehicle;
+            ApplyExitButtonVisibility();
+        }
+
+        private void ApplyExitButtonVisibility()
+        {
+            if (_exitButton == null || _exitButton.Rect == null) return;
+            _exitButton.Rect.gameObject.SetActive(Visible && _inVehicle);
         }
 
         private void MoveJoystickTo(Vector2 screenPosition)

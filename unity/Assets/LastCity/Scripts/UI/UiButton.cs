@@ -20,6 +20,12 @@ namespace LastCity
         public Text Label;
         public Action OnClick;
 
+        /// <summary>Вызывается в момент нажатия (удержание кнопки).</summary>
+        public Action OnPress;
+
+        /// <summary>Вызывается в момент отпускания кнопки.</summary>
+        public Action OnRelease;
+
         /// <summary>Кнопка нажата прямо сейчас (для подсветки).</summary>
         public bool IsPressed;
 
@@ -68,15 +74,20 @@ namespace LastCity
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
                     _mouseButton = FindAt(mouse.position.ReadValue());
-                    if (_mouseButton != null) _mouseButton.IsPressed = true;
+                    if (_mouseButton != null)
+                    {
+                        _mouseButton.IsPressed = true;
+                        _mouseButton.OnPress?.Invoke();
+                    }
                 }
                 else if (mouse.leftButton.wasReleasedThisFrame)
                 {
-                    if (_mouseButton != null && _mouseButton.IsPressed && _mouseButton.Enabled)
+                    if (_mouseButton != null && _mouseButton.IsPressed)
                     {
-                        _mouseButton.OnClick?.Invoke();
+                        if (_mouseButton.Enabled) _mouseButton.OnClick?.Invoke();
+                        _mouseButton.OnRelease?.Invoke();
+                        _mouseButton.IsPressed = false;
                     }
-                    if (_mouseButton != null) _mouseButton.IsPressed = false;
                     _mouseButton = null;
                 }
             }
@@ -91,8 +102,12 @@ namespace LastCity
                     {
                         if (_touchButtons.TryGetValue(id, out UiButton released))
                         {
-                            if (released.IsPressed && released.Enabled) released.OnClick?.Invoke();
-                            released.IsPressed = false;
+                            if (released.IsPressed)
+                            {
+                                if (released.Enabled) released.OnClick?.Invoke();
+                                released.OnRelease?.Invoke();
+                                released.IsPressed = false;
+                            }
                             _touchButtons.Remove(id);
                         }
                         continue;
@@ -103,6 +118,7 @@ namespace LastCity
                     UiButton hit = FindAt(touch.position.ReadValue());
                     if (hit == null) continue;
                     hit.IsPressed = true;
+                    hit.OnPress?.Invoke();
                     _touchButtons[id] = hit;
                 }
             }

@@ -25,10 +25,10 @@ namespace LastCity
         private float _refreshTimer;
         private PlayerController _player;
         private Transform _playerTransform;
-        private ThirdPersonCamera _camera;
+        private PlayerCamera _camera;
         private PlayerAvatar _avatar;
 
-        public void Initialize(PlayerController player, ThirdPersonCamera camera, PlayerAvatar avatar)
+        public void Initialize(PlayerController player, PlayerCamera camera, PlayerAvatar avatar)
         {
             _player = player;
             _playerTransform = player != null ? player.transform : null;
@@ -42,11 +42,22 @@ namespace LastCity
 
             FindNearest();
 
+            // Выход из машины — отдельная команда, чтобы из машины можно было
+            // ещё и пользоваться сервисами (заправка, ремонт, магазин).
+            if (InputService.Exit && CurrentVehicle != null)
+            {
+                ExitVehicle();
+                return;
+            }
+
             if (!InputService.Action) return;
 
             if (CurrentVehicle != null)
             {
-                ExitVehicle();
+                // В машине «E» работает с тем, что рядом: заправка, ремонт, поговорить.
+                // Если рядом ничего нет — «E» выводит из машины, как и раньше.
+                if (Current != null) Current.Interact(this);
+                else ExitVehicle();
                 return;
             }
 
@@ -74,16 +85,23 @@ namespace LastCity
             {
                 if (candidate == null) continue;
 
-                float distance = Vector3.Distance(origin, candidate.transform.position);
-                if (distance > candidate.Radius) continue;
+                // Из машины сама машина не считается целью — выход отдельной командой.
+                if (CurrentVehicle != null && candidate == CurrentVehicle) continue;
 
-                // В машине взаимодействовать можно только с тем, что впереди и рядом.
+                // Из машины нельзя угнать другую машину — только воспользоваться сервисом.
+                if (CurrentVehicle != null && candidate is VehicleController) continue;
+
+                float distance = Vector3.Distance(origin, candidate.transform.position);
+                float reach = CurrentVehicle != null ? GameConfig.InteractCarReach : candidate.Radius;
+                if (distance > reach) continue;
+
                 if (CurrentVehicle != null)
                 {
+                    // Из машины дотянуться можно и сбоку, и сзади — главное, что рядом.
                     Vector3 toTarget = candidate.transform.position - origin;
                     toTarget.y = 0f;
                     if (toTarget.sqrMagnitude > 0.001f &&
-                        Vector3.Dot(toTarget.normalized, CurrentVehicle.transform.forward) < 0.25f)
+                        Vector3.Dot(toTarget.normalized, CurrentVehicle.transform.forward) < GameConfig.InteractCarMinDot)
                     {
                         continue;
                     }
@@ -139,7 +157,11 @@ namespace LastCity
             }
 
             if (_avatar != null) _avatar.SetVisible(false);
-            if (_camera != null) _camera.SetTarget(vehicle.transform);
+            if (_camera != null)
+            {
+                _camera.SetVehicle(vehicle);
+                _camera.SetTarget(vehicle.transform);
+            }
 
             GameEvents.RaiseCurrentVehicleChanged(vehicle);
             GameEvents.RaiseVehicleStateChanged(true);
@@ -168,8 +190,7 @@ namespace LastCity
             VehicleController vehicle = CurrentVehicle;
             vehicle.SetPlayerControl(false);
 
-            Vector3 exitPoint = vehicle.transform.position - vehicle.transform.right * 2.1f;
-            exitPoint.y = 0.3f;
+            Vector3 exitPoint = FindExitPoint(vehicle);
 
             if (_player != null)
             {
@@ -181,12 +202,57 @@ namespace LastCity
             }
 
             if (_avatar != null) _avatar.SetVisible(true);
-            if (_camera != null) _camera.SetTarget(_playerTransform);
+            if (_camera != null)
+            {
+                _camera.SetVehicle(null);
+                _camera.SetTarget(_playerTransform);
+            }
 
             CurrentVehicle = null;
             GameEvents.RaiseCurrentVehicleChanged(null);
             GameEvents.RaiseVehicleStateChanged(false);
             GameEvents.RaiseMessage("Вы вышли из машины.");
+        }
+
+        /// <summary>
+        /// Ищет свободное место рядом с машиной, чтобы игрок не вышел сквозь стену или бордюр.
+        /// </summary>
+        private static Vector3 FindExitPoint(VehicleController vehicle)
+        {
+            Vector3 origin = vehicle.transform.position;
+            Vector3 right = vehicle.transform.right;
+            Vector3 forward = vehicle.transform.forward;
+
+            Vector3[] offsets =
+            {
+                right * 2.2f,
+                -right * 2.2f,
+                -forward * 2.6f,
+                right * 2.4f - forward * 1.4f,
+                -right * 2.4f - forward * 1.4f,
+                right * 2.6f + forward * 1.2f,
+                -right * 2.6f + forward * 1.2f
+            };
+
+            foreach (Vector3 offset in offsets)
+            {
+                Vector3 candidate = origin + offset;
+                candidate.y = 0.3f;
+                if (IsFree(candidate)) return candidate;
+            }
+
+            // Все места заняты — выходим хотя бы сбоку.
+            Vector3 fallback = origin + right * 2.2f;
+            fallback.y = 0.3f;
+            return fallback;
+        }
+
+        private static bool IsFree(Vector3 point)
+        {
+            float radius = GameConfig.PlayerRadius * 0.8f;
+            Vector3 bottom = point + Vector3.up * 0.55f;
+            Vector3 top = point + Vector3.up * (GameConfig.PlayerHeight - 0.25f);
+            return !Physics.CheckCapsule(bottom, top, radius, ~0, QueryTriggerInteraction.Ignore);
         }
     }
 }

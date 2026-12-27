@@ -9,7 +9,19 @@ namespace LastCity
     [RequireComponent(typeof(Rigidbody))]
     public class VehicleController : Interactable
     {
-        public VehicleDefinition Definition;
+        private VehicleDefinition _definition;
+
+        /// <summary>Описание машины. При смене пересчитывается место водителя.</summary>
+        public VehicleDefinition Definition
+        {
+            get { return _definition; }
+            set
+            {
+                _definition = value;
+                UpdateDriverSeat();
+            }
+        }
+
         public bool IsPolice;
         public bool IsBus;
 
@@ -33,6 +45,9 @@ namespace LastCity
 
         public Rigidbody Body { get; private set; }
 
+        /// <summary>Место водителя внутри салона — оттуда смотрит камера от первого лица.</summary>
+        public Vector3 DriverSeatOffset { get; private set; }
+
         private Transform[] _wheels;
         private float _throttle;
         private float _steer;
@@ -52,6 +67,17 @@ namespace LastCity
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
             Body.constraints = RigidbodyConstraints.None;
+
+            UpdateDriverSeat();
+        }
+
+        private void UpdateDriverSeat()
+        {
+            float width = Definition != null ? Definition.Width : 1.85f;
+            float length = Definition != null ? Definition.Length : 4.5f;
+            float wheelRadius = Definition != null ? Definition.WheelRadius : 0.36f;
+
+            DriverSeatOffset = new Vector3(-width * 0.2f, wheelRadius + 1.02f, length * 0.06f);
         }
 
         private void Start()
@@ -92,6 +118,15 @@ namespace LastCity
             CurrentSpeed = 0f;
             Health = GameConfig.CarHealthMax;
             Fuel = GameConfig.FuelTankCapacity;
+            _hasFuel = true;
+        }
+
+        /// <summary>Возвращает сохранённые топливо и состояние кузова (после загрузки сохранения).</summary>
+        public void RestorePersistentState(float fuel, float health)
+        {
+            Fuel = Mathf.Clamp(fuel, 0f, GameConfig.FuelTankCapacity);
+            Health = Mathf.Clamp(health, 0f, GameConfig.CarHealthMax);
+            _hasFuel = Fuel > 0.01f;
         }
 
         private void FixedUpdate()

@@ -19,7 +19,7 @@ namespace LastCity
         private CharacterController _controller;
         private Vector3 _velocity;
         private float _verticalVelocity;
-        private Transform _cameraTransform;
+        private PlayerCamera _camera;
 
         private void Awake()
         {
@@ -31,9 +31,9 @@ namespace LastCity
             _controller.slopeLimit = 50f;
         }
 
-        public void SetCamera(Transform cameraTransform)
+        public void SetCamera(PlayerCamera camera)
         {
-            _cameraTransform = cameraTransform;
+            _camera = camera;
         }
 
         /// <summary>Переносит игрока в точку (после загрузки или смерти).</summary>
@@ -56,10 +56,11 @@ namespace LastCity
 
             Vector3 forward = Vector3.forward;
             Vector3 right = Vector3.right;
-            if (_cameraTransform != null)
+            if (_camera != null)
             {
-                forward = Vector3.ProjectOnPlane(_cameraTransform.forward, Vector3.up).normalized;
-                right = Vector3.ProjectOnPlane(_cameraTransform.right, Vector3.up).normalized;
+                Vector3 cameraForward = _camera.transform.forward;
+                forward = Vector3.ProjectOnPlane(cameraForward, Vector3.up).normalized;
+                right = Vector3.ProjectOnPlane(_camera.transform.right, Vector3.up).normalized;
                 if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
             }
 
@@ -88,9 +89,15 @@ namespace LastCity
 
             CurrentSpeed = _velocity.magnitude;
 
-            // Разворачиваем модель в сторону движения.
-            if (_velocity.sqrMagnitude > 0.4f)
+            // В первом лице тело всегда смотрит туда же, куда камера.
+            if (_camera != null && _camera.IsFirstPerson)
             {
+                Quaternion look = Quaternion.Euler(0f, _camera.Yaw, 0f);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, 1f - Mathf.Exp(-16f * dt));
+            }
+            else if (_velocity.sqrMagnitude > 0.4f)
+            {
+                // Разворачиваем модель в сторону движения.
                 Quaternion target = Quaternion.LookRotation(_velocity.normalized, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-14f * dt));
             }

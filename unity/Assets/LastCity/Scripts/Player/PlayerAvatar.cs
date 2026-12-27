@@ -14,7 +14,11 @@ namespace LastCity
         private Transform _rightArm;
         private Transform _body;
         private Renderer[] _renderers;
+        private Renderer _headRenderer;
+        private Renderer _hairRenderer;
         private float _phase;
+        private bool _visible = true;
+        private bool _headHidden;
 
         public void Build(Color shirt, Color pants, Color skin)
         {
@@ -32,11 +36,13 @@ namespace LastCity
             // Голова.
             GameObject head = ProcGeometry.Create(ProcGeometry.Box(new Vector3(0.36f, 0.38f, 0.34f)), skinMaterial, "Head", _body);
             head.transform.localPosition = new Vector3(0f, 1.72f, 0f);
+            _headRenderer = head.GetComponent<Renderer>();
 
             // Волосы.
             Material hairMaterial = MaterialLibrary.Solid(new Color(0.16f, 0.12f, 0.10f), 0.1f);
             GameObject hair = ProcGeometry.Create(ProcGeometry.Box(new Vector3(0.38f, 0.14f, 0.36f)), hairMaterial, "Hair", _body);
             hair.transform.localPosition = new Vector3(0f, 1.93f, 0f);
+            _hairRenderer = hair.GetComponent<Renderer>();
 
             // Ноги.
             _leftLeg = BuildLimb("LeftLeg", new Vector3(-0.16f, 0.80f, 0f), new Vector3(0.22f, 0.80f, 0.24f), pantsMaterial, _body);
@@ -58,11 +64,27 @@ namespace LastCity
 
         public void SetVisible(bool visible)
         {
+            _visible = visible;
             if (_renderers == null) return;
             foreach (Renderer renderer in _renderers)
             {
                 if (renderer != null) renderer.enabled = visible;
             }
+            ApplyHeadVisibility();
+        }
+
+        /// <summary>Прячет или показывает только голову — нужно для камеры от первого лица.</summary>
+        public void SetHeadVisible(bool visible)
+        {
+            _headHidden = !visible;
+            ApplyHeadVisibility();
+        }
+
+        private void ApplyHeadVisibility()
+        {
+            bool show = _visible && !_headHidden;
+            if (_headRenderer != null) _headRenderer.enabled = show;
+            if (_hairRenderer != null) _hairRenderer.enabled = show;
         }
 
         /// <summary>Качает ноги и руки в такт движению.</summary>

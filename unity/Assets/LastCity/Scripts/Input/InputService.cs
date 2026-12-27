@@ -19,6 +19,8 @@ namespace LastCity
         private static bool _externalJump;
         private static bool _externalBrake;
         private static bool _externalHorn;
+        private static bool _externalCameraToggle;
+        private static bool _externalExit;
 
         /// <summary>Вектор движения: -1..1 по осям X (вправо) и Z (вперёд).</summary>
         public static Vector2 Move { get; private set; }
@@ -32,8 +34,17 @@ namespace LastCity
         public static bool Brake { get; private set; }
         public static bool Horn { get; private set; }
 
+        /// <summary>Одноразовый запрос: сменить вид камеры.</summary>
+        public static bool CameraToggle { get; private set; }
+
+        /// <summary>Одноразовый запрос: выйти из машины.</summary>
+        public static bool Exit { get; private set; }
+
         /// <summary>Камера управляется мышью только при зажатой правой кнопке.</summary>
         public static bool LookHeld { get; private set; }
+
+        /// <summary>Свободный обзор мышью без зажатой кнопки (вид от первого лица).</summary>
+        public static bool FreeLook { get; private set; }
 
         /// <summary>Колесо мыши: значение прокрутки за кадр.</summary>
         public static float Zoom { get; private set; }
@@ -48,6 +59,11 @@ namespace LastCity
         public static void SetExternalJump(bool value) => _externalJump = value;
         public static void SetExternalBrake(bool value) => _externalBrake = value;
         public static void SetExternalHorn(bool value) => _externalHorn = value;
+        public static void SetExternalCameraToggle(bool value) => _externalCameraToggle = value;
+        public static void SetExternalExit(bool value) => _externalExit = value;
+
+        /// <summary>Включает или выключает свободный обзор мышью.</summary>
+        public static void SetFreeLook(bool value) => FreeLook = value;
 
         public static void Update()
         {
@@ -58,6 +74,8 @@ namespace LastCity
             bool action = _externalAction;
             bool brake = _externalBrake;
             bool horn = _externalHorn;
+            bool cameraToggle = _externalCameraToggle;
+            bool exit = _externalExit;
             bool lookHeld = false;
             float zoom = 0f;
 
@@ -77,13 +95,15 @@ namespace LastCity
                 // S не используется — он и так означает задний ход.
                 brake |= keyboard.spaceKey.isPressed || keyboard.leftCtrlKey.isPressed;
                 horn |= keyboard.hKey.wasPressedThisFrame;
+                cameraToggle |= keyboard.vKey.wasPressedThisFrame;
+                exit |= keyboard.fKey.wasPressedThisFrame;
             }
 
             var mouse = Mouse.current;
             if (mouse != null)
             {
                 lookHeld = mouse.rightButton.isPressed;
-                if (lookHeld) look += mouse.delta.ReadValue() * 0.06f;
+                if (lookHeld || FreeLook) look += mouse.delta.ReadValue() * 0.06f;
                 zoom = -mouse.scroll.ReadValue().y * 0.02f;
             }
 #else
@@ -96,8 +116,10 @@ namespace LastCity
             jump |= Input.GetKeyDown(KeyCode.Space);
             action |= Input.GetKeyDown(KeyCode.E);
             horn |= Input.GetKeyDown(KeyCode.H);
+            cameraToggle |= Input.GetKeyDown(KeyCode.V);
+            exit |= Input.GetKeyDown(KeyCode.F);
             lookHeld = Input.GetMouseButton(1);
-            if (lookHeld) look += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 0.08f;
+            if (lookHeld || FreeLook) look += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 0.08f;
             zoom = Input.mouseScrollDelta.y * 0.02f;
 #endif
 
@@ -108,8 +130,19 @@ namespace LastCity
             Action = action;
             Brake = brake;
             Horn = horn;
+            CameraToggle = cameraToggle;
+            Exit = exit;
             LookHeld = lookHeld;
             Zoom = zoom;
+
+            // Одноразовые экранные команды сбрасываем сразу после чтения:
+            // так нажатие срабатывает ровно один раз, но не теряется между кадрами
+            // (экранные кнопки обрабатываются позже, чем этот метод).
+            _externalJump = false;
+            _externalAction = false;
+            _externalHorn = false;
+            _externalCameraToggle = false;
+            _externalExit = false;
         }
 
         /// <summary>Сбрасывает состояние «одноразовых» нажатий. Вызывается в конце кадра.</summary>
@@ -118,6 +151,8 @@ namespace LastCity
             Jump = false;
             Action = false;
             Horn = false;
+            CameraToggle = false;
+            Exit = false;
         }
     }
 }

@@ -9,12 +9,15 @@ namespace LastCity
     [DefaultExecutionOrder(-1000)]
     public class GameBootstrap : MonoBehaviour
     {
+        /// <summary>Точка старта — тротуар перед автосалоном.</summary>
+        private static readonly Vector3 PlayerStart = new Vector3(-21.3f, 0.3f, 10f);
+
         public static GameBootstrap Instance { get; private set; }
 
         public GameState State { get; private set; }
 
         private CityBuilder _city;
-        private ThirdPersonCamera _camera;
+        private PlayerCamera _camera;
         private PlayerController _player;
         private PlayerInteractor _interactor;
         private PlayerAvatar _avatar;
@@ -27,6 +30,7 @@ namespace LastCity
         private GameClock _clock;
         private VehicleController _playerCar;
         private Transform _worldRoot;
+        private SaveSnapshot _loadedSnapshot;
 
         private void Awake()
         {
@@ -37,9 +41,17 @@ namespace LastCity
             State = new GameState();
             State.OwnedCarIndex = 0;
 
+            GameEvents.CarPurchased += OnCarPurchased;
+
             LoadProgress();
 
             BuildWorld();
+        }
+
+        /// <summary>Купленную машину ставим на парковку автосалона.</summary>
+        private void OnCarPurchased(int definitionIndex)
+        {
+            SpawnPlayerCar(definitionIndex);
         }
 
         private void BuildWorld()
@@ -94,6 +106,7 @@ namespace LastCity
 
             // Машина игрока.
             SpawnPlayerCar(State.OwnedCarIndex);
+            RestoreLoadedWorldState();
 
             // Интерфейс.
             var hudObject = new GameObject("HUD");
@@ -122,7 +135,7 @@ namespace LastCity
 
             cameraObject.AddComponent<AudioListener>();
 
-            _camera = cameraObject.AddComponent<ThirdPersonCamera>();
+            _camera = cameraObject.AddComponent<PlayerCamera>();
         }
 
         private void BuildLighting()
@@ -169,8 +182,7 @@ namespace LastCity
         {
             var playerObject = new GameObject("Player");
             playerObject.transform.SetParent(_worldRoot, false);
-            // Точка старта — тротуар перед автосалоном.
-            playerObject.transform.position = new Vector3(-21.3f, 0.3f, 10f);
+            playerObject.transform.position = PlayerStart;
 
             playerObject.AddComponent<CharacterController>();
             _player = playerObject.AddComponent<PlayerController>();
@@ -182,8 +194,9 @@ namespace LastCity
             interactorObject.transform.SetParent(_worldRoot, false);
             _interactor = interactorObject.AddComponent<PlayerInteractor>();
 
-            _player.SetCamera(_camera.transform);
+            _player.SetCamera(_camera);
             _interactor.Initialize(_player, _camera, _avatar);
+            _camera.SetAvatar(_avatar);
             _camera.SetTarget(_player.transform);
         }
 
@@ -192,6 +205,12 @@ namespace LastCity
         {
             if (_playerCar != null)
             {
+                // Если игрок сидит в этой машине — сначала высаживаем его.
+                if (_interactor != null && _interactor.CurrentVehicle == _playerCar)
+                {
+                    _interactor.ExitVehicle();
+                }
+
                 if (_traffic != null) _traffic.Obstacles.Remove(_playerCar);
                 Destroy(_playerCar.gameObject);
                 _playerCar = null;
@@ -242,7 +261,12 @@ namespace LastCity
 
             if (InputService.Zoom != 0f && _camera != null)
             {
-                _camera.ApplyZoom(InputService.Zoom * 6f);
+                _camera.ApplyZoom(InputService.Zoom * 30f);
+            }
+
+            if (InputService.CameraToggle && _camera != null)
+            {
+                _camera.ToggleMode();
             }
 
             if (_avatar != null && _player != null && _interactor != null && _interactor.CurrentVehicle == null)
@@ -275,18 +299,60 @@ namespace LastCity
 
         public bool SaveNow()
         {
-            Vector3 playerPosition = _player != null ? _player.transform.position : Vector3.zero;
-            float playerYaw = _player != null ? _player.transform.eulerAngles.y : 0f;
+            bool wasInOwnCar = _interactor != null && _playerCar != null && _interactor.CurrentVehicle == _playerCar;
+            State.WasInVehicle = wasInOwnCar;
+
+            if (_playerCar != null)
+            {
+                State.Fuel = _playerCar.Fuel;
+                State.CarHealth = _playerCar.Health;
+            }
+
+            Vector3 playerPosition = wasInOwnCar && _playerCar != null
+                ? _playerCar.transform.position
+                : (_player != null ? _player.transform.position : Vector3.zero);
+            float playerYaw = wasInOwnCar && _playerCar != null
+                ? _playerCar.transform.eulerAngles.y
+                : (_player != null ? _player.transform.eulerAngles.y : 0f);
             Vector3 carPosition = _playerCar != null ? _playerCar.transform.position : Vector3.zero;
             float carYaw = _playerCar != null ? _playerCar.transform.eulerAngles.y : 0f;
 
             return SaveSystem.Write(State, playerPosition, playerYaw, carPosition, carYaw, State.OwnedCarIndex);
         }
 
+        /// <summary>Возвращает мир к состоянию из сохранения: позиции, машина, топливо.</summary>
+        private void RestoreLoadedWorldState()
+        {
+            if (_loadedSnapshot == null) return;
+
+            if (_player != null && _loadedSnapshot.PlayerPosition.sqrMagnitude > 0.001f)
+            {
+                _player.Teleport(_loadedSnapshot.PlayerPosition, _loadedSnapshot.PlayerYaw);
+            }
+
+            if (_playerCar != null)
+            {
+                if (_loadedSnapshot.CarPosition.sqrMagnitude > 0.001f)
+                {
+                    _playerCar.ResetTo(_loadedSnapshot.CarPosition, _loadedSnapshot.CarYaw);
+                }
+                _playerCar.RestorePersistentState(State.Fuel, State.CarHealth);
+            }
+
+            if (_loadedSnapshot.WasInVehicle && _playerCar != null && _interactor != null)
+            {
+                _interactor.EnterVehicle(_playerCar);
+            }
+
+            _loadedSnapshot = null;
+        }
+
         private void LoadProgress()
         {
             SaveSnapshot snapshot;
             if (!SaveSystem.TryRead(out snapshot) || snapshot == null) return;
+
+            _loadedSnapshot = snapshot;
 
             State.Money = snapshot.Money;
             State.Health = snapshot.Health;
@@ -296,6 +362,7 @@ namespace LastCity
             State.OwnedCarIndex = snapshot.OwnedCarIndex;
             State.Fuel = snapshot.Fuel;
             State.CarHealth = snapshot.CarHealth;
+            State.WasInVehicle = snapshot.WasInVehicle;
 
             foreach (string mission in snapshot.CompletedMissions) State.CompletedMissions.Add(mission);
             foreach (string citation in snapshot.Citations) State.CitationLog.Add(citation);
@@ -306,7 +373,12 @@ namespace LastCity
             SaveSystem.Delete();
             State.Reset();
             State.OwnedCarIndex = 0;
+            _loadedSnapshot = null;
             SpawnPlayerCar(0);
+
+            if (_player != null) _player.Teleport(PlayerStart, 0f);
+            if (_interactor != null && _interactor.CurrentVehicle != null) _interactor.ExitVehicle();
+
             GameEvents.RaiseMoneyChanged(State.Money);
             GameEvents.RaiseHealthChanged(State.Health);
             GameEvents.RaiseWantedChanged(0);

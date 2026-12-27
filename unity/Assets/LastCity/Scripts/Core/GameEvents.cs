@@ -35,6 +35,9 @@ namespace LastCity
         /// <summary>Изменилась текущая машина игрока.</summary>
         public static event Action<VehicleController> CurrentVehicleChanged;
 
+        /// <summary>Игрок купил машину — параметр: индекс в каталоге.</summary>
+        public static event Action<int> CarPurchased;
+
         public static void RaiseMoneyChanged(int value) => MoneyChanged?.Invoke(value);
         public static void RaiseHealthChanged(float value) => HealthChanged?.Invoke(value);
         public static void RaisePlayerDied() => PlayerDied?.Invoke();
@@ -44,5 +47,6 @@ namespace LastCity
         public static void RaiseMissionChanged(string text) => MissionChanged?.Invoke(text);
         public static void RaiseVehicleStateChanged(bool inVehicle) => VehicleStateChanged?.Invoke(inVehicle);
         public static void RaiseCurrentVehicleChanged(VehicleController vehicle) => CurrentVehicleChanged?.Invoke(vehicle);
+        public static void RaiseCarPurchased(int index) => CarPurchased?.Invoke(index);
     }
 }

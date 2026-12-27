@@ -39,6 +39,9 @@ namespace LastCity
         private EconomyService _economy;
         private MissionManager _missions;
         private PlayerInteractor _interactor;
+        private PlayerCamera _camera;
+
+        private UiButton _cameraButton;
 
         private float _toastTimer;
         private bool _shopOpen;
@@ -60,7 +63,7 @@ namespace LastCity
             _minimap.Initialize(_canvas.transform);
 
             _touchControls = gameObject.AddComponent<MobileControls>();
-            _touchControls.Initialize(_canvas, Router, OpenMenu);
+            _touchControls.Initialize(_canvas, Router, ToggleMenu);
             bool touchDevice = Application.isMobilePlatform;
             _touchControls.SetVisible(touchDevice);
             if (!touchDevice) _touchControls.SetEnabled(false);
@@ -226,7 +229,7 @@ namespace LastCity
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 460f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 540f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(500f, 60f));
@@ -236,18 +239,44 @@ namespace LastCity
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(460f, 260f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(460f, 330f));
 
             CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(460f, 50f), () => CloseMenu());
-            CreateTextButton(_menuList, "Автосалон", new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(460f, 50f), () =>
+
+            _cameraButton = CreateTextButton(_menuList, "Камера: от 3-го лица", new Vector2(0.5f, 1f), new Vector2(0f, -58f),
+                new Vector2(460f, 50f), () => ToggleCamera());
+            _cameraButton.Label.fontSize = 24;
+
+            CreateTextButton(_menuList, "Автосалон", new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(460f, 50f), () =>
             {
                 CloseMenu();
                 OpenShop();
             });
-            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(460f, 50f), () => SaveGame());
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(460f, 50f), () => ResetProgress());
+            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(460f, 50f), () => SaveGame());
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(460f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Переключает вид камеры и обновляет надпись в меню.</summary>
+        private void ToggleCamera()
+        {
+            if (_camera == null) _camera = UnityCompat.FindFirst<PlayerCamera>();
+            if (_camera == null) return;
+
+            _camera.ToggleMode();
+            UpdateCameraButton();
+        }
+
+        private void UpdateCameraButton()
+        {
+            if (_cameraButton == null || _cameraButton.Label == null) return;
+
+            string label = _camera != null && _camera.IsFirstPerson
+                ? "Камера: от 1-го лица"
+                : "Камера: от 3-го лица";
+
+            if (_cameraButton.Label.text != label) _cameraButton.Label.text = label;
         }
 
         // ---------------------------------------------------------------- действия
@@ -257,6 +286,7 @@ namespace LastCity
             Router.Process();
 
             if (_interactor == null) _interactor = UnityCompat.FindFirst<PlayerInteractor>();
+            if (_camera == null) _camera = UnityCompat.FindFirst<PlayerCamera>();
 
             // Esc — открыть/закрыть меню.
 #if ENABLE_INPUT_SYSTEM
@@ -280,16 +310,40 @@ namespace LastCity
                 _touchControls.SetEnabled(true);
             }
 
+            // Когда открыто окно, мышь не должна крутить камеру.
+            if (_camera != null) _camera.FreeLookAllowed = !(_menuOpen || _shopOpen);
+
             UpdatePrompt();
             UpdateMission();
             UpdateSpeed();
             UpdateClock();
             UpdateToast();
+            UpdateCameraButton();
         }
 
         private void UpdatePrompt()
         {
-            string prompt = _interactor != null ? _interactor.Prompt : string.Empty;
+            if (_interactor == null)
+            {
+                _promptText.text = string.Empty;
+                return;
+            }
+
+            bool inVehicle = _interactor.CurrentVehicle != null;
+            string prompt = _interactor.Prompt;
+
+            if (inVehicle)
+            {
+                if (string.IsNullOrEmpty(prompt))
+                {
+                    _promptText.text = "[E] Выйти из машины";
+                    return;
+                }
+
+                _promptText.text = "[E] " + prompt + "   ·   [F] Выйти из машины";
+                return;
+            }
+
             _promptText.text = string.IsNullOrEmpty(prompt) ? string.Empty : "[E] " + prompt;
         }
 
@@ -377,6 +431,14 @@ namespace LastCity
         {
             _menuOpen = true;
             _menuPanel.gameObject.SetActive(true);
+        }
+
+        /// <summary>Кнопка «≡» на телефоне открывает и закрывает окна.</summary>
+        private void ToggleMenu()
+        {
+            if (_shopOpen) CloseShop();
+            else if (_menuOpen) CloseMenu();
+            else OpenMenu();
         }
 
         public void CloseMenu()

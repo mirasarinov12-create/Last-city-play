@@ -35,11 +35,38 @@ namespace LastCity
         public const float CameraMinDistance = 2.2f;
         public const float CameraMaxDistance = 11f;
 
+        // Камера от первого лица: высота глаз, наклон и угол обзора.
+        public const float CameraFirstPersonHeight = 1.66f;
+        public const float CameraFirstPersonMinPitch = -78f;
+        public const float CameraFirstPersonMaxPitch = 78f;
+        public const float CameraFirstPersonFov = 72f;
+        public const float CameraThirdPersonFov = 65f;
+
         // ---------- Машины ----------
         public const float CarHealthMax = 100f;
         public const float TrafficSpeedLimitKmh = 60f;
         public const float InteriorSpeedLimitKmh = 35f;
         public const float EnterExitRadius = 4.6f;
+
+        // ---------- Трафик ----------
+        /// <summary>Расстояние до центра перекрёстка, на котором решается поворот.</summary>
+        public const float TrafficTurnDecisionDistance = 13f;
+
+        /// <summary>Насколько близко машина должна подъехать к точке полосы, чтобы считать её пройденной.</summary>
+        public const float TrafficLaneReachDistance = 3.2f;
+
+        /// <summary>Вероятность повернуть на перекрёстке.</summary>
+        public const float TrafficTurnChance = 0.35f;
+
+        /// <summary>Ширина полосы, в которой машина считается «впереди».</summary>
+        public const float TrafficLaneCheckWidth = 2.6f;
+
+        // ---------- Взаимодействие ----------
+        /// <summary>Насколько сбоку от машины можно дотянуться до объекта (косинус угла).</summary>
+        public const float InteractCarMinDot = -0.35f;
+
+        /// <summary>Насколько далеко от центра машины ищется объект взаимодействия.</summary>
+        public const float InteractCarReach = 8f;
 
         // ---------- NPC ----------
         public const int PedestrianCount = 26;
