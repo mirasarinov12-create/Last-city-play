@@ -115,6 +115,7 @@ namespace LastCity
             Visible = visible;
             if (_joystickRect == null) return;
             _joystickRect.gameObject.SetActive(visible);
+            if (_joystickKnob != null) _joystickKnob.gameObject.SetActive(visible);
             foreach (UiButton button in _buttons)
             {
                 if (button.Rect != null) button.Rect.gameObject.SetActive(visible);
@@ -130,6 +131,10 @@ namespace LastCity
         public void SetEnabled(bool value)
         {
             _enabled = value;
+            foreach (UiButton button in _buttons)
+            {
+                if (button != null) button.Enabled = value;
+            }
             if (!value)
             {
                 ResetJoystick();
