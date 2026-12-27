@@ -101,17 +101,9 @@ namespace LastCity
             {
                 Rect = background.rectTransform,
                 Background = background,
-                Label = text
-            };
-
-            button.OnClick = () =>
-            {
-                onPress?.Invoke();
-                if (onRelease == null)
-                {
-                    // Одноразовое нажатие: сбрасываем в конце кадра.
-                    InputService.EndFrame();
-                }
+                Label = text,
+                OnPress = onPress,
+                OnRelease = onRelease
             };
 
             _buttons.Add(button);
@@ -123,18 +115,39 @@ namespace LastCity
             Visible = visible;
             if (_joystickRect == null) return;
             _joystickRect.gameObject.SetActive(visible);
+            if (_joystickKnob != null) _joystickKnob.gameObject.SetActive(visible);
             foreach (UiButton button in _buttons)
             {
                 if (button.Rect != null) button.Rect.gameObject.SetActive(visible);
             }
-            if (!visible) ResetJoystick();
+            if (!visible)
+            {
+                ResetJoystick();
+                ReleaseContinuousButtons();
+            }
         }
 
         /// <summary>Джойстик не мешает меню магазина.</summary>
         public void SetEnabled(bool value)
         {
             _enabled = value;
-            if (!value) ResetJoystick();
+            foreach (UiButton button in _buttons)
+            {
+                if (button != null) button.Enabled = value;
+            }
+            if (!value)
+            {
+                ResetJoystick();
+                ReleaseContinuousButtons();
+            }
+        }
+
+        private void ReleaseContinuousButtons()
+        {
+            InputService.SetExternalRun(false);
+            InputService.SetExternalBrake(false);
+            InputService.SetExternalAction(false);
+            InputService.SetExternalHorn(false);
         }
 
         private void ResetJoystick()

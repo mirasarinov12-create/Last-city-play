@@ -118,6 +118,9 @@ namespace LastCity
             Jump = false;
             Action = false;
             Horn = false;
+            _externalJump = false;
+            _externalAction = false;
+            _externalHorn = false;
         }
     }
 }

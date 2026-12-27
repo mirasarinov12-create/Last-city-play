@@ -27,6 +27,7 @@ namespace LastCity
         private GameClock _clock;
         private VehicleController _playerCar;
         private Transform _worldRoot;
+        private SaveSnapshot _loadedSnapshot;
 
         private void Awake()
         {
@@ -94,6 +95,7 @@ namespace LastCity
 
             // Машина игрока.
             SpawnPlayerCar(State.OwnedCarIndex);
+            RestoreLoadedWorldState();
 
             // Интерфейс.
             var hudObject = new GameObject("HUD");
@@ -275,12 +277,51 @@ namespace LastCity
 
         public bool SaveNow()
         {
-            Vector3 playerPosition = _player != null ? _player.transform.position : Vector3.zero;
-            float playerYaw = _player != null ? _player.transform.eulerAngles.y : 0f;
+            bool wasInOwnCar = _interactor != null && _playerCar != null && _interactor.CurrentVehicle == _playerCar;
+            State.WasInVehicle = wasInOwnCar;
+
+            if (_playerCar != null)
+            {
+                State.Fuel = _playerCar.Fuel;
+                State.CarHealth = _playerCar.Health;
+            }
+
+            Vector3 playerPosition = wasInOwnCar && _playerCar != null
+                ? _playerCar.transform.position
+                : (_player != null ? _player.transform.position : Vector3.zero);
+            float playerYaw = wasInOwnCar && _playerCar != null
+                ? _playerCar.transform.eulerAngles.y
+                : (_player != null ? _player.transform.eulerAngles.y : 0f);
             Vector3 carPosition = _playerCar != null ? _playerCar.transform.position : Vector3.zero;
             float carYaw = _playerCar != null ? _playerCar.transform.eulerAngles.y : 0f;
 
             return SaveSystem.Write(State, playerPosition, playerYaw, carPosition, carYaw, State.OwnedCarIndex);
+        }
+
+        private void RestoreLoadedWorldState()
+        {
+            if (_loadedSnapshot == null) return;
+
+            if (_player != null && _loadedSnapshot.PlayerPosition.sqrMagnitude > 0.001f)
+            {
+                _player.Teleport(_loadedSnapshot.PlayerPosition, _loadedSnapshot.PlayerYaw);
+            }
+
+            if (_playerCar != null)
+            {
+                if (_loadedSnapshot.CarPosition.sqrMagnitude > 0.001f)
+                {
+                    _playerCar.ResetTo(_loadedSnapshot.CarPosition, _loadedSnapshot.CarYaw);
+                }
+                _playerCar.RestorePersistentState(State.Fuel, State.CarHealth);
+            }
+
+            if (_loadedSnapshot.WasInVehicle && _playerCar != null && _interactor != null)
+            {
+                _interactor.EnterVehicle(_playerCar);
+            }
+
+            _loadedSnapshot = null;
         }
 
         private void LoadProgress()
@@ -288,6 +329,7 @@ namespace LastCity
             SaveSnapshot snapshot;
             if (!SaveSystem.TryRead(out snapshot) || snapshot == null) return;
 
+            _loadedSnapshot = snapshot;
             State.Money = snapshot.Money;
             State.Health = snapshot.Health;
             State.WantedLevel = snapshot.WantedLevel;
