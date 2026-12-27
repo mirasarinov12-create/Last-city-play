@@ -92,6 +92,14 @@ namespace LastCity
             CurrentSpeed = 0f;
             Health = GameConfig.CarHealthMax;
             Fuel = GameConfig.FuelTankCapacity;
+            _hasFuel = true;
+        }
+
+        public void RestorePersistentState(float fuel, float health)
+        {
+            Fuel = Mathf.Clamp(fuel, 0f, GameConfig.FuelTankCapacity);
+            Health = Mathf.Clamp(health, 0f, GameConfig.CarHealthMax);
+            _hasFuel = Fuel > 0.01f;
         }
 
         private void FixedUpdate()
