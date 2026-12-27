@@ -179,8 +179,7 @@ namespace LastCity.EditorTools
 
         private static void AddAlwaysIncludedShaders()
         {
-            // GraphicsSettings.alwaysIncludedShaders is not a public C# API in Unity 6.
-            // Edit the serialized ProjectSettings asset instead.
+            // The shader list is stored in ProjectSettings and edited through SerializedObject.
             GraphicsSettings graphicsSettings = AssetDatabase.LoadAssetAtPath<GraphicsSettings>(
                 "ProjectSettings/GraphicsSettings.asset");
             if (graphicsSettings == null)
