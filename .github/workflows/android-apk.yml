@@ -1,0 +1,45 @@
+name: LAST CITY — Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check Unity Personal license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE secret. Add a valid Unity Personal license file as a repository Actions secret, then run this workflow again."
+            exit 1
+          fi
+
+      - name: Build APK with Unity 6.3 LTS
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: unity
+          unityVersion: 6000.3.31f1
+          targetPlatform: Android
+          buildMethod: LastCity.EditorTools.LastCityBuild.BuildAndroid
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST-CITY-Android-APK
+          path: unity/Builds/Android/LastCity.apk
+          if-no-files-found: error
+          retention-days: 7
