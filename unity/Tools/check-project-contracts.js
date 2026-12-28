@@ -176,6 +176,18 @@ requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть вы
 const audioSave = read('Scripts/Core/SaveSystem.cs');
 requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
 
+// ---------------------------------------------------------------- прогресс и задания
+
+const progressHud = read('Scripts/UI/HudController.cs');
+requireText(progressHud, /private void BuildProgressPanel\(\)/, 'есть окно прогресса и заданий');
+requireText(progressHud, /private void RefreshProgress\(\)/, 'список заданий пересобирается');
+requireText(progressHud, /ИЗ \{all\.Length\} ЗАДАНИЙ/, 'показывается счётчик выполненных заданий');
+requireText(progressHud, /CreateTextButton\(_menuList, "Прогресс и задания"/, 'в меню есть вход в окно прогресса');
+requireText(progressHud, /private void CancelCurrentMission\(\)/, 'текущее задание можно отменить');
+
+const progressMissions = read('Scripts/Missions/MissionManager.cs');
+requireText(progressMissions, /public bool CancelCurrent\(\)/, 'менеджер заданий умеет отменять текущее задание');
+
 // ---------------------------------------------------------------- погода
 
 const weather = read('Scripts/Core/WeatherSystem.cs');

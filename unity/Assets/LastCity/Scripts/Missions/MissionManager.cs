@@ -209,6 +209,17 @@ namespace LastCity
             GameEvents.RaiseMissionChanged(null);
         }
 
+        /// <summary>
+        /// Отменяет текущее задание. Вызывается из окна прогресса.
+        /// </summary>
+        public bool CancelCurrent()
+        {
+            if (Current == null) return false;
+
+            FailMission("Задание отменено.");
+            return true;
+        }
+
         /// <summary>Короткая строка о текущем задании для интерфейса.</summary>
         public string StatusLine()
         {

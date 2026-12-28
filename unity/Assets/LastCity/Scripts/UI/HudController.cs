@@ -32,6 +32,10 @@ namespace LastCity
         private RectTransform _shopList;
         private Image _menuPanel;
         private RectTransform _menuList;
+        private Image _progressPanel;
+        private RectTransform _progressList;
+        private Text _progressSummary;
+        private Image _progressFill;
 
         private CarShowroom _showroom;
         private RawImage _carPreviewImage;
@@ -62,6 +66,7 @@ namespace LastCity
         private float _toastTimer;
         private bool _shopOpen;
         private bool _menuOpen;
+        private bool _progressOpen;
 
         public void Initialize(GameState state, EconomyService economy, MissionManager missions, CityEventSystem cityEvents = null)
         {
@@ -74,6 +79,7 @@ namespace LastCity
             BuildTopBar();
             BuildPromptArea();
             BuildShopPanel();
+            BuildProgressPanel();
             BuildMenuPanel();
 
             _minimap = gameObject.AddComponent<MinimapRenderer>();
@@ -89,6 +95,7 @@ namespace LastCity
             GameEvents.HealthChanged += OnHealthChanged;
             GameEvents.WantedChanged += OnWantedChanged;
             GameEvents.MessagePosted += OnMessage;
+            GameEvents.MissionChanged += OnMissionChanged;
 
             OnMoneyChanged(_state != null ? _state.Money : 0);
             OnHealthChanged(_state != null ? _state.Health : 100f);
@@ -340,12 +347,135 @@ namespace LastCity
             return button;
         }
 
+        // ---------------------------------------------------------------- прогресс и задания
+
+        /// <summary>
+        /// Окно «Прогресс и задания»: сколько заданий выполнено, список всех
+        /// заданий с галочками и кнопка отмены текущего.
+        /// </summary>
+        private void BuildProgressPanel()
+        {
+            _progressPanel = UiFactory.CreatePanel(_canvas.transform, "ProgressPanel", new Color(0.04f, 0.05f, 0.08f, 0.96f));
+            UiFactory.Place(_progressPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 700f));
+
+            Text title = UiFactory.CreateText(_progressPanel.transform, "Title", "ПРОГРЕСС И ЗАДАНИЯ", 38, TextAnchor.UpperCenter, Color.white);
+            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(700f, 50f));
+
+            // Карточка: сколько выполнено и полоса прогресса.
+            Image card = UiFactory.CreatePanel(_progressPanel.transform, "Card", new Color(0.075f, 0.09f, 0.12f, 0.98f));
+            UiFactory.Place(card.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(700f, 92f));
+
+            _progressSummary = UiFactory.CreateText(card.transform, "Summary", "0 ИЗ 0 ЗАДАНИЙ", 28, TextAnchor.MiddleLeft, Color.white);
+            UiFactory.Place(_progressSummary.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -14f), new Vector2(400f, 36f));
+
+            Image track = UiFactory.CreatePanel(card.transform, "Track", new Color(0.16f, 0.18f, 0.22f, 1f));
+            UiFactory.Place(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(22f, 20f), new Vector2(656f, 18f));
+
+            _progressFill = UiFactory.CreatePanel(track.transform, "Fill", new Color(0.25f, 0.78f, 0.52f, 1f));
+            UiFactory.Stretch(_progressFill.rectTransform, Vector2.zero, Vector2.one, new Vector2(1f, 1f), new Vector2(-1f, -1f));
+            _progressFill.type = Image.Type.Filled;
+            _progressFill.fillMethod = Image.FillMethod.Horizontal;
+            _progressFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            _progressFill.fillAmount = 0f;
+
+            Text note = UiFactory.CreateText(card.transform, "Note", "Выполненные задания сохраняются автоматически.", 18, TextAnchor.MiddleLeft, new Color(0.62f, 0.68f, 0.76f));
+            UiFactory.Place(note.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(22f, 44f), new Vector2(600f, 26f));
+
+            _progressList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
+            _progressList.SetParent(_progressPanel.transform, false);
+            UiFactory.Place(_progressList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(700f, 380f));
+
+            UiButton back = CreateTextButton(_progressPanel.transform, "Назад", new Vector2(0f, 0f), new Vector2(26f, 60f), new Vector2(240f, 52f),
+                () => CloseProgress());
+            back.Label.alignment = TextAnchor.MiddleCenter;
+            back.Label.fontSize = 25;
+
+            _progressPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Пересобирает список заданий: галочки, текущее задание, кнопку отмены.</summary>
+        private void RefreshProgress()
+        {
+            if (_progressList == null) return;
+
+            for (int i = _progressList.childCount - 1; i >= 0; i--)
+            {
+                Transform child = _progressList.GetChild(i);
+                UiButton button = null;
+                foreach (UiButton candidate in Router.Buttons)
+                {
+                    if (candidate.Rect != null && candidate.Rect.transform == child) { button = candidate; break; }
+                }
+                if (button != null) Router.Buttons.Remove(button);
+                Destroy(child.gameObject);
+            }
+
+            MissionDefinition[] all = MissionCatalog.All;
+            int completed = 0;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (_state != null && _state.CompletedMissions.Contains(all[i].Name)) completed++;
+            }
+
+            if (_progressSummary != null) _progressSummary.text = $"{completed} ИЗ {all.Length} ЗАДАНИЙ";
+            if (_progressFill != null) _progressFill.fillAmount = all.Length > 0 ? completed / (float)all.Length : 0f;
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                MissionDefinition definition = all[i];
+                bool done = _state != null && _state.CompletedMissions.Contains(definition.Name);
+                bool active = _missions != null && _missions.Current != null && _missions.Current.Name == definition.Name;
+
+                string mark = done ? "✓" : active ? "▶" : "○";
+                string label = $"{mark}  {definition.Name}  ·  ${definition.Payment}";
+
+                UiButton row = CreateTextButton(_progressList, label, new Vector2(0f, 1f), new Vector2(0f, -i * 46f),
+                    new Vector2(700f, 40f), null);
+                row.Label.fontSize = 22;
+                row.Label.color = done
+                    ? new Color(0.45f, 0.85f, 0.55f)
+                    : (active ? new Color(1f, 0.85f, 0.35f) : new Color(0.8f, 0.85f, 0.9f));
+            }
+
+            // Кнопка отмены текущего задания — как в браузерной версии.
+            if (_missions != null && _missions.Current != null)
+            {
+                float bottom = all.Length * 46f + 8f;
+                UiButton cancel = CreateTextButton(_progressList, "Отменить задание", new Vector2(0f, 1f), new Vector2(0f, -bottom),
+                    new Vector2(700f, 40f), () => CancelCurrentMission());
+                cancel.Label.fontSize = 21;
+                cancel.Label.color = new Color(1f, 0.55f, 0.45f);
+            }
+        }
+
+        private void CancelCurrentMission()
+        {
+            if (_missions == null) return;
+            if (!_missions.CancelCurrent()) return;
+
+            OnMessage("Задание отменено.");
+            RefreshProgress();
+        }
+
+        public void OpenProgress()
+        {
+            _progressOpen = true;
+            RefreshProgress();
+            _progressPanel.gameObject.SetActive(true);
+        }
+
+        public void CloseProgress()
+        {
+            _progressOpen = false;
+            _progressPanel.gameObject.SetActive(false);
+        }
+
         // ---------------------------------------------------------------- меню
 
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 690f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 780f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(560f, 60f));
@@ -355,7 +485,7 @@ namespace LastCity
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 480f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 560f));
 
             CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(520f, 50f), () => CloseMenu());
 
@@ -368,27 +498,32 @@ namespace LastCity
                 CloseMenu();
                 OpenShop();
             });
-            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(520f, 50f), () => SaveGame());
+            CreateTextButton(_menuList, "Прогресс и задания", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(520f, 50f), () =>
+            {
+                CloseMenu();
+                OpenProgress();
+            });
+            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(520f, 50f), () => SaveGame());
 
             // Уровень графики: переключается по кругу, удобно на телефоне.
-            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -232f),
+            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -290f),
                 new Vector2(520f, 50f), () => CycleQuality());
             _qualityButton.Label.fontSize = 24;
 
-            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -290f),
+            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -348f),
                 new Vector2(520f, 50f), () => ToggleFpsCounter());
             _fpsButton.Label.fontSize = 24;
 
             // Погода и звук — в одну строку, чтобы меню не росло.
-            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -348f),
+            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -406f),
                 new Vector2(250f, 50f), () => CycleWeather());
             _weatherButton.Label.fontSize = 22;
 
-            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -348f),
+            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -406f),
                 new Vector2(250f, 50f), () => ToggleSound());
             _soundButton.Label.fontSize = 22;
 
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -406f), new Vector2(520f, 50f), () => ResetProgress());
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -464f), new Vector2(520f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
         }
@@ -506,11 +641,12 @@ namespace LastCity
 #endif
             {
                 if (_shopOpen) CloseShop();
+                else if (_progressOpen) CloseProgress();
                 else if (_menuOpen) CloseMenu();
                 else OpenMenu();
             }
 
-            if (_menuOpen || _shopOpen)
+            if (_menuOpen || _shopOpen || _progressOpen)
             {
                 if (_touchControls != null) _touchControls.SetEnabled(false);
             }
@@ -651,6 +787,12 @@ namespace LastCity
             _toastTimer = 4f;
         }
 
+        /// <summary>Задание началось или закончилось — обновляем окно прогресса.</summary>
+        private void OnMissionChanged(string text)
+        {
+            if (_progressOpen) RefreshProgress();
+        }
+
         // ---------------------------------------------------------------- окна
 
         public void OpenShop()
@@ -686,6 +828,7 @@ namespace LastCity
         private void ToggleMenu()
         {
             if (_shopOpen) CloseShop();
+            else if (_progressOpen) CloseProgress();
             else if (_menuOpen) CloseMenu();
             else OpenMenu();
         }
@@ -696,7 +839,7 @@ namespace LastCity
             _menuPanel.gameObject.SetActive(false);
         }
 
-        public bool IsWindowOpen => _shopOpen || _menuOpen;
+        public bool IsWindowOpen => _shopOpen || _menuOpen || _progressOpen;
 
         // ---------------------------------------------------------------- покупки
 
