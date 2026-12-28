@@ -176,6 +176,27 @@ requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть вы
 const audioSave = read('Scripts/Core/SaveSystem.cs');
 requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
 
+// ---------------------------------------------------------------- радио, фон города и сирена
+
+const radio = read('Scripts/Core/RadioSystem.cs');
+requireText(radio, /AudioClip\.Create\("RadioLoop"/, 'радио собирается кодом, без файлов');
+requireText(radio, /private static readonly float\[\] Roots = \{ 220f, 175f, 196f, 165f \}/, 'корни мелодии перенесены из браузерной версии');
+requireText(radio, /private static readonly int\[\] Scale = \{ 0, 7, 12, 15, 19, 15, 12, 7 \}/, 'гамма перенесена из браузерной версии');
+requireText(radio, /public bool RadioEnabled = true;/, 'радио можно выключить');
+requireText(radio, /GameEvents\.VehicleStateChanged \+= OnVehicleStateChanged;/, 'радио играет только в машине');
+
+const radioHud = read('Scripts/UI/HudController.cs');
+requireText(radioHud, /private void ToggleRadio\(\)/, 'в меню есть выключатель радио');
+
+const radioSave = read('Scripts/Core/SaveSystem.cs');
+requireText(radioSave, /public bool radio = true;/, 'настройка радио сохраняется');
+
+const ambience = read('Scripts/Core/AudioSystem.cs');
+requireText(ambience, /Build\("CityBedLoop", CityBedSamples\(\), true\)/, 'есть тихий фон города');
+requireText(ambience, /private void UpdateBirds\(float dt\)/, 'есть редкие птицы');
+requireText(ambience, /private void UpdateSiren\(float dt\)/, 'есть сирена полиции');
+requireText(ambience, /_sirenHigh = Build\("SirenHigh"/, 'у сирены два чередующихся тона');
+
 // ---------------------------------------------------------------- прогресс и задания
 
 const progressHud = read('Scripts/UI/HudController.cs');

@@ -89,6 +89,7 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Повреждения машины | `Vehicles/VehicleDamage.cs`, `Vehicles/DebrisSystem.cs`, `Vehicles/ExplosionEffect.cs` |
 | Погода | `Core/WeatherSystem.cs` |
 | Звук (без файлов) | `Core/AudioSystem.cs` |
+| Радио в машине (без файлов) | `Core/RadioSystem.cs` |
 | Окно прогресса и заданий | `UI/HudController.cs` |
 | Реакция прохожих на сигнал | `Npc/NpcAgent.cs`, `Npc/NpcDirector.cs` |
 | HUD, мини-карта, магазин | `UI/HudController.cs`, `UI/MinimapRenderer.cs` |

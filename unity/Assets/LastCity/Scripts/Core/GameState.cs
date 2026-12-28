@@ -29,6 +29,9 @@ namespace LastCity
         /// <summary>Включён ли звук.</summary>
         public bool Sound = true;
 
+        /// <summary>Включено ли радио в машине.</summary>
+        public bool Radio = true;
+
         public readonly HashSet<string> CompletedMissions = new HashSet<string>();
         public readonly List<string> CitationLog = new List<string>();
 
@@ -91,6 +94,7 @@ namespace LastCity
             Quality = QualityPreset.Medium;
             Weather = WeatherMode.Changing;
             Sound = true;
+            Radio = true;
             CompletedMissions.Clear();
             CitationLog.Clear();
             WasInVehicle = false;

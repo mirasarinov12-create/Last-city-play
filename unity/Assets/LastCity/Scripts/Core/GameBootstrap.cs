@@ -32,6 +32,7 @@ namespace LastCity
         private GameClock _clock;
         private WeatherSystem _weather;
         private AudioSystem _audio;
+        private RadioSystem _radio;
         private VehicleController _playerCar;
         private Transform _worldRoot;
         private SaveSnapshot _loadedSnapshot;
@@ -158,6 +159,13 @@ namespace LastCity
             audioObject.transform.SetParent(_worldRoot, false);
             _audio = audioObject.AddComponent<AudioSystem>();
             _audio.SoundEnabled = State.Sound;
+
+            // Радио в машине: музыка тоже делается кодом.
+            var radioObject = new GameObject("Radio");
+            radioObject.transform.SetParent(_worldRoot, false);
+            _radio = radioObject.AddComponent<RadioSystem>();
+            _radio.RadioEnabled = State.Radio;
+            _radio.SoundEnabled = State.Sound;
 
             // Погода: дождь, мокрый асфальт, туман.
             var weatherObject = new GameObject("Weather");
@@ -464,6 +472,7 @@ namespace LastCity
             State.Quality = snapshot.Quality;
             State.Weather = snapshot.Weather;
             State.Sound = snapshot.Sound;
+            State.Radio = snapshot.Radio;
 
             foreach (string mission in snapshot.CompletedMissions) State.CompletedMissions.Add(mission);
             foreach (string citation in snapshot.Citations) State.CitationLog.Add(citation);
@@ -479,6 +488,11 @@ namespace LastCity
 
             if (_weather != null) _weather.Mode = State.Weather;
             if (_audio != null) _audio.SoundEnabled = State.Sound;
+            if (_radio != null)
+            {
+                _radio.RadioEnabled = State.Radio;
+                _radio.SoundEnabled = State.Sound;
+            }
 
             if (_player != null) _player.Teleport(PlayerStart, 0f);
             if (_interactor != null && _interactor.CurrentVehicle != null) _interactor.ExitVehicle();

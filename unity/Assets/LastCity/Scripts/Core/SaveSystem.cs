@@ -31,6 +31,8 @@ namespace LastCity
             public int weather = (int)WeatherMode.Changing;
             // Старые сохранения не содержат звука — для них звук включён.
             public bool sound = true;
+            // Старые сохранения не содержат радио — для них радио включено.
+            public bool radio = true;
             public string[] completedMissions = Array.Empty<string>();
             public string[] citations = Array.Empty<string>();
             public bool wasInVehicle;
@@ -62,6 +64,7 @@ namespace LastCity
                 quality = (int)state.Quality,
                 weather = (int)state.Weather,
                 sound = state.Sound,
+                radio = state.Radio,
                 completedMissions = new List<string>(state.CompletedMissions).ToArray(),
                 citations = state.CitationLog.ToArray(),
                 wasInVehicle = state.WasInVehicle,
@@ -134,6 +137,7 @@ namespace LastCity
                     Quality = (QualityPreset)Mathf.Clamp(data.quality, (int)QualityPreset.Low, (int)QualityPreset.High),
                     Weather = (WeatherMode)Mathf.Clamp(data.weather, (int)WeatherMode.Changing, (int)WeatherMode.Cloudy),
                     Sound = data.sound,
+                    Radio = data.radio,
                     CompletedMissions = data.completedMissions ?? Array.Empty<string>(),
                     Citations = data.citations ?? Array.Empty<string>(),
                     WasInVehicle = data.wasInVehicle,
@@ -180,6 +184,7 @@ namespace LastCity
         public QualityPreset Quality = QualityPreset.Medium;
         public WeatherMode Weather = WeatherMode.Changing;
         public bool Sound = true;
+        public bool Radio = true;
         public string[] CompletedMissions = Array.Empty<string>();
         public string[] Citations = Array.Empty<string>();
         public bool WasInVehicle;

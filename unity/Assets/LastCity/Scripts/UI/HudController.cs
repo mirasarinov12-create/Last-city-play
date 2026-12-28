@@ -59,6 +59,7 @@ namespace LastCity
         private UiButton _fpsButton;
         private UiButton _weatherButton;
         private UiButton _soundButton;
+        private UiButton _radioButton;
         private Text _fpsText;
         private bool _showFps;
         private float _smoothedFps;
@@ -475,7 +476,7 @@ namespace LastCity
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 780f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 840f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(560f, 60f));
@@ -485,7 +486,7 @@ namespace LastCity
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 560f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 620f));
 
             CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(520f, 50f), () => CloseMenu());
 
@@ -523,7 +524,12 @@ namespace LastCity
                 new Vector2(250f, 50f), () => ToggleSound());
             _soundButton.Label.fontSize = 22;
 
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -464f), new Vector2(520f, 50f), () => ResetProgress());
+            // Радио играет только в машине.
+            _radioButton = CreateTextButton(_menuList, "Радио в машине: вкл", new Vector2(0.5f, 1f), new Vector2(0f, -464f),
+                new Vector2(520f, 50f), () => ToggleRadio());
+            _radioButton.Label.fontSize = 24;
+
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -522f), new Vector2(520f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
         }
@@ -582,6 +588,28 @@ namespace LastCity
 
             UpdateSoundButton();
             OnMessage(audio.SoundEnabled ? "Звук включён." : "Звук выключен.");
+        }
+
+        /// <summary>Включает и выключает радио в машине.</summary>
+        private void ToggleRadio()
+        {
+            RadioSystem radio = UnityCompat.FindFirst<RadioSystem>();
+            if (radio == null) return;
+
+            radio.RadioEnabled = !radio.RadioEnabled;
+            if (_state != null) _state.Radio = radio.RadioEnabled;
+
+            UpdateRadioButton();
+            OnMessage(radio.RadioEnabled ? "Радио включено." : "Радио выключено.");
+        }
+
+        private void UpdateRadioButton()
+        {
+            if (_radioButton == null || _radioButton.Label == null) return;
+
+            RadioSystem radio = UnityCompat.FindFirst<RadioSystem>();
+            string label = "Радио в машине: " + (radio != null && radio.RadioEnabled ? "вкл" : "выкл");
+            if (_radioButton.Label.text != label) _radioButton.Label.text = label;
         }
 
         private void UpdateSoundButton()
@@ -668,6 +696,7 @@ namespace LastCity
             UpdateQualityButton();
             UpdateWeatherButton();
             UpdateSoundButton();
+            UpdateRadioButton();
             UpdateFpsCounter();
         }
 

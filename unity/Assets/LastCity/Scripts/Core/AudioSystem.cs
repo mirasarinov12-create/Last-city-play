@@ -22,12 +22,27 @@ namespace LastCity
         private AudioSource _world;
         private AudioSource _engine;
         private AudioSource _rain;
+        private AudioSource _city;
+        private AudioSource _siren;
+
+        private float _birdTimer;
+        private float _sirenTimer;
+        private bool _sirenHigh;
+        private bool _inVehicle;
+
+        // Кэш: искать объекты каждый кадр дорого.
+        private GameState _state;
+        private PlayerInteractor _interactor;
+        private PoliceSystem _police;
 
         private AudioClip _horn;
         private AudioClip _click;
         private AudioClip _impact;
         private AudioClip _explosion;
         private AudioClip _thunder;
+        private AudioClip _bird;
+        private AudioClip _sirenHigh;
+        private AudioClip _sirenLow;
 
         private void Awake()
         {
@@ -38,6 +53,9 @@ namespace LastCity
             _impact = Build("Impact", Noise(9000, 0.8f, 7f, 7));
             _explosion = Build("Explosion", ExplosionSamples());
             _thunder = Build("Thunder", ThunderSamples());
+            _bird = Build("Bird", BirdSamples());
+            _sirenHigh = Build("SirenHigh", Tone(6000, 780f, 0.25f, 2.2f));
+            _sirenLow = Build("SirenLow", Tone(6000, 620f, 0.25f, 2.2f));
 
             _ui = CreateSource("UI", false);
             _world = CreateSource("World", true);
@@ -53,12 +71,28 @@ namespace LastCity
             _rain.volume = 0f;
             _rain.Play();
 
+            // Фон города: тихий гул, который есть всегда.
+            _city = CreateSource("CityBed", false);
+            _city.clip = Build("CityBedLoop", CityBedSamples(), true);
+            _city.loop = true;
+            _city.volume = 0f;
+            _city.Play();
+
+            // Сирена полиции: два чередующихся тона.
+            _siren = CreateSource("Siren", true);
+            _siren.clip = _sirenHigh;
+            _siren.volume = 0f;
+            _siren.minDistance = 20f;
+            _siren.maxDistance = 140f;
+
             GameEvents.Horn += OnHorn;
+            GameEvents.VehicleStateChanged += OnVehicleStateChanged;
         }
 
         private void OnDestroy()
         {
             GameEvents.Horn -= OnHorn;
+            GameEvents.VehicleStateChanged -= OnVehicleStateChanged;
             if (Instance == this) Instance = null;
         }
 
@@ -148,6 +182,87 @@ namespace LastCity
             }
 
             _rain.volume = Mathf.Clamp01(wetness) * 0.3f;
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+
+            // Фон города играет всегда, пока звук включён.
+            if (_city != null)
+            {
+                float target = SoundEnabled ? 0.05f : 0f;
+                _city.volume = Mathf.MoveTowards(_city.volume, target, dt * 0.4f);
+            }
+
+            if (!SoundEnabled) return;
+
+            UpdateBirds(dt);
+            UpdateSiren(dt);
+        }
+
+        private void OnVehicleStateChanged(bool inVehicle)
+        {
+            _inVehicle = inVehicle;
+        }
+
+        /// <summary>Птицы: редкий короткий щелчок где-то в городе.</summary>
+        private void UpdateBirds(float dt)
+        {
+            _birdTimer -= dt;
+            if (_birdTimer > 0f) return;
+
+            _birdTimer = UnityEngine.Random.Range(7f, 15f);
+            if (_bird == null) return;
+
+            _ui.PlayOneShot(_bird, 0.5f);
+        }
+
+        /// <summary>
+        /// Сирена полиции: играет, когда есть розыск и патруль рядом.
+        /// Тона чередуются, как в браузерной версии.
+        /// </summary>
+        private void UpdateSiren(float dt)
+        {
+            if (_siren == null) return;
+
+            bool chasing = false;
+
+            if (_state == null && GameBootstrap.Instance != null) _state = GameBootstrap.Instance.State;
+            if (_interactor == null) _interactor = UnityCompat.FindFirst<PlayerInteractor>();
+            if (_police == null) _police = UnityCompat.FindFirst<PoliceSystem>();
+
+            if (_state != null && _state.WantedLevel > 0 && _interactor != null && _police != null)
+            {
+                Vector3 position = _interactor.CurrentVehicle != null
+                    ? _interactor.CurrentVehicle.transform.position
+                    : _interactor.transform.position;
+
+                foreach (VehicleController patrol in _police.Patrols)
+                {
+                    if (patrol == null) continue;
+                    if (Vector3.Distance(patrol.transform.position, position) > 120f) continue;
+
+                    chasing = true;
+                    _siren.transform.position = patrol.transform.position;
+                    break;
+                }
+            }
+
+            if (!chasing)
+            {
+                _siren.volume = Mathf.MoveTowards(_siren.volume, 0f, dt * 2f);
+                return;
+            }
+
+            _sirenTimer -= dt;
+            if (_sirenTimer > 0f) return;
+
+            _sirenTimer = 0.42f;
+            _sirenHigh = !_sirenHigh;
+            _siren.clip = _sirenHigh ? _sirenHigh : _sirenLow;
+            _siren.volume = 0.5f;
+            _siren.Play();
         }
 
         private void OnHorn(Vector3 position, Vector3 direction)
@@ -283,6 +398,53 @@ namespace LastCity
                 value += Mathf.Sin(t * Mathf.PI * 2f * 80f) * 0.25f;
                 value += Mathf.Sin(t * Mathf.PI * 2f * 120f) * 0.12f;
                 data[i] = value;
+            }
+
+            return data;
+        }
+
+        /// <summary>Птица: короткий высокий посвист.</summary>
+        private static float[] BirdSamples()
+        {
+            const int rate = 44100;
+            int samples = (int)(rate * 0.16f);
+            var data = new float[samples];
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / samples;
+                float frequency = 1750f + 650f * t;
+                float envelope = Mathf.Sin(t * Mathf.PI);
+                data[i] = Mathf.Sin((float)i / rate * frequency * Mathf.PI * 2f) * 0.018f * envelope;
+            }
+
+            return data;
+        }
+
+        /// <summary>Фон города: очень тихий шум с редким гудением.</summary>
+        private static float[] CityBedSamples()
+        {
+            const int rate = 44100;
+            int samples = (int)(rate * 1.5f);
+            var data = new float[samples];
+            var random = new System.Random(53);
+            float last = 0f;
+
+            for (int i = 0; i < samples; i++)
+            {
+                float white = (float)(random.NextDouble() * 2.0 - 1.0);
+                last = last * 0.94f + white * 0.06f;
+
+                float hum = Mathf.Sin((float)i / rate * 62f * Mathf.PI * 2f) * 0.08f;
+                data[i] = last * 0.5f + hum;
+            }
+
+            int fade = samples / 10;
+            for (int i = 0; i < fade; i++)
+            {
+                float k = (float)i / fade;
+                int end = samples - fade + i;
+                data[end] = Mathf.Lerp(data[end], data[i], k);
             }
 
             return data;
