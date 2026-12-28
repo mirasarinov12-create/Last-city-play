@@ -176,6 +176,14 @@ requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть вы
 const audioSave = read('Scripts/Core/SaveSystem.cs');
 requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
 
+// ---------------------------------------------------------------- окно управления
+
+const controlsHud = read('Scripts/UI/HudController.cs');
+requireText(controlsHud, /private void BuildControlsPanel\(\)/, 'есть окно «Управление»');
+requireText(controlsHud, /CreateTextButton\(_menuList, "Управление"/, 'в меню есть пункт «Управление»');
+requireText(controlsHud, /WASD — движение и управление машиной/, 'в окне перечислены клавиши');
+requireText(controlsHud, /Левый стик — движение/, 'в окне описано управление на телефоне');
+
 // ---------------------------------------------------------------- полицейский протокол и штрафы
 
 const protocol = read('Scripts/Police/PoliceProtocol.cs');

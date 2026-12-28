@@ -42,6 +42,7 @@ namespace LastCity
         private Text _rulesSummary;
         private Image _protocolPanel;
         private RectTransform _protocolList;
+        private Image _controlsPanel;
 
         private CarShowroom _showroom;
         private RawImage _carPreviewImage;
@@ -76,6 +77,7 @@ namespace LastCity
         private bool _progressOpen;
         private bool _rulesOpen;
         private bool _protocolOpen;
+        private bool _controlsOpen;
 
         public void Initialize(GameState state, EconomyService economy, MissionManager missions, CityEventSystem cityEvents = null)
         {
@@ -91,6 +93,7 @@ namespace LastCity
             BuildProgressPanel();
             BuildRulesPanel();
             BuildProtocolPanel();
+            BuildControlsPanel();
             BuildMenuPanel();
 
             _minimap = gameObject.AddComponent<MinimapRenderer>();
@@ -711,12 +714,72 @@ namespace LastCity
             _protocolPanel.gameObject.SetActive(false);
         }
 
+        // ---------------------------------------------------------------- управление
+
+        /// <summary>
+        /// Окно «Управление»: какие клавиши что делают. На телефоне вместо
+        /// клавиш показываются экранные кнопки.
+        /// </summary>
+        private void BuildControlsPanel()
+        {
+            _controlsPanel = UiFactory.CreatePanel(_canvas.transform, "ControlsPanel", new Color(0.04f, 0.05f, 0.08f, 0.96f));
+            UiFactory.Place(_controlsPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 640f));
+
+            Text title = UiFactory.CreateText(_controlsPanel.transform, "Title", "УПРАВЛЕНИЕ", 38, TextAnchor.UpperCenter, Color.white);
+            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(700f, 50f));
+
+            Text heading = UiFactory.CreateText(_controlsPanel.transform, "Heading", "КЛАВИАТУРА И МЫШЬ", 24, TextAnchor.UpperLeft, new Color(0.55f, 0.78f, 0.95f));
+            UiFactory.Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -88f), new Vector2(660f, 32f));
+
+            Text keys = UiFactory.CreateText(_controlsPanel.transform, "Keys", string.Empty, 22, TextAnchor.UpperLeft, new Color(0.86f, 0.9f, 0.95f));
+            UiFactory.Place(keys.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -126f), new Vector2(690f, 260f));
+            keys.text =
+                "WASD — движение и управление машиной\n" +
+                "Shift — бег\n" +
+                "Пробел — прыжок или ручник\n" +
+                "E — действие, посадка и выход из машины\n" +
+                "F — выйти из машины\n" +
+                "H — звуковой сигнал\n" +
+                "V — вид от первого или третьего лица\n" +
+                "Мышь — обзор камеры, колесо — приближение\n" +
+                "Esc — пауза и меню";
+
+            Text touchHeading = UiFactory.CreateText(_controlsPanel.transform, "TouchHeading", "НА ТЕЛЕФОНЕ", 24, TextAnchor.UpperLeft, new Color(0.55f, 0.78f, 0.95f));
+            UiFactory.Place(touchHeading.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -400f), new Vector2(660f, 32f));
+
+            Text touch = UiFactory.CreateText(_controlsPanel.transform, "Touch", string.Empty, 22, TextAnchor.UpperLeft, new Color(0.86f, 0.9f, 0.95f));
+            UiFactory.Place(touch.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(34f, -438f), new Vector2(690f, 130f));
+            touch.text =
+                "Левый стик — движение и поворот персонажа\n" +
+                "Проведите пальцем по свободной части экрана — обзор камеры\n" +
+                "Кнопки справа: газ, тормоз, действие, выход, сигнал, прыжок и вид";
+
+            UiButton back = CreateTextButton(_controlsPanel.transform, "Назад", new Vector2(0f, 0f), new Vector2(26f, 60f), new Vector2(240f, 52f),
+                () => CloseControls());
+            back.Label.alignment = TextAnchor.MiddleCenter;
+            back.Label.fontSize = 25;
+
+            _controlsPanel.gameObject.SetActive(false);
+        }
+
+        public void OpenControls()
+        {
+            _controlsOpen = true;
+            _controlsPanel.gameObject.SetActive(true);
+        }
+
+        public void CloseControls()
+        {
+            _controlsOpen = false;
+            _controlsPanel.gameObject.SetActive(false);
+        }
+
         // ---------------------------------------------------------------- меню
 
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 900f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 960f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(560f, 60f));
@@ -726,7 +789,7 @@ namespace LastCity
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 680f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 740f));
 
             CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(520f, 50f), () => CloseMenu());
 
@@ -749,32 +812,37 @@ namespace LastCity
                 CloseMenu();
                 OpenRules();
             });
-            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -290f), new Vector2(520f, 50f), () => SaveGame());
+            CreateTextButton(_menuList, "Управление", new Vector2(0.5f, 1f), new Vector2(0f, -290f), new Vector2(520f, 50f), () =>
+            {
+                CloseMenu();
+                OpenControls();
+            });
+            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -348f), new Vector2(520f, 50f), () => SaveGame());
 
             // Уровень графики: переключается по кругу, удобно на телефоне.
-            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -348f),
+            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -406f),
                 new Vector2(520f, 50f), () => CycleQuality());
             _qualityButton.Label.fontSize = 24;
 
-            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -406f),
+            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -464f),
                 new Vector2(520f, 50f), () => ToggleFpsCounter());
             _fpsButton.Label.fontSize = 24;
 
             // Погода и звук — в одну строку, чтобы меню не росло.
-            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -464f),
+            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -522f),
                 new Vector2(250f, 50f), () => CycleWeather());
             _weatherButton.Label.fontSize = 22;
 
-            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -464f),
+            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -522f),
                 new Vector2(250f, 50f), () => ToggleSound());
             _soundButton.Label.fontSize = 22;
 
             // Радио играет только в машине.
-            _radioButton = CreateTextButton(_menuList, "Радио в машине: вкл", new Vector2(0.5f, 1f), new Vector2(0f, -522f),
+            _radioButton = CreateTextButton(_menuList, "Радио в машине: вкл", new Vector2(0.5f, 1f), new Vector2(0f, -580f),
                 new Vector2(520f, 50f), () => ToggleRadio());
             _radioButton.Label.fontSize = 24;
 
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -580f), new Vector2(520f, 50f), () => ResetProgress());
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -638f), new Vector2(520f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
         }
@@ -916,12 +984,13 @@ namespace LastCity
                 if (_shopOpen) CloseShop();
                 else if (_protocolOpen) CloseProtocol();
                 else if (_rulesOpen) CloseRules();
+                else if (_controlsOpen) CloseControls();
                 else if (_progressOpen) CloseProgress();
                 else if (_menuOpen) CloseMenu();
                 else OpenMenu();
             }
 
-            if (_menuOpen || _shopOpen || _progressOpen || _rulesOpen || _protocolOpen)
+            if (_menuOpen || _shopOpen || _progressOpen || _rulesOpen || _protocolOpen || _controlsOpen)
             {
                 if (_touchControls != null) _touchControls.SetEnabled(false);
             }
@@ -1113,6 +1182,7 @@ namespace LastCity
             if (_shopOpen) CloseShop();
             else if (_protocolOpen) CloseProtocol();
             else if (_rulesOpen) CloseRules();
+            else if (_controlsOpen) CloseControls();
             else if (_progressOpen) CloseProgress();
             else if (_menuOpen) CloseMenu();
             else OpenMenu();
@@ -1124,7 +1194,7 @@ namespace LastCity
             _menuPanel.gameObject.SetActive(false);
         }
 
-        public bool IsWindowOpen => _shopOpen || _menuOpen || _progressOpen || _rulesOpen || _protocolOpen;
+        public bool IsWindowOpen => _shopOpen || _menuOpen || _progressOpen || _rulesOpen || _protocolOpen || _controlsOpen;
 
         // ---------------------------------------------------------------- покупки
 
