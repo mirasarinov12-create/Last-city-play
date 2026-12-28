@@ -8,8 +8,7 @@ namespace LastCity.EditorTools
 {
     /// <summary>
     /// Сборка игры под Android и Windows.
-    /// Запускается вручную из меню Unity: LAST CITY → Собрать → ...
-    /// Ничего не публикуется наружу — сборка просто появляется в папке Builds.
+    /// Запускается из меню Unity или через GitHub Actions.
     /// </summary>
     public static class LastCityBuild
     {
@@ -23,6 +22,7 @@ namespace LastCity.EditorTools
             {
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
                 PlayerSettings.Android.bundleVersionCode = 1;
+                EditorUserBuildSettings.buildAppBundle = false;
             }
             catch (Exception e)
             {
@@ -77,7 +77,8 @@ namespace LastCity.EditorTools
         {
             if (report == null)
             {
-                Debug.LogWarning($"[LAST CITY] Сборка {platform} не запустилась.");
+                Debug.LogError($"[LAST CITY] Сборка {platform} не запустилась.");
+                EditorApplication.Exit(1);
                 return;
             }
 
@@ -86,11 +87,13 @@ namespace LastCity.EditorTools
             {
                 Debug.Log($"[LAST CITY] Сборка {platform} готова: {path} " +
                           $"({summary.totalSize / (1024 * 1024)} МБ, {summary.totalTime.TotalSeconds:F0} с).");
+                return;
             }
-            else
-            {
-                Debug.LogError($"[LAST CITY] Сборка {platform} не удалась: {summary.result}, ошибок: {summary.totalErrors}.");
-            }
+
+            Debug.LogError($"[LAST CITY] Сборка {platform} не удалась: {summary.result}, ошибок: {summary.totalErrors}.");
+            // GameCI должен получить ненулевой код завершения, иначе ошибочная сборка
+            // будет отмечена как успешная и workflow может опубликовать пустой артефакт.
+            EditorApplication.Exit(1);
         }
     }
 }
