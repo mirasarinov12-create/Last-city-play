@@ -117,6 +117,11 @@ namespace LastCity
                 _throttle = 0f;
                 _steer = 0f;
             }
+            else if (AudioSystem.Instance != null)
+            {
+                // Игрок вышел — двигатель замолкает.
+                AudioSystem.Instance.SetEngine(0f, 0f);
+            }
         }
 
         /// <summary>Задаёт команды трафика (или другого ИИ).</summary>
@@ -189,7 +194,16 @@ namespace LastCity
         /// </summary>
         private void Update()
         {
-            if (!IsPlayerControlled || !InputService.Horn) return;
+            if (!IsPlayerControlled) return;
+
+            // Звук двигателя: тон и громкость зависят от скорости.
+            if (AudioSystem.Instance != null)
+            {
+                float maxSpeed = Definition != null ? Definition.MaxSpeed : 28f;
+                AudioSystem.Instance.SetEngine(CurrentSpeed, maxSpeed);
+            }
+
+            if (!InputService.Horn) return;
 
             _hornCooldown -= Time.deltaTime;
             if (_hornCooldown > 0f) return;
@@ -303,6 +317,12 @@ namespace LastCity
             if (IsPlayerControlled)
             {
                 GameEvents.RaiseMessage($"Удар! Урон кузова: {-Mathf.RoundToInt(impact * 0.6f)}");
+            }
+
+            if (AudioSystem.Instance != null)
+            {
+                Vector3 soundPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+                AudioSystem.Instance.PlayImpact(soundPoint, impact);
             }
 
             if (!TakesDamage || _damage == null) return;

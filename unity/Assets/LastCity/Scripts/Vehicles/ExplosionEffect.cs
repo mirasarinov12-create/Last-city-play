@@ -42,6 +42,8 @@ namespace LastCity
             GameObject wave = ProcGeometry.Create(ProcGeometry.Cylinder(1f, 0.08f, 16), _waveMaterial, "Shockwave", transform);
             wave.transform.localPosition = new Vector3(0f, -1.0f, 0f);
             _wave = wave.transform;
+
+            if (AudioSystem.Instance != null) AudioSystem.Instance.PlayExplosion(transform.position);
         }
 
         /// <summary>Полупрозрачный светящийся материал для эффекта.</summary>

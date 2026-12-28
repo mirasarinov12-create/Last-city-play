@@ -84,7 +84,11 @@ namespace LastCity
                 {
                     if (_mouseButton != null && _mouseButton.IsPressed)
                     {
-                        if (_mouseButton.Enabled) _mouseButton.OnClick?.Invoke();
+                        if (_mouseButton.Enabled)
+                        {
+                            _mouseButton.OnClick?.Invoke();
+                            if (AudioSystem.Instance != null) AudioSystem.Instance.PlayClick();
+                        }
                         _mouseButton.OnRelease?.Invoke();
                         _mouseButton.IsPressed = false;
                     }

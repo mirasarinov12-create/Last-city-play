@@ -26,6 +26,9 @@ namespace LastCity
         /// <summary>Режим погоды, выбранный игроком.</summary>
         public WeatherMode Weather = WeatherMode.Changing;
 
+        /// <summary>Включён ли звук.</summary>
+        public bool Sound = true;
+
         public readonly HashSet<string> CompletedMissions = new HashSet<string>();
         public readonly List<string> CitationLog = new List<string>();
 
@@ -87,6 +90,7 @@ namespace LastCity
             CarHealth = GameConfig.CarHealthMax;
             Quality = QualityPreset.Medium;
             Weather = WeatherMode.Changing;
+            Sound = true;
             CompletedMissions.Clear();
             CitationLog.Clear();
             WasInVehicle = false;

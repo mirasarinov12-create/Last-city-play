@@ -54,6 +54,7 @@ namespace LastCity
         private UiButton _qualityButton;
         private UiButton _fpsButton;
         private UiButton _weatherButton;
+        private UiButton _soundButton;
         private Text _fpsText;
         private bool _showFps;
         private float _smoothedFps;
@@ -378,10 +379,14 @@ namespace LastCity
                 new Vector2(520f, 50f), () => ToggleFpsCounter());
             _fpsButton.Label.fontSize = 24;
 
-            // Погода: дождь, облака или «меняется сама».
-            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(0f, -348f),
-                new Vector2(520f, 50f), () => CycleWeather());
-            _weatherButton.Label.fontSize = 24;
+            // Погода и звук — в одну строку, чтобы меню не росло.
+            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -348f),
+                new Vector2(250f, 50f), () => CycleWeather());
+            _weatherButton.Label.fontSize = 22;
+
+            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -348f),
+                new Vector2(250f, 50f), () => ToggleSound());
+            _soundButton.Label.fontSize = 22;
 
             CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -406f), new Vector2(520f, 50f), () => ResetProgress());
 
@@ -429,6 +434,28 @@ namespace LastCity
 
             UpdateWeatherButton();
             OnMessage("Погода: " + WeatherSystem.Label(weather.Mode));
+        }
+
+        /// <summary>Включает и выключает звук.</summary>
+        private void ToggleSound()
+        {
+            AudioSystem audio = UnityCompat.FindFirst<AudioSystem>();
+            if (audio == null) return;
+
+            audio.SoundEnabled = !audio.SoundEnabled;
+            if (_state != null) _state.Sound = audio.SoundEnabled;
+
+            UpdateSoundButton();
+            OnMessage(audio.SoundEnabled ? "Звук включён." : "Звук выключен.");
+        }
+
+        private void UpdateSoundButton()
+        {
+            if (_soundButton == null || _soundButton.Label == null) return;
+
+            AudioSystem audio = UnityCompat.FindFirst<AudioSystem>();
+            string label = "Звук: " + (audio != null && audio.SoundEnabled ? "вкл" : "выкл");
+            if (_soundButton.Label.text != label) _soundButton.Label.text = label;
         }
 
         private void UpdateWeatherButton()
@@ -504,6 +531,7 @@ namespace LastCity
             UpdateCameraButton();
             UpdateQualityButton();
             UpdateWeatherButton();
+            UpdateSoundButton();
             UpdateFpsCounter();
         }
 

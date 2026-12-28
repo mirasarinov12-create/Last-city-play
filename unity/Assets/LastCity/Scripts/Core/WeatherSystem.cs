@@ -184,6 +184,9 @@ namespace LastCity
                 _clock.Flash = UpdateFlash(dt);
             }
 
+            // Шум дождя: чем сильнее дождь, тем громче.
+            if (AudioSystem.Instance != null) AudioSystem.Instance.SetRain(Wetness);
+
             // Туман в дождь становится ближе — дальние дома пропадают.
             RenderSettings.fogStartDistance = Mathf.Max(8f, GraphicsQuality.FogStartDistance - 50f * Wetness);
             RenderSettings.fogEndDistance = Mathf.Max(20f, GraphicsQuality.FogEndDistance - 140f * Wetness);
@@ -224,6 +227,8 @@ namespace LastCity
             {
                 _flashTimer = UnityEngine.Random.Range(6f, 18f);
                 _flash = 1f;
+
+                if (AudioSystem.Instance != null) AudioSystem.Instance.PlayThunder();
             }
 
             _flash = Mathf.MoveTowards(_flash, 0f, dt * 6f);

@@ -154,6 +154,28 @@ const hudMenu = read('Scripts/UI/HudController.cs');
 requireText(hudMenu, /private void CycleQuality\(\)/, 'уровень графики переключается в меню');
 requireText(hudMenu, /private void ToggleFpsCounter\(\)/, 'в меню есть счётчик кадров для проверки на телефоне');
 
+// ---------------------------------------------------------------- звук
+
+const audio = read('Scripts/Core/AudioSystem.cs');
+requireText(audio, /AudioClip\.Create\(/, 'звуки делаются кодом, без файлов');
+requireText(audio, /public void PlayHorn\(\)/, 'есть сигнал');
+requireText(audio, /public void PlayClick\(\)/, 'есть щелчок интерфейса');
+requireText(audio, /public void PlayImpact\(/, 'есть звук удара');
+requireText(audio, /public void PlayExplosion\(/, 'есть звук взрыва');
+requireText(audio, /public void PlayThunder\(\)/, 'есть звук грома');
+requireText(audio, /public void SetEngine\(float speed, float maxSpeed\)/, 'звук двигателя зависит от скорости');
+requireText(audio, /public void SetRain\(float wetness\)/, 'шум дождя зависит от погоды');
+
+const audioHooks = read('Scripts/Vehicles/VehicleController.cs');
+requireText(audioHooks, /AudioSystem\.Instance\.SetEngine\(/, 'машина игрока включает звук двигателя');
+requireText(audioHooks, /AudioSystem\.Instance\.PlayImpact\(/, 'удары машины звучат');
+
+const audioHud = read('Scripts/UI/HudController.cs');
+requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть выключатель звука');
+
+const audioSave = read('Scripts/Core/SaveSystem.cs');
+requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
+
 // ---------------------------------------------------------------- погода
 
 const weather = read('Scripts/Core/WeatherSystem.cs');
@@ -272,7 +294,8 @@ requireText(npcDirector, /GameEvents\.Horn \+= OnHorn/, 'директор про
 
 const vehicle = read('Scripts/Vehicles/VehicleController.cs');
 requireText(vehicle, /GameEvents\.RaiseHorn\(transform\.position, transform\.forward\)/, 'машина игрока подаёт сигнал');
-requireText(vehicle, /if \(!IsPlayerControlled \|\| !InputService\.Horn\) return;/, 'сигнал работает только из машины игрока');
+requireText(vehicle, /if \(!IsPlayerControlled\) return;/, 'сигнал работает только из машины игрока');
+requireText(vehicle, /if \(!InputService\.Horn\) return;/, 'сигнал срабатывает только по нажатию');
 
 const hudEvents = read('Scripts/UI/HudController.cs');
 requireText(hudEvents, /private void UpdateCityEvent\(\)/, 'в интерфейсе видно активное городское событие');
