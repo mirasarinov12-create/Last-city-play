@@ -64,7 +64,8 @@ namespace LastCity
                     break;
 
                 default:
-                    ShowTrafficRecord();
+                    if (Hud != null) Hud.OpenRules();
+                    else ShowTrafficRecord();
                     break;
             }
         }
@@ -73,14 +74,13 @@ namespace LastCity
         {
             if (Economy.State == null) return;
 
-            if (Economy.State.CitationLog.Count == 0)
+            if (Economy.State.Citations.Count == 0)
             {
                 GameEvents.RaiseMessage("У вас нет штрафов.");
                 return;
             }
 
-            string last = Economy.State.CitationLog[Economy.State.CitationLog.Count - 1];
-            GameEvents.RaiseMessage("Последний штраф: " + last);
+            GameEvents.RaiseMessage("Последний штраф: " + Economy.State.LastCitationText());
         }
     }
 }

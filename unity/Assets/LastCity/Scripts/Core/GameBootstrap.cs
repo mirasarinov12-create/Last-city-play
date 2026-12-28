@@ -25,6 +25,7 @@ namespace LastCity
         private BusSystem _bus;
         private NpcDirector _npcs;
         private PoliceSystem _police;
+        private PoliceProtocol _protocol;
         private MissionManager _missions;
         private CityEventSystem _cityEvents;
         private EconomyService _economy;
@@ -147,6 +148,12 @@ namespace LastCity
             _police = policeObject.AddComponent<PoliceSystem>();
             _police.Initialize(State, policeObject.transform);
             _police.SpawnPatrols(2, 99);
+
+            // Протокол: остановка, штраф и предупреждение.
+            var protocolObject = new GameObject("PoliceProtocol");
+            protocolObject.transform.SetParent(_worldRoot, false);
+            _protocol = protocolObject.AddComponent<PoliceProtocol>();
+            _protocol.Initialize(State);
 
             // Задания.
             var missionObject = new GameObject("Missions");
@@ -475,7 +482,16 @@ namespace LastCity
             State.Radio = snapshot.Radio;
 
             foreach (string mission in snapshot.CompletedMissions) State.CompletedMissions.Add(mission);
-            foreach (string citation in snapshot.Citations) State.CitationLog.Add(citation);
+
+            // Старые сохранения хранили только причины — суммы и оплату в них нет.
+            for (int i = 0; i < snapshot.Citations.Length; i++)
+            {
+                int fine = i < snapshot.CitationFines.Length ? snapshot.CitationFines[i] : 0;
+                bool paid = i < snapshot.CitationPaid.Length && snapshot.CitationPaid[i];
+                State.AddCitation(snapshot.Citations[i], fine, paid);
+            }
+
+            State.FinesPaid = snapshot.FinesPaid;
         }
 
         public void ResetProgress()

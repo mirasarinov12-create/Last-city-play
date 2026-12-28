@@ -13,8 +13,6 @@ namespace LastCity
 
         private GameState _state;
         private Transform _parent;
-        private float _speedingTimer;
-        private float _fineCooldown;
         private readonly Dictionary<VehicleController, float> _stuckTimers = new Dictionary<VehicleController, float>();
         private readonly Dictionary<VehicleController, PatrolState> _patrolStates = new Dictionary<VehicleController, PatrolState>();
 
@@ -69,15 +67,12 @@ namespace LastCity
         private void Update()
         {
             float dt = Time.deltaTime;
-            _fineCooldown = Mathf.Max(0f, _fineCooldown - dt);
 
             PlayerInteractor interactor = UnityCompat.FindFirst<PlayerInteractor>();
             if (interactor == null) return;
 
             VehicleController playerCar = interactor.CurrentVehicle;
             Vector3 playerPosition = playerCar != null ? playerCar.transform.position : interactor.transform.position;
-
-            CheckSpeeding(playerCar, playerPosition, dt);
 
             bool chasing = _state != null && _state.WantedLevel > 0;
             foreach (VehicleController patrol in Patrols)
@@ -94,41 +89,6 @@ namespace LastCity
                     Patrol(patrol, dt);
                 }
             }
-        }
-
-        private void CheckSpeeding(VehicleController playerCar, Vector3 playerPosition, float dt)
-        {
-            if (playerCar == null || _state == null) return;
-            if (_state.WantedLevel > 0) return;
-
-            float limit = CityLayout.SpeedLimitAt(playerPosition) * 3.6f;
-            if (playerCar.SpeedKmh < limit + 18f)
-            {
-                _speedingTimer = Mathf.Max(0f, _speedingTimer - dt * 2f);
-                return;
-            }
-
-            float nearest = float.MaxValue;
-            foreach (VehicleController patrol in Patrols)
-            {
-                if (patrol == null) continue;
-                nearest = Mathf.Min(nearest, Vector3.Distance(patrol.transform.position, playerPosition));
-            }
-
-            if (nearest > 48f)
-            {
-                _speedingTimer = Mathf.Max(0f, _speedingTimer - dt * 2f);
-                return;
-            }
-
-            _speedingTimer += dt;
-            if (_speedingTimer < 2.2f || _fineCooldown > 0f) return;
-
-            _speedingTimer = 0f;
-            _fineCooldown = 30f;
-            _state.SetWanted(_state.WantedLevel + 1);
-            _state.AddCitation("Превышение скорости");
-            GameEvents.RaiseMessage("Патруль заметил превышение скорости! Розыск.");
         }
 
         private void Chase(VehicleController patrol, Vector3 target, float dt)

@@ -5,6 +5,18 @@ using UnityEngine;
 namespace LastCity
 {
     /// <summary>
+    /// Запись о нарушении: причина, сумма штрафа и оплачен ли он.
+    /// В браузерной вернице так же выглядит список штрафов.
+    /// </summary>
+    public class TrafficCitation
+    {
+        public string Reason = "Нарушение правил";
+        public int Fine;
+        public bool Paid;
+        public int Hour;
+    }
+
+    /// <summary>
     /// Состояние игрока: деньги, здоровье, розыск, купленные машины, выполненные задания.
     /// Хранится в памяти и записывается в файл через <see cref="SaveSystem"/>.
     /// </summary>
@@ -33,7 +45,12 @@ namespace LastCity
         public bool Radio = true;
 
         public readonly HashSet<string> CompletedMissions = new HashSet<string>();
-        public readonly List<string> CitationLog = new List<string>();
+
+        /// <summary>Нарушения: причина, штраф и оплата.</summary>
+        public readonly List<TrafficCitation> Citations = new List<TrafficCitation>();
+
+        /// <summary>Сколько денег уплачено за все штрафы.</summary>
+        public int FinesPaid;
 
         /// <summary>Когда игрок последний раз был в машине — нужно для восстановления.</summary>
         public bool WasInVehicle;
@@ -74,10 +91,33 @@ namespace LastCity
             GameEvents.RaiseWantedChanged(WantedLevel);
         }
 
-        public void AddCitation(string reason)
+        /// <summary>
+        /// Записывает нарушение. Список хранит последние восемь записей —
+        /// столько же, сколько в браузерной версии.
+        /// </summary>
+        public TrafficCitation AddCitation(string reason, int fine = 0, bool paid = false)
         {
-            CitationLog.Add(reason);
-            if (CitationLog.Count > 8) CitationLog.RemoveAt(0);
+            var citation = new TrafficCitation
+            {
+                Reason = reason,
+                Fine = Mathf.Max(0, fine),
+                Paid = paid,
+                Hour = 12
+            };
+
+            Citations.Add(citation);
+            if (Citations.Count > 8) Citations.RemoveAt(0);
+            return citation;
+        }
+
+        /// <summary>Краткая строка о последнем нарушении.</summary>
+        public string LastCitationText()
+        {
+            if (Citations.Count == 0) return string.Empty;
+            TrafficCitation last = Citations[Citations.Count - 1];
+            return last.Fine > 0
+                ? $"{last.Reason} · ${last.Fine} · {(last.Paid ? "оплачено" : "не оплачено")}"
+                : $"{last.Reason} · предупреждение";
         }
 
         public void Reset()
@@ -96,7 +136,8 @@ namespace LastCity
             Sound = true;
             Radio = true;
             CompletedMissions.Clear();
-            CitationLog.Clear();
+            Citations.Clear();
+            FinesPaid = 0;
             WasInVehicle = false;
 
             GameEvents.RaiseMoneyChanged(Money);

@@ -35,6 +35,12 @@ namespace LastCity
             public bool radio = true;
             public string[] completedMissions = Array.Empty<string>();
             public string[] citations = Array.Empty<string>();
+            // Суммы и признак оплаты. В старых сохранениях их нет — штрафы
+            // показываются как простые записи без суммы.
+            public int[] citationFines = Array.Empty<int>();
+            public bool[] citationPaid = Array.Empty<bool>();
+            // Сколько всего уплачено за штрафы.
+            public int finesPaid;
             public bool wasInVehicle;
             public float playerX, playerY, playerZ, playerYaw;
             public float carX, carY, carZ, carYaw;
@@ -66,7 +72,10 @@ namespace LastCity
                 sound = state.Sound,
                 radio = state.Radio,
                 completedMissions = new List<string>(state.CompletedMissions).ToArray(),
-                citations = state.CitationLog.ToArray(),
+                citations = CitationReasons(state),
+                citationFines = CitationFines(state),
+                citationPaid = CitationPaid(state),
+                finesPaid = state.FinesPaid,
                 wasInVehicle = state.WasInVehicle,
                 playerX = playerPosition.x,
                 playerY = playerPosition.y,
@@ -140,6 +149,9 @@ namespace LastCity
                     Radio = data.radio,
                     CompletedMissions = data.completedMissions ?? Array.Empty<string>(),
                     Citations = data.citations ?? Array.Empty<string>(),
+                    CitationFines = data.citationFines ?? Array.Empty<int>(),
+                    CitationPaid = data.citationPaid ?? Array.Empty<bool>(),
+                    FinesPaid = data.finesPaid,
                     WasInVehicle = data.wasInVehicle,
                     PlayerPosition = new Vector3(data.playerX, data.playerY, data.playerZ),
                     PlayerYaw = data.playerYaw,
@@ -187,6 +199,9 @@ namespace LastCity
         public bool Radio = true;
         public string[] CompletedMissions = Array.Empty<string>();
         public string[] Citations = Array.Empty<string>();
+        public int[] CitationFines = Array.Empty<int>();
+        public bool[] CitationPaid = Array.Empty<bool>();
+        public int FinesPaid;
         public bool WasInVehicle;
         public Vector3 PlayerPosition;
         public float PlayerYaw;

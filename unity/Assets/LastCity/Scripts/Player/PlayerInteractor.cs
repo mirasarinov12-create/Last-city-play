@@ -18,6 +18,12 @@ namespace LastCity
         /// <summary>Текст подсказки для интерфейса.</summary>
         public string Prompt { get; private set; } = string.Empty;
 
+        /// <summary>
+        /// Рядом патруль и машина остановилась — можно открыть протокол.
+        /// Проверка идёт перед обычным взаимодействием.
+        /// </summary>
+        public bool ProtocolReady { get; private set; }
+
         /// <summary>Что показывать в HUD: объект для камеры.</summary>
         public Transform CameraTarget => CurrentVehicle != null ? CurrentVehicle.transform : _playerTransform;
 
@@ -51,6 +57,13 @@ namespace LastCity
             }
 
             if (!InputService.Action) return;
+
+            // Полицейский протокол важнее любого сервиса рядом.
+            if (ProtocolReady)
+            {
+                GameEvents.RaisePoliceProtocolRequested();
+                return;
+            }
 
             if (CurrentVehicle != null)
             {
@@ -115,6 +128,11 @@ namespace LastCity
 
             Current = best;
             Prompt = best != null ? best.Prompt : string.Empty;
+
+            // Протокол доступен, только если машина стоит рядом с патрулём.
+            PoliceProtocol protocol = UnityCompat.FindFirst<PoliceProtocol>();
+            ProtocolReady = protocol != null && protocol.CanOpenProtocol();
+            if (ProtocolReady) Prompt = "Полицейский протокол";
         }
 
         private void TryInteract()

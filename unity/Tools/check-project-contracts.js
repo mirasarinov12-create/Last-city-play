@@ -176,6 +176,29 @@ requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть вы
 const audioSave = read('Scripts/Core/SaveSystem.cs');
 requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
 
+// ---------------------------------------------------------------- полицейский протокол и штрафы
+
+const protocol = read('Scripts/Police/PoliceProtocol.cs');
+requireText(protocol, /public bool StopRequested/, 'патруль может запросить остановку');
+requireText(protocol, /public bool PayFine\(\)/, 'штраф можно оплатить');
+requireText(protocol, /public bool AskWarning\(\)/, 'можно попросить предупреждение');
+requireText(protocol, /public void Refuse\(\)/, 'можно отказаться от проверки');
+requireText(protocol, /public static int FineForSpeed\(float speedKmh, float limitKmh, int priorOffences\)/, 'штраф считается по правилам браузерной версии');
+requireText(protocol, /excess < 18f\) return prior > 0 \? 75 : 0;/, 'первое мелкое превышение бесплатно');
+
+const protocolHud = read('Scripts/UI/HudController.cs');
+requireText(protocolHud, /private void BuildProtocolPanel\(\)/, 'есть окно полицейского протокола');
+requireText(protocolHud, /private void BuildRulesPanel\(\)/, 'есть окно «Штрафы и правила»');
+requireText(protocolHud, /CreateTextButton\(_menuList, "Штрафы и правила"/, 'в меню есть пункт «Штрафы и правила»');
+
+const protocolState = read('Scripts/Core/GameState.cs');
+requireText(protocolState, /public class TrafficCitation/, 'нарушения хранятся с суммой и признаком оплаты');
+requireText(protocolState, /public int FinesPaid;/, 'считается, сколько уплачено за штрафы');
+
+const protocolSave = read('Scripts/Core/SaveSystem.cs');
+requireText(protocolSave, /public int\[] citationFines/, 'суммы штрафов сохраняются');
+requireText(protocolSave, /public bool\[] citationPaid/, 'признак оплаты сохраняется');
+
 // ---------------------------------------------------------------- задания
 
 const missions = read('Scripts/Missions/MissionManager.cs');

@@ -37,6 +37,11 @@ namespace LastCity
         private RectTransform _progressList;
         private Text _progressSummary;
         private Image _progressFill;
+        private Image _rulesPanel;
+        private RectTransform _rulesList;
+        private Text _rulesSummary;
+        private Image _protocolPanel;
+        private RectTransform _protocolList;
 
         private CarShowroom _showroom;
         private RawImage _carPreviewImage;
@@ -69,6 +74,8 @@ namespace LastCity
         private bool _shopOpen;
         private bool _menuOpen;
         private bool _progressOpen;
+        private bool _rulesOpen;
+        private bool _protocolOpen;
 
         public void Initialize(GameState state, EconomyService economy, MissionManager missions, CityEventSystem cityEvents = null)
         {
@@ -82,6 +89,8 @@ namespace LastCity
             BuildPromptArea();
             BuildShopPanel();
             BuildProgressPanel();
+            BuildRulesPanel();
+            BuildProtocolPanel();
             BuildMenuPanel();
 
             _minimap = gameObject.AddComponent<MinimapRenderer>();
@@ -98,6 +107,7 @@ namespace LastCity
             GameEvents.WantedChanged += OnWantedChanged;
             GameEvents.MessagePosted += OnMessage;
             GameEvents.MissionChanged += OnMissionChanged;
+            GameEvents.PoliceProtocolRequested += OnPoliceProtocolRequested;
 
             OnMoneyChanged(_state != null ? _state.Money : 0);
             OnHealthChanged(_state != null ? _state.Health : 100f);
@@ -476,12 +486,237 @@ namespace LastCity
             _progressPanel.gameObject.SetActive(false);
         }
 
+        // ---------------------------------------------------------------- штрафы и протокол
+
+        /// <summary>
+        /// Окно «Штрафы и правила»: сколько уплачено, сколько нарушений,
+        /// доступно ли предупреждение и какие лимиты скорости в городе.
+        /// </summary>
+        private void BuildRulesPanel()
+        {
+            _rulesPanel = UiFactory.CreatePanel(_canvas.transform, "RulesPanel", new Color(0.04f, 0.05f, 0.08f, 0.96f));
+            UiFactory.Place(_rulesPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 700f));
+
+            Text title = UiFactory.CreateText(_rulesPanel.transform, "Title", "ШТРАФЫ И ПРАВИЛА", 38, TextAnchor.UpperCenter, Color.white);
+            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(700f, 50f));
+
+            Image card = UiFactory.CreatePanel(_rulesPanel.transform, "Card", new Color(0.075f, 0.09f, 0.12f, 0.98f));
+            UiFactory.Place(card.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(700f, 116f));
+
+            _rulesSummary = UiFactory.CreateText(card.transform, "Summary", string.Empty, 22, TextAnchor.UpperLeft, new Color(0.78f, 0.86f, 0.94f));
+            UiFactory.Place(_rulesSummary.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -14f), new Vector2(660f, 90f));
+
+            _rulesList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
+            _rulesList.SetParent(_rulesPanel.transform, false);
+            UiFactory.Place(_rulesList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -220f), new Vector2(700f, 380f));
+
+            UiButton back = CreateTextButton(_rulesPanel.transform, "Назад", new Vector2(0f, 0f), new Vector2(26f, 60f), new Vector2(240f, 52f),
+                () => CloseRules());
+            back.Label.alignment = TextAnchor.MiddleCenter;
+            back.Label.fontSize = 25;
+
+            _rulesPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Пересобирает список нарушений.</summary>
+        private void RefreshRules()
+        {
+            if (_rulesList == null) return;
+
+            for (int i = _rulesList.childCount - 1; i >= 0; i--)
+            {
+                Transform child = _rulesList.GetChild(i);
+                UiButton button = null;
+                foreach (UiButton candidate in Router.Buttons)
+                {
+                    if (candidate.Rect != null && candidate.Rect.transform == child) { button = candidate; break; }
+                }
+                if (button != null) Router.Buttons.Remove(button);
+                Destroy(child.gameObject);
+            }
+
+            if (_rulesSummary != null)
+            {
+                int violations = _state != null ? _state.TrafficViolations : 0;
+                int paid = _state != null ? _state.FinesPaid : 0;
+                bool warning = _state != null && _state.WarningUsed;
+
+                _rulesSummary.text =
+                    $"Оплачено штрафов: ${paid}\n" +
+                    $"Нарушений: {violations}\n" +
+                    $"Первое предупреждение: {(warning ? "уже использовано" : "доступно один раз")}\n" +
+                    $"Лимиты скорости: {Mathf.RoundToInt(GameConfig.TrafficSpeedLimitKmh)} км/ч на дорогах, " +
+                    $"{Mathf.RoundToInt(GameConfig.InteriorSpeedLimitKmh)} км/ч вне дорог.";
+            }
+
+            if (_state == null || _state.Citations.Count == 0)
+            {
+                Text empty = UiFactory.CreateText(_rulesList, "Empty", "Записей пока нет.", 20, TextAnchor.MiddleLeft, new Color(0.6f, 0.66f, 0.72f));
+                UiFactory.Place(empty.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, 0f), new Vector2(660f, 28f));
+                return;
+            }
+
+            // Свежие записи — сверху, как в браузерной версии.
+            for (int i = 0; i < _state.Citations.Count; i++)
+            {
+                TrafficCitation citation = _state.Citations[_state.Citations.Count - 1 - i];
+                string label = $"{citation.Reason} · {(citation.Paid ? "оплачено" : "не оплачено")}" +
+                               (citation.Fine > 0 ? $" · ${citation.Fine}" : string.Empty);
+
+                UiButton row = CreateTextButton(_rulesList, label, new Vector2(0f, 1f), new Vector2(0f, -i * 44f),
+                    new Vector2(700f, 38f), null);
+                row.Label.fontSize = 20;
+                row.Label.color = citation.Paid
+                    ? new Color(0.45f, 0.85f, 0.55f)
+                    : new Color(1f, 0.6f, 0.45f);
+            }
+        }
+
+        public void OpenRules()
+        {
+            _rulesOpen = true;
+            RefreshRules();
+            _rulesPanel.gameObject.SetActive(true);
+        }
+
+        public void CloseRules()
+        {
+            _rulesOpen = false;
+            _rulesPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Окно «Полицейский протокол»: оплатить штраф, попросить
+        /// предупреждение или отказаться от проверки.
+        /// </summary>
+        private void BuildProtocolPanel()
+        {
+            _protocolPanel = UiFactory.CreatePanel(_canvas.transform, "ProtocolPanel", new Color(0.06f, 0.05f, 0.07f, 0.97f));
+            UiFactory.Place(_protocolPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 460f));
+
+            Text title = UiFactory.CreateText(_protocolPanel.transform, "Title", "ПОЛИЦЕЙСКИЙ ПРОТОКОЛ", 36, TextAnchor.UpperCenter, Color.white);
+            UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(660f, 48f));
+
+            Text note = UiFactory.CreateText(_protocolPanel.transform, "Note", string.Empty, 21, TextAnchor.UpperCenter, new Color(0.82f, 0.86f, 0.92f));
+            UiFactory.Place(note.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(660f, 56f));
+
+            _protocolList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
+            _protocolList.SetParent(_protocolPanel.transform, false);
+            UiFactory.Place(_protocolList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(660f, 220f));
+
+            _protocolPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Собирает кнопки протокола под текущую ситуацию.</summary>
+        private void RefreshProtocol()
+        {
+            if (_protocolList == null) return;
+
+            for (int i = _protocolList.childCount - 1; i >= 0; i--)
+            {
+                Transform child = _protocolList.GetChild(i);
+                UiButton button = null;
+                foreach (UiButton candidate in Router.Buttons)
+                {
+                    if (candidate.Rect != null && candidate.Rect.transform == child) { button = candidate; break; }
+                }
+                if (button != null) Router.Buttons.Remove(button);
+                Destroy(child.gameObject);
+            }
+
+            PoliceProtocol protocol = UnityCompat.FindFirst<PoliceProtocol>();
+            if (protocol == null) return;
+
+            int fine = protocol.FineAmount();
+            string reason = protocol.CurrentReason();
+
+            Text note = _protocolPanel != null ? _protocolPanel.GetComponentInChildren<Text>() : null;
+            foreach (Text candidate in _protocolPanel.GetComponentsInChildren<Text>())
+            {
+                if (candidate.name == "Note")
+                {
+                    note = candidate;
+                    break;
+                }
+            }
+
+            if (note != null)
+            {
+                note.text = $"{reason}. Можно оплатить штраф, попросить разовое предупреждение " +
+                           $"или отказаться от проверки.";
+            }
+
+            UiButton pay = CreateTextButton(_protocolList, $"Оплатить штраф ${fine}", new Vector2(0f, 1f), new Vector2(0f, 0f),
+                new Vector2(660f, 46f), () => PayFine());
+            pay.Label.fontSize = 24;
+            pay.Label.alignment = TextAnchor.MiddleCenter;
+            pay.Background.color = new Color(0.12f, 0.30f, 0.24f, 1f);
+
+            bool warningAvailable = _state != null && !_state.WarningUsed;
+            UiButton warn = CreateTextButton(_protocolList, "Попросить предупреждение", new Vector2(0f, 1f), new Vector2(0f, -56f),
+                new Vector2(660f, 46f), () => AskWarning());
+            warn.Label.fontSize = 24;
+            warn.Label.alignment = TextAnchor.MiddleCenter;
+            warn.SetInteractable(warningAvailable);
+
+            UiButton refuse = CreateTextButton(_protocolList, "Отказаться и уехать", new Vector2(0f, 1f), new Vector2(0f, -112f),
+                new Vector2(660f, 46f), () => RefuseProtocol());
+            refuse.Label.fontSize = 24;
+            refuse.Label.alignment = TextAnchor.MiddleCenter;
+            refuse.Background.color = new Color(0.30f, 0.14f, 0.16f, 1f);
+        }
+
+        private void PayFine()
+        {
+            PoliceProtocol protocol = UnityCompat.FindFirst<PoliceProtocol>();
+            if (protocol == null) return;
+
+            if (!protocol.PayFine()) return;
+
+            CloseProtocol();
+            RefreshRules();
+        }
+
+        private void AskWarning()
+        {
+            PoliceProtocol protocol = UnityCompat.FindFirst<PoliceProtocol>();
+            if (protocol == null) return;
+
+            if (!protocol.AskWarning()) return;
+
+            CloseProtocol();
+            RefreshRules();
+        }
+
+        private void RefuseProtocol()
+        {
+            PoliceProtocol protocol = UnityCompat.FindFirst<PoliceProtocol>();
+            if (protocol == null) return;
+
+            protocol.Refuse();
+            CloseProtocol();
+            RefreshRules();
+        }
+
+        public void OpenProtocol()
+        {
+            _protocolOpen = true;
+            RefreshProtocol();
+            _protocolPanel.gameObject.SetActive(true);
+        }
+
+        public void CloseProtocol()
+        {
+            _protocolOpen = false;
+            _protocolPanel.gameObject.SetActive(false);
+        }
+
         // ---------------------------------------------------------------- меню
 
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 840f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 900f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(560f, 60f));
@@ -491,7 +726,7 @@ namespace LastCity
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 620f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 680f));
 
             CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(520f, 50f), () => CloseMenu());
 
@@ -509,32 +744,37 @@ namespace LastCity
                 CloseMenu();
                 OpenProgress();
             });
-            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(520f, 50f), () => SaveGame());
+            CreateTextButton(_menuList, "Штрафы и правила", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(520f, 50f), () =>
+            {
+                CloseMenu();
+                OpenRules();
+            });
+            CreateTextButton(_menuList, "Сохранить", new Vector2(0.5f, 1f), new Vector2(0f, -290f), new Vector2(520f, 50f), () => SaveGame());
 
             // Уровень графики: переключается по кругу, удобно на телефоне.
-            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -290f),
+            _qualityButton = CreateTextButton(_menuList, "Графика: Среднее", new Vector2(0.5f, 1f), new Vector2(0f, -348f),
                 new Vector2(520f, 50f), () => CycleQuality());
             _qualityButton.Label.fontSize = 24;
 
-            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -348f),
+            _fpsButton = CreateTextButton(_menuList, "Счётчик FPS: выкл", new Vector2(0.5f, 1f), new Vector2(0f, -406f),
                 new Vector2(520f, 50f), () => ToggleFpsCounter());
             _fpsButton.Label.fontSize = 24;
 
             // Погода и звук — в одну строку, чтобы меню не росло.
-            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -406f),
+            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(-130f, -464f),
                 new Vector2(250f, 50f), () => CycleWeather());
             _weatherButton.Label.fontSize = 22;
 
-            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -406f),
+            _soundButton = CreateTextButton(_menuList, "Звук: вкл", new Vector2(0.5f, 1f), new Vector2(130f, -464f),
                 new Vector2(250f, 50f), () => ToggleSound());
             _soundButton.Label.fontSize = 22;
 
             // Радио играет только в машине.
-            _radioButton = CreateTextButton(_menuList, "Радио в машине: вкл", new Vector2(0.5f, 1f), new Vector2(0f, -464f),
+            _radioButton = CreateTextButton(_menuList, "Радио в машине: вкл", new Vector2(0.5f, 1f), new Vector2(0f, -522f),
                 new Vector2(520f, 50f), () => ToggleRadio());
             _radioButton.Label.fontSize = 24;
 
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -522f), new Vector2(520f, 50f), () => ResetProgress());
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -580f), new Vector2(520f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
         }
@@ -674,12 +914,14 @@ namespace LastCity
 #endif
             {
                 if (_shopOpen) CloseShop();
+                else if (_protocolOpen) CloseProtocol();
+                else if (_rulesOpen) CloseRules();
                 else if (_progressOpen) CloseProgress();
                 else if (_menuOpen) CloseMenu();
                 else OpenMenu();
             }
 
-            if (_menuOpen || _shopOpen || _progressOpen)
+            if (_menuOpen || _shopOpen || _progressOpen || _rulesOpen || _protocolOpen)
             {
                 if (_touchControls != null) _touchControls.SetEnabled(false);
             }
@@ -822,6 +1064,12 @@ namespace LastCity
             _toastTimer = 4f;
         }
 
+        /// <summary>Игрок подошёл к патрулю — открываем протокол.</summary>
+        private void OnPoliceProtocolRequested()
+        {
+            OpenProtocol();
+        }
+
         /// <summary>Задание началось или закончилось — обновляем окно прогресса.</summary>
         private void OnMissionChanged(string text)
         {
@@ -863,6 +1111,8 @@ namespace LastCity
         private void ToggleMenu()
         {
             if (_shopOpen) CloseShop();
+            else if (_protocolOpen) CloseProtocol();
+            else if (_rulesOpen) CloseRules();
             else if (_progressOpen) CloseProgress();
             else if (_menuOpen) CloseMenu();
             else OpenMenu();
@@ -874,7 +1124,7 @@ namespace LastCity
             _menuPanel.gameObject.SetActive(false);
         }
 
-        public bool IsWindowOpen => _shopOpen || _menuOpen || _progressOpen;
+        public bool IsWindowOpen => _shopOpen || _menuOpen || _progressOpen || _rulesOpen || _protocolOpen;
 
         // ---------------------------------------------------------------- покупки
 

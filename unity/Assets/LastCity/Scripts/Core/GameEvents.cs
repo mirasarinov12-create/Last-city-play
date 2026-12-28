@@ -41,6 +41,9 @@ namespace LastCity
         /// <summary>Игрок сигналит: позиция машины и её направление.</summary>
         public static event Action<Vector3, Vector3> Horn;
 
+        /// <summary>Игрок подошёл к патрулю и хочет открыть протокол.</summary>
+        public static event Action PoliceProtocolRequested;
+
         public static void RaiseMoneyChanged(int value) => MoneyChanged?.Invoke(value);
         public static void RaiseHealthChanged(float value) => HealthChanged?.Invoke(value);
         public static void RaisePlayerDied() => PlayerDied?.Invoke();
@@ -52,5 +55,6 @@ namespace LastCity
         public static void RaiseCurrentVehicleChanged(VehicleController vehicle) => CurrentVehicleChanged?.Invoke(vehicle);
         public static void RaiseCarPurchased(int index) => CarPurchased?.Invoke(index);
         public static void RaiseHorn(Vector3 position, Vector3 direction) => Horn?.Invoke(position, direction);
+        public static void RaisePoliceProtocolRequested() => PoliceProtocolRequested?.Invoke();
     }
 }
