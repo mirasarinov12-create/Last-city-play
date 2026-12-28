@@ -91,6 +91,7 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Звук (без файлов) | `Core/AudioSystem.cs` |
 | Радио в машине (без файлов) | `Core/RadioSystem.cs` |
 | Окно прогресса и заданий | `UI/HudController.cs` |
+| Задания с несколькими целями | `Missions/MissionDefinition.cs`, `Missions/MissionManager.cs` |
 | Реакция прохожих на сигнал | `Npc/NpcAgent.cs`, `Npc/NpcDirector.cs` |
 | HUD, мини-карта, магазин | `UI/HudController.cs`, `UI/MinimapRenderer.cs` |
 | 3D-витрина в автосалоне | `UI/CarShowroom.cs` |

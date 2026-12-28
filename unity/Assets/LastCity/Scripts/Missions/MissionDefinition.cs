@@ -16,6 +16,16 @@ namespace LastCity
         public Vector3 StartPoint;
         public Vector3[] Waypoints = new Vector3[0];
 
+        /// <summary>
+        /// Показывать все цели сразу, а не по одной.
+        /// В браузерной версии так работали «Поиск предметов» и «Курьер»:
+        /// все точки видны, и игрок обходит их в любом порядке.
+        /// </summary>
+        public bool ShowAllTargets;
+
+        /// <summary>Подсказка для каждого шага (если заданы).</summary>
+        public string[] StepDescriptions = new string[0];
+
         /// <summary>Копия описания, чтобы не менять оригинал из каталога.</summary>
         public MissionDefinition Clone()
         {
@@ -28,7 +38,9 @@ namespace LastCity
                 TimeLimit = TimeLimit,
                 MarkerColor = MarkerColor,
                 StartPoint = StartPoint,
-                Waypoints = (Vector3[])Waypoints.Clone()
+                Waypoints = (Vector3[])Waypoints.Clone(),
+                ShowAllTargets = ShowAllTargets,
+                StepDescriptions = (string[])StepDescriptions.Clone()
             };
         }
     }

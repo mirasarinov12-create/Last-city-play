@@ -22,6 +22,7 @@ namespace LastCity
         private Text _clockText;
         private Text _wantedText;
         private Text _missionText;
+        private Text _missionHintText;
         private Text _eventText;
         private Text _promptText;
         private Text _toastText;
@@ -135,8 +136,12 @@ namespace LastCity
             _missionText = UiFactory.CreateText(_canvas.transform, "Mission", string.Empty, 28, TextAnchor.UpperCenter, new Color(0.65f, 0.9f, 1f));
             UiFactory.Place(_missionText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(760f, 40f));
 
+            // Подсказка, что делать сейчас: показывается отдельной строкой.
+            _missionHintText = UiFactory.CreateText(_canvas.transform, "MissionHint", string.Empty, 24, TextAnchor.UpperCenter, new Color(0.95f, 0.85f, 0.55f));
+            UiFactory.Place(_missionHintText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(760f, 32f));
+
             _eventText = UiFactory.CreateText(_canvas.transform, "CityEvent", string.Empty, 24, TextAnchor.UpperCenter, new Color(1f, 0.82f, 0.45f));
-            UiFactory.Place(_eventText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(760f, 34f));
+            UiFactory.Place(_eventText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -102f), new Vector2(760f, 34f));
 
             _speedText = UiFactory.CreateText(_canvas.transform, "Speed", string.Empty, 34, TextAnchor.LowerRight, new Color(1f, 0.9f, 0.5f));
             UiFactory.Place(_speedText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-240f, 240f), new Vector2(200f, 44f));
@@ -738,6 +743,7 @@ namespace LastCity
         {
             if (_missions == null) return;
             _missionText.text = _missions.StatusLine();
+            if (_missionHintText != null) _missionHintText.text = _missions.HintLine();
         }
 
         /// <summary>Строка активного городского события.</summary>

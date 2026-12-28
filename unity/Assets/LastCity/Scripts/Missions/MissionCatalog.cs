@@ -56,7 +56,7 @@ namespace LastCity
                         RequiresVehicle = true,
                         TimeLimit = 120f,
                         MarkerColor = new Color(1f, 0.31f, 0.25f),
-                        StartPoint = new Vector3(-30f, 0f, 30f),
+                        StartPoint = new Vector3(-39.25f, 0f, 39.25f),
                         Waypoints = new[]
                         {
                             new Vector3(30f, 0f, 30f),
@@ -64,6 +64,60 @@ namespace LastCity
                             new Vector3(90f, 0f, 90f),
                             new Vector3(-30f, 0f, 90f),
                             new Vector3(-30f, 0f, 30f)
+                        }
+                    },
+
+                    new MissionDefinition
+                    {
+                        Name = "Поиск предметов",
+                        Description = "Найдите пять чемоданов, разбросанных по городу. Все точки видны сразу — идите в любом порядке.",
+                        Payment = 700,
+                        RequiresVehicle = false,
+                        TimeLimit = 0f,
+                        MarkerColor = new Color(0.69f, 0.38f, 1f),
+                        StartPoint = new Vector3(0f, 0f, 39.5f),
+                        ShowAllTargets = true,
+                        Waypoints = new[]
+                        {
+                            new Vector3(-60f, 0f, -39.5f),
+                            new Vector3(80.75f, 0f, -60f),
+                            new Vector3(-20.75f, 0f, 0f),
+                            new Vector3(20.75f, 0f, -60f),
+                            new Vector3(0f, 0f, 20.75f)
+                        },
+                        StepDescriptions = new[]
+                        {
+                            "Чемодан в юго-западном квартале",
+                            "Чемодан в юго-восточном квартале",
+                            "Чемодан у центрального квартала",
+                            "Чемодан у заправки",
+                            "Чемодан у полиции"
+                        }
+                    },
+
+                    new MissionDefinition
+                    {
+                        Name = "Курьер",
+                        Description = "Развезите посылки по четырём адресам. Все адреса видны сразу.",
+                        Payment = 850,
+                        RequiresVehicle = false,
+                        TimeLimit = 130f,
+                        MarkerColor = new Color(1f, 0.70f, 0.36f),
+                        StartPoint = new Vector3(60f, 0f, 39.5f),
+                        ShowAllTargets = true,
+                        Waypoints = new[]
+                        {
+                            new Vector3(0f, 0f, -20.75f),
+                            new Vector3(80.75f, 0f, 60f),
+                            new Vector3(-20.75f, 0f, 60f),
+                            new Vector3(20.75f, 0f, 0f)
+                        },
+                        StepDescriptions = new[]
+                        {
+                            "Посылка в маркет на 24/7",
+                            "Посылка в северо-восточный квартал",
+                            "Посылка в больницу",
+                            "Посылка в деловой квартал"
                         }
                     },
 

@@ -176,6 +176,20 @@ requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть вы
 const audioSave = read('Scripts/Core/SaveSystem.cs');
 requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
 
+// ---------------------------------------------------------------- задания
+
+const missions = read('Scripts/Missions/MissionManager.cs');
+requireText(missions, /public bool CancelCurrent\(\)/, 'текущее задание можно отменить');
+requireText(missions, /public string HintLine\(\)/, 'есть подсказка, что делать сейчас');
+requireText(missions, /public List<Vector3> RemainingWaypoints\(\)/, 'мини-карта знает оставшиеся цели');
+requireText(missions, /if \(Current\.ShowAllTargets\)/, 'задания с несколькими целями засчитывают любую цель');
+
+const missionCatalog = read('Scripts/Missions/MissionCatalog.cs');
+requireText(missionCatalog, /Name = "Поиск предметов"/, 'есть задание «Поиск предметов»');
+requireText(missionCatalog, /Name = "Курьер"/, 'есть задание «Курьер»');
+requireText(missionCatalog, /ShowAllTargets = true/, 'поиск предметов и курьер показывают все цели сразу');
+requireText(missionCatalog, /StepDescriptions = new\[\]/, 'у заданий есть подсказка по шагам');
+
 // ---------------------------------------------------------------- радио, фон города и сирена
 
 const radio = read('Scripts/Core/RadioSystem.cs');

@@ -38,10 +38,26 @@ namespace LastCity
 
         private GameState _state;
         private Transform _parent;
-        private int _waypointIndex;
-        private GameObject _beacon;
+        private readonly List<int> _remaining = new List<int>();
+        private readonly List<GameObject> _beacons = new List<GameObject>();
         private PlayerInteractor _interactor;
         private readonly List<MissionMarker> _markers = new List<MissionMarker>();
+
+        /// <summary>Сколько целей осталось пройти.</summary>
+        public int RemainingCount => _remaining.Count;
+
+        /// <summary>Цели, которые ещё не пройдены — для мини-карты.</summary>
+        public List<Vector3> RemainingWaypoints()
+        {
+            var points = new List<Vector3>();
+            if (Current == null) return points;
+
+            foreach (int index in _remaining)
+            {
+                if (index >= 0 && index < Current.Waypoints.Length) points.Add(Current.Waypoints[index]);
+            }
+            return points;
+        }
 
         public void Initialize(GameState state, Transform parent)
         {
@@ -88,7 +104,9 @@ namespace LastCity
             }
 
             Current = definition.Clone();
-            _waypointIndex = 0;
+            _remaining.Clear();
+            for (int i = 0; i < Current.Waypoints.Length; i++) _remaining.Add(i);
+
             TimeLeft = Current.TimeLimit;
             Progress = 0;
 
@@ -98,18 +116,44 @@ namespace LastCity
             ShowBeacon();
         }
 
+        /// <summary>
+        /// Ставит маячки. Обычная цель — одна, а у «Поиска предметов» и
+        /// «Курьера» видны все оставшиеся точки сразу.
+        /// </summary>
         private void ShowBeacon()
         {
-            if (_beacon != null) Destroy(_beacon);
-            _beacon = null;
+            ClearBeacons();
 
-            if (Current == null || Current.Waypoints.Length == 0) return;
+            if (Current == null || _remaining.Count == 0) return;
 
-            Vector3 point = Current.Waypoints[0];
-            _beacon = ProcGeometry.Create(
+            if (Current.ShowAllTargets)
+            {
+                foreach (int index in _remaining)
+                {
+                    CreateBeacon(Current.Waypoints[index]);
+                }
+                return;
+            }
+
+            CreateBeacon(Current.Waypoints[_remaining[0]]);
+        }
+
+        private void CreateBeacon(Vector3 point)
+        {
+            GameObject beacon = ProcGeometry.Create(
                 ProcGeometry.Cylinder(1.6f, 7f, 14, false),
                 MaterialLibrary.Marker(Current.MarkerColor, 0.32f), "Beacon");
-            _beacon.transform.position = point + new Vector3(0f, 3.5f, 0f);
+            beacon.transform.position = point + new Vector3(0f, 3.5f, 0f);
+            _beacons.Add(beacon);
+        }
+
+        private void ClearBeacons()
+        {
+            foreach (GameObject beacon in _beacons)
+            {
+                if (beacon != null) Destroy(beacon);
+            }
+            _beacons.Clear();
         }
 
         private void Update()
@@ -126,19 +170,41 @@ namespace LastCity
                 }
             }
 
-            if (_waypointIndex >= Current.Waypoints.Length) return;
+            if (_remaining.Count == 0) return;
 
             // Некоторые задания можно выполнить только на машине.
             if (Current.RequiresVehicle && !PlayerIsInVehicle()) return;
 
             Vector3 playerPosition = PlayerPosition();
-            Vector3 target = Current.Waypoints[_waypointIndex];
-            if (Vector3.Distance(playerPosition, target) > WaypointRadius) return;
 
+            // Обычное задание идёт по порядку: засчитывается только текущая точка.
+            // Задание с несколькими целями засчитывает любую из оставшихся.
+            int reachedIndex = -1;
+
+            if (Current.ShowAllTargets)
+            {
+                float bestDistance = WaypointRadius;
+                foreach (int index in _remaining)
+                {
+                    float distance = Vector3.Distance(playerPosition, Current.Waypoints[index]);
+                    if (distance > bestDistance) continue;
+
+                    bestDistance = distance;
+                    reachedIndex = index;
+                }
+            }
+            else
+            {
+                int next = _remaining[0];
+                if (Vector3.Distance(playerPosition, Current.Waypoints[next]) <= WaypointRadius) reachedIndex = next;
+            }
+
+            if (reachedIndex < 0) return;
+
+            _remaining.Remove(reachedIndex);
             Progress++;
-            _waypointIndex++;
 
-            if (_waypointIndex >= Current.Waypoints.Length)
+            if (_remaining.Count == 0)
             {
                 CompleteMission();
                 return;
@@ -186,11 +252,10 @@ namespace LastCity
 
             Current = null;
             Progress = 0;
-            _waypointIndex = 0;
+            _remaining.Clear();
             TimeLeft = 0f;
 
-            if (_beacon != null) Destroy(_beacon);
-            _beacon = null;
+            ClearBeacons();
 
             GameEvents.RaiseMissionChanged(null);
         }
@@ -200,11 +265,10 @@ namespace LastCity
             GameEvents.RaiseMessage("Задание провалено: " + reason);
             Current = null;
             Progress = 0;
-            _waypointIndex = 0;
+            _remaining.Clear();
             TimeLeft = 0f;
 
-            if (_beacon != null) Destroy(_beacon);
-            _beacon = null;
+            ClearBeacons();
 
             GameEvents.RaiseMissionChanged(null);
         }
@@ -220,6 +284,21 @@ namespace LastCity
             return true;
         }
 
+        /// <summary>
+        /// Подсказка для следующей цели: что делать сейчас.
+        /// У заданий с несколькими целями показывается шаг, который игрок
+        /// ещё не прошёл.
+        /// </summary>
+        public string HintLine()
+        {
+            if (Current == null || Current.StepDescriptions == null || Current.StepDescriptions.Length == 0) return null;
+            if (_remaining.Count == 0) return null;
+
+            int index = _remaining[0];
+            if (index < 0 || index >= Current.StepDescriptions.Length) return null;
+            return Current.StepDescriptions[index];
+        }
+
         /// <summary>Короткая строка о текущем задании для интерфейса.</summary>
         public string StatusLine()
         {
@@ -228,6 +307,8 @@ namespace LastCity
             string line = $"{Current.Name}  {Progress}/{Current.Waypoints.Length}";
             if (Current.TimeLimit > 0f) line += $"  ·  {Mathf.CeilToInt(TimeLeft)} с";
             if (Current.RequiresVehicle && !PlayerIsInVehicle()) line += "  ·  нужна машина";
+            if (Current.ShowAllTargets && _remaining.Count > 1) line += $"  ·  осталось {_remaining.Count}";
+
             return line;
         }
     }

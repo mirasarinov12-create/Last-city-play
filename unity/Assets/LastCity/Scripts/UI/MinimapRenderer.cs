@@ -98,7 +98,7 @@ namespace LastCity
             MissionManager missions = UnityCompat.FindFirst<MissionManager>();
             if (missions != null && missions.Current != null)
             {
-                foreach (Vector3 waypoint in missions.Current.Waypoints)
+                foreach (Vector3 waypoint in missions.RemainingWaypoints())
                 {
                     DrawDot(waypoint, TargetColor, 2, focus);
                 }
