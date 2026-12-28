@@ -25,7 +25,6 @@ namespace LastCity
 
             Material paintMaterial = MaterialLibrary.Solid(paint, 0.65f, 0.25f);
             Material glassMaterial = MaterialLibrary.Transparent(new Color(0.16f, 0.24f, 0.32f), 0.55f);
-            Material darkMaterial = MaterialLibrary.Solid(new Color(0.07f, 0.08f, 0.09f), 0.3f, 0.1f);
             Material chromeMaterial = MaterialLibrary.Solid(new Color(0.82f, 0.85f, 0.88f), 0.85f, 0.9f);
 
             var body = new MeshAccumulator();
@@ -74,17 +73,16 @@ namespace LastCity
             ProcGeometry.Create(glass.ToMesh("CarGlass"), glassMaterial, "Glass", root.transform);
 
             // Колёса.
-            var wheelMesh = ProcGeometry.Cylinder(wheelRadius, 0.26f, 12);
-            float wheelWidth = width * 0.5f - 0.04f;
             foreach (float side in new[] { -1f, 1f })
             {
                 foreach (float axle in new[] { axleFront, axleRear })
                 {
-                    GameObject wheel = ProcGeometry.Create(wheelMesh, darkMaterial, "Wheel", root.transform);
-                    wheel.transform.localPosition = new Vector3(side * (width * 0.5f - 0.1f), wheelRadius, axle);
-                    wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    CreateWheel(root.transform, new Vector3(side * (width * 0.5f - 0.1f), wheelRadius, axle), wheelRadius);
                 }
             }
+
+            // Детали кузова: они темнеют от ударов и отрываются.
+            if (!isBus) CreatePanels(root.transform, width, length, wheelRadius, paintMaterial);
 
             // Фары и стопы.
             Material headlight = MaterialLibrary.Emissive(new Color(1f, 0.95f, 0.78f), 1.8f);
@@ -107,6 +105,39 @@ namespace LastCity
             ProcGeometry.Create(mirrors.ToMesh("Mirrors"), chromeMaterial, "Mirrors", root.transform);
 
             return root;
+        }
+
+        /// <summary>
+        /// Создаёт детали кузова: каждая держит свой счётчик ударов
+        /// и может оторваться при сильном попадании.
+        /// </summary>
+        private static void CreatePanels(Transform root, float width, float length, float wheelRadius, Material paint)
+        {
+            float panelY = wheelRadius + 0.62f;
+
+            CreatePanel(root, "PanelFront", new Vector3(width * 0.8f, 0.42f, 0.08f), new Vector3(0f, panelY, length * 0.5f + 0.05f), paint);
+            CreatePanel(root, "PanelRear", new Vector3(width * 0.8f, 0.42f, 0.08f), new Vector3(0f, panelY, -length * 0.5f - 0.05f), paint);
+            CreatePanel(root, "PanelLeft", new Vector3(0.08f, 0.42f, length * 0.62f), new Vector3(-width * 0.5f - 0.05f, panelY, 0f), paint);
+            CreatePanel(root, "PanelRight", new Vector3(0.08f, 0.42f, length * 0.62f), new Vector3(width * 0.5f + 0.05f, panelY, 0f), paint);
+        }
+
+        private static void CreatePanel(Transform parent, string name, Vector3 size, Vector3 position, Material material)
+        {
+            GameObject panel = ProcGeometry.Create(ProcGeometry.Box(size), material, name, parent);
+            panel.transform.localPosition = position;
+        }
+
+        /// <summary>
+        /// Создаёт одно колесо. Отдельный метод нужен, чтобы вернуть
+        /// оторванное колесо на место после ремонта.
+        /// </summary>
+        public static GameObject CreateWheel(Transform parent, Vector3 localPosition, float wheelRadius)
+        {
+            Material dark = MaterialLibrary.Solid(new Color(0.07f, 0.08f, 0.09f), 0.3f, 0.1f);
+            GameObject wheel = ProcGeometry.Create(ProcGeometry.Cylinder(wheelRadius, 0.26f, 12), dark, "Wheel", parent);
+            wheel.transform.localPosition = localPosition;
+            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            return wheel;
         }
     }
 }

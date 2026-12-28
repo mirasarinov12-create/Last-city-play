@@ -151,6 +151,11 @@ namespace LastCity
             _missions = missionObject.AddComponent<MissionManager>();
             _missions.Initialize(State, missionObject.transform);
 
+            // Осколки и оторванные детали.
+            var debrisObject = new GameObject("Debris");
+            debrisObject.transform.SetParent(_worldRoot, false);
+            debrisObject.AddComponent<DebrisSystem>();
+
             // Городские события: по одному, живут ограниченное время.
             var eventsObject = new GameObject("CityEvents");
             eventsObject.transform.SetParent(_worldRoot, false);
@@ -304,6 +309,9 @@ namespace LastCity
 
             _playerCar = carObject.AddComponent<VehicleController>();
             _playerCar.Definition = definition;
+
+            // Только машина игрока получает повреждения: она чинится на СТО.
+            _playerCar.TakesDamage = true;
 
             var collider = carObject.AddComponent<BoxCollider>();
             collider.size = new Vector3(definition.Width, definition.Height, definition.Length);

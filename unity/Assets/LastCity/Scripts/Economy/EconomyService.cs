@@ -77,7 +77,7 @@ namespace LastCity
             if (price <= 0) { message = "Машина в порядке."; return false; }
             if (State == null || !State.TrySpend(price)) { message = "Не хватает денег на ремонт."; return false; }
 
-            vehicle.Health = GameConfig.CarHealthMax;
+            vehicle.Restore();
             message = $"Машина отремонтирована. −${price}";
             return true;
         }

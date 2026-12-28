@@ -97,6 +97,9 @@ namespace LastCity
         /// <summary>Пауза между сигналами, чтобы сигнал не срабатывал каждый кадр.</summary>
         public const float HornCooldown = 0.8f;
 
+        /// <summary>Цвет вмятины на кузове.</summary>
+        public static readonly Color DamageScarColor = new Color(0.16f, 0.17f, 0.19f);
+
         // ---------- Автобус ----------
         /// <summary>Скорость автобуса, м/с.</summary>
         public const float BusMaxSpeed = 8f;
@@ -121,6 +124,37 @@ namespace LastCity
 
         /// <summary>Насколько навес остановки вынесен к краю дороги, м.</summary>
         public const float BusStopOffset = 1.6f;
+
+        // ---------- Повреждения ----------
+        /// <summary>С какого удара деталь кузова начинает темнеть (скорость удара, м/с).</summary>
+        public const float DamagePanelImpact = 8f;
+
+        /// <summary>Сколько ударов выдерживает деталь кузова до отрыва.</summary>
+        public const int DamagePanelMaxHits = 3;
+
+        /// <summary>Сколько искр вылетает при ударе.</summary>
+        public const int DamageSparkCount = 6;
+
+        /// <summary>Насколько сильно перекос кузова тянет машину в рулке.</summary>
+        public const float DamageSteeringFault = 0.05f;
+
+        /// <summary>Насколько прогибается деталь от ударов, градусы.</summary>
+        public const float DamageDentAngle = 4f;
+
+        /// <summary>Сколько живёт оторванная деталь на земле, с.</summary>
+        public const float DebrisLifetime = 18f;
+
+        /// <summary>Сколько живёт искра, с.</summary>
+        public const float SparkLifetime = 1.4f;
+
+        /// <summary>Сколько длится взрыв, с.</summary>
+        public const float ExplosionDuration = 1.05f;
+
+        /// <summary>Ускорение свободного падения для деталей, м/с².</summary>
+        public const float DebrisGravity = 18f;
+
+        /// <summary>Высота, на которой деталь лежит на асфальте, м.</summary>
+        public const float DebrisGroundHeight = 0.12f;
 
         // ---------- NPC ----------
         public const int PedestrianCount = 26;

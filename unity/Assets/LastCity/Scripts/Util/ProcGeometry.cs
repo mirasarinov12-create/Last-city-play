@@ -158,6 +158,70 @@ namespace LastCity
             return mesh;
         }
 
+        /// <summary>
+        /// Низкополигональная сфера. Мало граней — стилизованный вид и дёшево для телефона.
+        /// </summary>
+        public static Mesh Sphere(float radius, int segments = 12, int rings = 7)
+        {
+            segments = Mathf.Max(4, segments);
+            rings = Mathf.Max(3, rings);
+
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            for (int ring = 0; ring <= rings; ring++)
+            {
+                float v = (float)ring / rings;
+                float phi = v * Mathf.PI;
+
+                for (int segment = 0; segment <= segments; segment++)
+                {
+                    float u = (float)segment / segments;
+                    float theta = u * Mathf.PI * 2f;
+
+                    Vector3 normal = new Vector3(
+                        Mathf.Sin(phi) * Mathf.Cos(theta),
+                        Mathf.Cos(phi),
+                        Mathf.Sin(phi) * Mathf.Sin(theta));
+
+                    vertices.Add(normal * radius);
+                    normals.Add(normal);
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = segments + 1;
+            for (int ring = 0; ring < rings; ring++)
+            {
+                for (int segment = 0; segment < segments; segment++)
+                {
+                    int p00 = ring * stride + segment;
+                    int p10 = p00 + 1;
+                    int p01 = p00 + stride;
+                    int p11 = p01 + 1;
+
+                    triangles.Add(p00);
+                    triangles.Add(p10);
+                    triangles.Add(p11);
+
+                    triangles.Add(p00);
+                    triangles.Add(p11);
+                    triangles.Add(p01);
+                }
+            }
+
+            var mesh = new Mesh { name = "ProcSphere" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         /// <summary>Создаёт объект с мешем и материалом. Коллайдер не добавляется.</summary>
         public static GameObject Create(Mesh mesh, Material material, string name, Transform parent = null)
         {

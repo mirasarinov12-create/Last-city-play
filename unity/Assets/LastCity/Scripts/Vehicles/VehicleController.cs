@@ -54,6 +54,7 @@ namespace LastCity
         public Vector3 DriverSeatOffset { get; private set; }
 
         private Transform[] _wheels;
+        private VehicleDamage _damage;
         private float _throttle;
         private float _steer;
         private bool _handbrake;
@@ -67,6 +68,9 @@ namespace LastCity
         private void Awake()
         {
             Body = GetComponent<Rigidbody>();
+
+            _damage = gameObject.AddComponent<VehicleDamage>();
+            _damage.Initialize(this);
             Body.mass = 1200f;
             Body.drag = 0f;
             Body.angularDrag = 6f;
@@ -88,8 +92,20 @@ namespace LastCity
 
         private void Start()
         {
+            CollectWheels();
+        }
+
+        /// <summary>
+        /// Собирает колёса машины. Нужно после ремонта, когда оторванные
+        /// колёса ставятся на место.
+        /// </summary>
+        public void CollectWheels()
+        {
             _wheels = GetComponentsInChildren<Transform>(true);
         }
+
+        /// <summary>Модель повреждений машины (детали кузова, осколки).</summary>
+        public VehicleDamage Damage => _damage;
 
         /// <summary>Включает управление игроком.</summary>
         public void SetPlayerControl(bool value)
@@ -142,6 +158,14 @@ namespace LastCity
                 ReadPlayerInput();
             }
 
+            if (_damage != null && _damage.IsWrecked)
+            {
+                // Разбитая машина стоит на месте.
+                _throttle = 0f;
+                _steer = 0f;
+                _handbrake = true;
+            }
+
             ApplyPhysics(Time.fixedDeltaTime);
             UpdateWheels();
         }
@@ -151,6 +175,10 @@ namespace LastCity
             Vector2 move = InputService.Move;
             _throttle = move.y;
             _steer = move.x;
+
+            // Разбитая сторона тянет машину в сторону.
+            if (_damage != null) _steer = Mathf.Clamp(_steer + _damage.SteeringFault, -1f, 1f);
+
             _handbrake = InputService.Brake;
         }
 
@@ -256,6 +284,7 @@ namespace LastCity
             {
                 Transform wheel = _wheels[i];
                 if (wheel == null || wheel.name != "Wheel") continue;
+                if (wheel.parent != transform) continue; // колесо оторвано и улетело
                 wheel.Rotate(Vector3.right, rotation, Space.Self);
             }
         }
@@ -274,11 +303,35 @@ namespace LastCity
             if (IsPlayerControlled)
             {
                 GameEvents.RaiseMessage($"Удар! Урон кузова: {-Mathf.RoundToInt(impact * 0.6f)}");
-                if (Health <= 0.01f)
-                {
-                    GameEvents.RaiseMessage("Машина разбита. Нужен ремонт.");
-                }
             }
+
+            if (!TakesDamage || _damage == null) return;
+
+            Vector3 point = transform.position + transform.forward * (Definition != null ? Definition.Length * 0.5f : 2f);
+            Vector3 normal = transform.forward;
+
+            if (collision.contactCount > 0)
+            {
+                ContactPoint contact = collision.GetContact(0);
+                point = contact.point;
+                normal = contact.normal;
+            }
+
+            _damage.ApplyImpact(point, normal, impact);
+
+            if (Health <= 0.01f)
+            {
+                _damage.Wreck();
+            }
+        }
+
+        /// <summary>
+        /// Ремонт: машина снова целая, детали на месте.
+        /// </summary>
+        public void Restore()
+        {
+            Health = GameConfig.CarHealthMax;
+            if (_damage != null) _damage.Restore();
         }
 
         public override void Interact(PlayerInteractor interactor)

@@ -154,6 +154,40 @@ const hudMenu = read('Scripts/UI/HudController.cs');
 requireText(hudMenu, /private void CycleQuality\(\)/, 'уровень графики переключается в меню');
 requireText(hudMenu, /private void ToggleFpsCounter\(\)/, 'в меню есть счётчик кадров для проверки на телефоне');
 
+// ---------------------------------------------------------------- повреждения машины
+
+const vehicleDamage = read('Scripts/Vehicles/VehicleDamage.cs');
+requireText(vehicleDamage, /public class VehicleDamage : MonoBehaviour/, 'есть модель повреждений машины');
+requireText(vehicleDamage, /GameConfig\.DamagePanelMaxHits/, 'деталь кузова отрывается после нескольких ударов');
+requireText(vehicleDamage, /private void Detach\(Panel panel, bool violent\)/, 'деталь отрывается и улетает');
+requireText(vehicleDamage, /public void Wreck\(\)/, 'разбитая машина разлетается на части');
+requireText(vehicleDamage, /SpawnExplosion/, 'при разрушении машины происходит взрыв');
+requireText(vehicleDamage, /public void Restore\(\)/, 'ремонт возвращает детали на место');
+requireText(vehicleDamage, /GameConfig\.DamageSteeringFault/, 'перекос кузова тянет машину в рулке');
+
+const debrisSystem = read('Scripts/Vehicles/DebrisSystem.cs');
+requireText(debrisSystem, /public void SpawnDebris\(/, 'оторванные детали отлетают');
+requireText(debrisSystem, /public void SpawnSparks\(/, 'при ударе летят искры');
+requireText(debrisSystem, /GameConfig\.DebrisGravity/, 'детали падают на землю');
+
+const explosion = read('Scripts/Vehicles/ExplosionEffect.cs');
+requireText(explosion, /public static void Create\(/, 'взрыв создаётся кодом');
+requireText(explosion, /Fireball/, 'у взрыва есть огненный шар');
+requireText(explosion, /Shockwave/, 'у взрыва есть ударная волна');
+
+const vehicleFactoryPanels = read('Scripts/Vehicles/VehicleFactory.cs');
+requireText(vehicleFactoryPanels, /"PanelFront"/, 'у машины есть деталь кузова спереди');
+requireText(vehicleFactoryPanels, /"PanelLeft"/, 'у машины есть деталь кузова сбоку');
+requireText(vehicleFactoryPanels, /public static GameObject CreateWheel\(/, 'колесо можно вернуть на место после ремонта');
+
+const vehicleDamageHook = read('Scripts/Vehicles/VehicleController.cs');
+requireText(vehicleDamageHook, /_damage\.ApplyImpact\(point, normal, impact\)/, 'удар передаётся модели повреждений');
+requireText(vehicleDamageHook, /public void Restore\(\)/, 'машину можно отремонтировать');
+requireText(vehicleDamageHook, /if \(wheel\.parent != transform\) continue;/, 'оторванное колесо не крутится на машине');
+
+const economyRepair = read('Scripts/Economy/EconomyService.cs');
+requireText(economyRepair, /vehicle\.Restore\(\);/, 'ремонт в мастерской возвращает машину в порядок');
+
 // ---------------------------------------------------------------- автобус и остановки
 
 const busSystem = read('Scripts/Vehicles/BusSystem.cs');
