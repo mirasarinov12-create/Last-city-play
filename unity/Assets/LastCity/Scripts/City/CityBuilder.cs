@@ -12,6 +12,9 @@ namespace LastCity
         public Material WindowMaterial { get; private set; }
         public Material LampMaterial { get; private set; }
         public List<TrafficLightGroup> TrafficLights { get; } = new List<TrafficLightGroup>();
+
+        /// <summary>Материал асфальта: погода делает его тёмным и блестящим.</summary>
+        public Material RoadMaterial { get; private set; }
         public List<ServicePoint> Services { get; } = new List<ServicePoint>();
 
         private Transform _root;
@@ -148,7 +151,8 @@ namespace LastCity
                 }
             }
 
-            GameObject roadObject = ProcGeometry.Create(roads.ToMesh("Roads"), MaterialLibrary.Solid(AsphaltColor, 0.12f), "Roads", _structureRoot);
+            RoadMaterial = MaterialLibrary.Solid(AsphaltColor, 0.12f);
+            GameObject roadObject = ProcGeometry.Create(roads.ToMesh("Roads"), RoadMaterial, "Roads", _structureRoot);
             roadObject.isStatic = true;
 
             GameObject markingObject = ProcGeometry.Create(markings.ToMesh("RoadMarkings"), MaterialLibrary.Solid(MarkingColor, 0.1f), "RoadMarkings", _structureRoot);

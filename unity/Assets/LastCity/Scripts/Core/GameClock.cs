@@ -29,6 +29,12 @@ namespace LastCity
         /// <summary>Солнце сцены: к нему применяются тени из настроек графики.</summary>
         public Light Sun => _sun;
 
+        /// <summary>Насколько погода приглушает солнце: 0 — ясно, 1 — пасмурно.</summary>
+        public float WeatherDim { get; set; }
+
+        /// <summary>Вспышка молнии: добавляется к общему свету.</summary>
+        public float Flash { get; set; }
+
         public void Configure(Light sun, Light fill)
         {
             _sun = sun;
@@ -54,25 +60,32 @@ namespace LastCity
             float height = Mathf.Sin(sunAngle);
             Daylight = Mathf.Clamp01((height + 0.18f) / 0.55f);
 
+            // Погода приглушает свет: в дождь и в облачную погоду солнце тусклое.
+            float dim = Mathf.Clamp01(WeatherDim);
+
             if (_sun != null)
             {
                 // Днём солнце высоко над горизонтом, ночью уходит под него и гаснет.
                 _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(-24f, 74f, Daylight), -48f, 0f);
                 _sun.color = Color.Lerp(_nightSun, _daySun, Daylight);
-                _sun.intensity = Mathf.Lerp(0f, 2.1f, Daylight);
+                _sun.intensity = Mathf.Lerp(0f, 2.1f, Daylight) * (1f - 0.6f * dim);
                 _sun.enabled = _sun.intensity > 0.02f;
             }
 
             if (_fill != null)
             {
-                _fill.intensity = Mathf.Lerp(0.22f, 0.55f, Daylight);
+                _fill.intensity = Mathf.Lerp(0.22f, 0.55f, Daylight) * (1f - 0.35f * dim);
             }
 
-            RenderSettings.ambientLight = Color.Lerp(_nightAmbient, _dayAmbient, Daylight);
+            Color ambient = Color.Lerp(_nightAmbient, _dayAmbient, Daylight) * (1f - 0.45f * dim);
+            Color flash = new Color(0.55f, 0.60f, 0.75f) * Mathf.Max(0f, Flash);
+            ambient += flash;
+
+            RenderSettings.ambientLight = ambient;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(_nightAmbient, _dayAmbient, Daylight);
-            RenderSettings.ambientEquatorColor = Color.Lerp(_nightAmbient, _dayAmbient * 0.9f, Daylight);
-            RenderSettings.ambientGroundColor = Color.Lerp(_nightAmbient * 0.6f, _dayAmbient * 0.55f, Daylight);
+            RenderSettings.ambientSkyColor = Color.Lerp(_nightAmbient, _dayAmbient, Daylight) * (1f - 0.45f * dim) + flash;
+            RenderSettings.ambientEquatorColor = Color.Lerp(_nightAmbient, _dayAmbient * 0.9f, Daylight) * (1f - 0.45f * dim) + flash;
+            RenderSettings.ambientGroundColor = Color.Lerp(_nightAmbient * 0.6f, _dayAmbient * 0.55f, Daylight) * (1f - 0.45f * dim);
         }
 
         public string FormatClock()

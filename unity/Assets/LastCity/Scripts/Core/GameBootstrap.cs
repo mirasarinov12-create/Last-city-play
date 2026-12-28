@@ -30,6 +30,7 @@ namespace LastCity
         private EconomyService _economy;
         private HudController _hud;
         private GameClock _clock;
+        private WeatherSystem _weather;
         private VehicleController _playerCar;
         private Transform _worldRoot;
         private SaveSnapshot _loadedSnapshot;
@@ -150,6 +151,13 @@ namespace LastCity
             missionObject.transform.SetParent(_worldRoot, false);
             _missions = missionObject.AddComponent<MissionManager>();
             _missions.Initialize(State, missionObject.transform);
+
+            // Погода: дождь, мокрый асфальт, туман.
+            var weatherObject = new GameObject("Weather");
+            weatherObject.transform.SetParent(_worldRoot, false);
+            _weather = weatherObject.AddComponent<WeatherSystem>();
+            _weather.Initialize(_clock, _city);
+            _weather.Mode = State.Weather;
 
             // Осколки и оторванные детали.
             var debrisObject = new GameObject("Debris");
@@ -447,6 +455,7 @@ namespace LastCity
             State.CarHealth = snapshot.CarHealth;
             State.WasInVehicle = snapshot.WasInVehicle;
             State.Quality = snapshot.Quality;
+            State.Weather = snapshot.Weather;
 
             foreach (string mission in snapshot.CompletedMissions) State.CompletedMissions.Add(mission);
             foreach (string citation in snapshot.Citations) State.CitationLog.Add(citation);
@@ -459,6 +468,8 @@ namespace LastCity
             State.OwnedCarIndex = 0;
             _loadedSnapshot = null;
             SpawnPlayerCar(0);
+
+            if (_weather != null) _weather.Mode = State.Weather;
 
             if (_player != null) _player.Teleport(PlayerStart, 0f);
             if (_interactor != null && _interactor.CurrentVehicle != null) _interactor.ExitVehicle();

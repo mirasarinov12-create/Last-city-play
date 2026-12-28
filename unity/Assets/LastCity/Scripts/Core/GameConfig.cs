@@ -156,6 +156,34 @@ namespace LastCity
         /// <summary>Высота, на которой деталь лежит на асфальте, м.</summary>
         public const float DebrisGroundHeight = 0.12f;
 
+        // ---------- Погода ----------
+        /// <summary>Сколько капель дождя рисуется в сцене.</summary>
+        public const int RainDropCount = 220;
+
+        /// <summary>С какой скоростью падает капля, м/с.</summary>
+        public const float RainFallSpeed = 26f;
+
+        /// <summary>На какой высоте появляются капли над землёй, м.</summary>
+        public const float RainHeight = 22f;
+
+        /// <summary>Размер области вокруг игрока, в которой идёт дождь, м.</summary>
+        public const float RainArea = 34f;
+
+        /// <summary>Длина полосы дождя, м.</summary>
+        public const float RainStreakLength = 0.9f;
+
+        /// <summary>Ширина полосы дождя, м.</summary>
+        public const float RainStreakWidth = 0.035f;
+
+        /// <summary>С какой скоростью асфальт промокает и высыхает.</summary>
+        public const float WeatherWetSpeed = 0.5f;
+
+        /// <summary>Длина цикла погоды в режиме «меняется», с.</summary>
+        public const float WeatherCycle = 120f;
+
+        /// <summary>Какую часть цикла идёт дождь.</summary>
+        public const float WeatherRainShare = 0.34f;
+
         // ---------- NPC ----------
         public const int PedestrianCount = 26;
         public const int TrafficCarCount = 8;

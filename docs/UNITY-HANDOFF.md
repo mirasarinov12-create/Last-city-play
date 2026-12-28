@@ -87,6 +87,7 @@ Unity не было, и C#-компилятора тоже не было. Поэ
 | Городские события (5 типов) | `City/CityEventDefinition.cs`, `City/CityEventSystem.cs` |
 | Автобус, остановки и пассажиры | `Vehicles/BusSystem.cs`, `City/BusStop.cs`, `City/BusStopBuilder.cs` |
 | Повреждения машины | `Vehicles/VehicleDamage.cs`, `Vehicles/DebrisSystem.cs`, `Vehicles/ExplosionEffect.cs` |
+| Погода | `Core/WeatherSystem.cs` |
 | Реакция прохожих на сигнал | `Npc/NpcAgent.cs`, `Npc/NpcDirector.cs` |
 | HUD, мини-карта, магазин | `UI/HudController.cs`, `UI/MinimapRenderer.cs` |
 | 3D-витрина в автосалоне | `UI/CarShowroom.cs` |

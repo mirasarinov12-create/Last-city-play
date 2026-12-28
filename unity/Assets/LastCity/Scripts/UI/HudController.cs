@@ -53,6 +53,7 @@ namespace LastCity
         private UiButton _cameraButton;
         private UiButton _qualityButton;
         private UiButton _fpsButton;
+        private UiButton _weatherButton;
         private Text _fpsText;
         private bool _showFps;
         private float _smoothedFps;
@@ -343,7 +344,7 @@ namespace LastCity
         private void BuildMenuPanel()
         {
             _menuPanel = UiFactory.CreatePanel(_canvas.transform, "MenuPanel", new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 620f));
+            UiFactory.Place(_menuPanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 690f));
 
             Text title = UiFactory.CreateText(_menuPanel.transform, "Title", "LAST CITY", 46, TextAnchor.UpperCenter, Color.white);
             UiFactory.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(560f, 60f));
@@ -353,7 +354,7 @@ namespace LastCity
 
             _menuList = (RectTransform)new GameObject("List", typeof(RectTransform)).transform;
             _menuList.SetParent(_menuPanel.transform, false);
-            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 420f));
+            UiFactory.Place(_menuList, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(520f, 480f));
 
             CreateTextButton(_menuList, "Продолжить", new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(520f, 50f), () => CloseMenu());
 
@@ -377,7 +378,12 @@ namespace LastCity
                 new Vector2(520f, 50f), () => ToggleFpsCounter());
             _fpsButton.Label.fontSize = 24;
 
-            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -348f), new Vector2(520f, 50f), () => ResetProgress());
+            // Погода: дождь, облака или «меняется сама».
+            _weatherButton = CreateTextButton(_menuList, "Погода: меняется", new Vector2(0.5f, 1f), new Vector2(0f, -348f),
+                new Vector2(520f, 50f), () => CycleWeather());
+            _weatherButton.Label.fontSize = 24;
+
+            CreateTextButton(_menuList, "Сбросить прогресс", new Vector2(0.5f, 1f), new Vector2(0f, -406f), new Vector2(520f, 50f), () => ResetProgress());
 
             _menuPanel.gameObject.SetActive(false);
         }
@@ -408,6 +414,30 @@ namespace LastCity
             {
                 _fpsButton.Label.text = _showFps ? "Счётчик FPS: вкл" : "Счётчик FPS: выкл";
             }
+        }
+
+        /// <summary>
+        /// Переключает погоду по кругу: меняется → ясно → дождь → облачно.
+        /// </summary>
+        private void CycleWeather()
+        {
+            WeatherSystem weather = UnityCompat.FindFirst<WeatherSystem>();
+            if (weather == null) return;
+
+            weather.Mode = WeatherSystem.Next(weather.Mode);
+            if (_state != null) _state.Weather = weather.Mode;
+
+            UpdateWeatherButton();
+            OnMessage("Погода: " + WeatherSystem.Label(weather.Mode));
+        }
+
+        private void UpdateWeatherButton()
+        {
+            if (_weatherButton == null || _weatherButton.Label == null) return;
+
+            WeatherSystem weather = UnityCompat.FindFirst<WeatherSystem>();
+            string label = "Погода: " + WeatherSystem.Label(weather != null ? weather.Mode : WeatherMode.Changing);
+            if (_weatherButton.Label.text != label) _weatherButton.Label.text = label;
         }
 
         /// <summary>Переключает вид камеры и обновляет надпись в меню.</summary>
@@ -473,6 +503,7 @@ namespace LastCity
             UpdateToast();
             UpdateCameraButton();
             UpdateQualityButton();
+            UpdateWeatherButton();
             UpdateFpsCounter();
         }
 

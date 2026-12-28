@@ -154,6 +154,31 @@ const hudMenu = read('Scripts/UI/HudController.cs');
 requireText(hudMenu, /private void CycleQuality\(\)/, 'уровень графики переключается в меню');
 requireText(hudMenu, /private void ToggleFpsCounter\(\)/, 'в меню есть счётчик кадров для проверки на телефоне');
 
+// ---------------------------------------------------------------- погода
+
+const weather = read('Scripts/Core/WeatherSystem.cs');
+requireText(weather, /public enum WeatherMode/, 'есть режимы погоды');
+requireText(weather, /Changing = 0/, 'режим «меняется» — как в браузерной версии');
+requireText(weather, /Clear = 1/, 'есть режим «ясно»');
+requireText(weather, /Rain = 2/, 'есть режим «дождь»');
+requireText(weather, /Cloudy = 3/, 'есть режим «облачно»');
+requireText(weather, /GameConfig\.WeatherRainShare/, 'в режиме «меняется» дождь идёт часть цикла');
+requireText(weather, /GameConfig\.RainDropCount/, 'дождь рисуется каплями');
+requireText(weather, /_city\.RoadMaterial/, 'мокрый асфальт становится блестящим');
+requireText(weather, /GraphicsQuality\.FogStartDistance/, 'в дождь туман становится ближе');
+requireText(weather, /_clock\.WeatherDim = dim;/, 'погода приглушает солнце');
+
+const weatherClock = read('Scripts/Core/GameClock.cs');
+requireText(weatherClock, /public float WeatherDim/, 'часы учитывают погоду при освещении');
+requireText(weatherClock, /public float Flash/, 'часы умеют вспышку молнии');
+
+const weatherHud = read('Scripts/UI/HudController.cs');
+requireText(weatherHud, /private void CycleWeather\(\)/, 'в меню есть переключатель погоды');
+requireText(weatherHud, /"Погода: /, 'в меню показана текущая погода');
+
+const weatherSave = read('Scripts/Core/SaveSystem.cs');
+requireText(weatherSave, /public int weather = \(int\)WeatherMode\.Changing;/, 'выбранная погода сохраняется');
+
 // ---------------------------------------------------------------- повреждения машины
 
 const vehicleDamage = read('Scripts/Vehicles/VehicleDamage.cs');

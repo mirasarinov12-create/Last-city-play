@@ -27,6 +27,8 @@ namespace LastCity
             public float carHealth;
             // Старые сохранения не содержат этого поля — для них остаётся среднее качество.
             public int quality = (int)QualityPreset.Medium;
+            // Старые сохранения не содержат и погоды — для них погода меняется сама.
+            public int weather = (int)WeatherMode.Changing;
             public string[] completedMissions = Array.Empty<string>();
             public string[] citations = Array.Empty<string>();
             public bool wasInVehicle;
@@ -56,6 +58,7 @@ namespace LastCity
                 fuel = state.Fuel,
                 carHealth = state.CarHealth,
                 quality = (int)state.Quality,
+                weather = (int)state.Weather,
                 completedMissions = new List<string>(state.CompletedMissions).ToArray(),
                 citations = state.CitationLog.ToArray(),
                 wasInVehicle = state.WasInVehicle,
@@ -126,6 +129,7 @@ namespace LastCity
                     Fuel = data.fuel,
                     CarHealth = data.carHealth,
                     Quality = (QualityPreset)Mathf.Clamp(data.quality, (int)QualityPreset.Low, (int)QualityPreset.High),
+                    Weather = (WeatherMode)Mathf.Clamp(data.weather, (int)WeatherMode.Changing, (int)WeatherMode.Cloudy),
                     CompletedMissions = data.completedMissions ?? Array.Empty<string>(),
                     Citations = data.citations ?? Array.Empty<string>(),
                     WasInVehicle = data.wasInVehicle,
@@ -170,6 +174,7 @@ namespace LastCity
         public float Fuel;
         public float CarHealth;
         public QualityPreset Quality = QualityPreset.Medium;
+        public WeatherMode Weather = WeatherMode.Changing;
         public string[] CompletedMissions = Array.Empty<string>();
         public string[] Citations = Array.Empty<string>();
         public bool WasInVehicle;

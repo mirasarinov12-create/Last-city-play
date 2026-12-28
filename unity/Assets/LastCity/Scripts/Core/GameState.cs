@@ -23,6 +23,9 @@ namespace LastCity
         /// <summary>Уровень графики, выбранный игроком.</summary>
         public QualityPreset Quality = QualityPreset.Medium;
 
+        /// <summary>Режим погоды, выбранный игроком.</summary>
+        public WeatherMode Weather = WeatherMode.Changing;
+
         public readonly HashSet<string> CompletedMissions = new HashSet<string>();
         public readonly List<string> CitationLog = new List<string>();
 
@@ -83,6 +86,7 @@ namespace LastCity
             Fuel = 40f;
             CarHealth = GameConfig.CarHealthMax;
             Quality = QualityPreset.Medium;
+            Weather = WeatherMode.Changing;
             CompletedMissions.Clear();
             CitationLog.Clear();
             WasInVehicle = false;
