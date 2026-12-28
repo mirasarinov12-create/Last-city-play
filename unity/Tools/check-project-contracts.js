@@ -176,6 +176,31 @@ requireText(audioHud, /private void ToggleSound\(\)/, 'в меню есть вы
 const audioSave = read('Scripts/Core/SaveSystem.cs');
 requireText(audioSave, /public bool sound = true;/, 'настройка звука сохраняется');
 
+// ---------------------------------------------------------------- промзона и свалка
+
+const industrial = read('Scripts/City/IndustrialZoneBuilder.cs');
+requireText(industrial, /public void Build\(District district, Transform parent, System.Random random\)/, 'промзона строится по кварталу');
+requireText(industrial, /private void BuildScrapPiles/, 'в промзоне есть кучи хлама');
+requireText(industrial, /private void BuildChimney/, 'в промзоне есть труба');
+requireText(industrial, /private void BuildStorageTanks/, 'в промзоне есть цистерны');
+requireText(industrial, /JunkPile\.Create\(_root/, 'кучи хлама ставятся в промзоне');
+
+const junk = read('Scripts/City/JunkPile.cs');
+requireText(junk, /public static JunkPile Create\(/, 'куча хлама создаётся кодом');
+requireText(junk, /private void Scatter\(Collision collision, float speed\)/, 'в кучу можно въехать тараном');
+requireText(junk, /if \(speed < 4f\) return;/, 'лёгкое касание кучу не разбивает');
+requireText(junk, /debris\.SpawnDebris\(part, velocity/, 'разлетевшиеся части улетают как осколки');
+
+const cityBuilder = read('Scripts/City/CityBuilder.cs');
+requireText(cityBuilder, /if \(district\.Kind == DistrictKind\.Industrial\)/, 'промзона строится отдельно от обычных домов');
+
+const industrialEvents = read('Scripts/City/CityEventSystem.cs');
+requireText(industrialEvents, /case CityEventPlace\.Industrial:/, 'городское событие может быть в промзоне');
+requireText(industrialEvents, /JunkPile pile = JunkPile\.Create/, 'свалка создаётся как городское событие');
+
+const cityCatalog = read('Scripts/City/CityEventDefinition.cs');
+requireText(cityCatalog, /Id = "scrap"/, 'есть событие «Расчистить свалку»');
+
 // ---------------------------------------------------------------- окно управления
 
 const controlsHud = read('Scripts/UI/HudController.cs');

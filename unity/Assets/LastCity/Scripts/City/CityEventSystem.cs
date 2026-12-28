@@ -78,16 +78,32 @@ namespace LastCity
             host.transform.SetParent(_parent, false);
             host.transform.position = position;
 
-            GameObject pillar = ProcGeometry.Create(
-                ProcGeometry.Cylinder(1.1f, 4.2f, 12, false),
-                MaterialLibrary.Marker(definition.Color, 0.35f), "Pillar", host.transform);
-            pillar.transform.localPosition = new Vector3(0f, 2.1f, 0f);
+            if (definition.Place == CityEventPlace.Industrial)
+            {
+                // Свалка: её расчищают тараном, а не пешком.
+                JunkPile pile = JunkPile.Create(host.transform, Vector3.zero, _random, 4 + _random.Next(3));
+                pile.EventSystem = this;
+                pile.Definition = definition;
 
-            BuildProp(definition, host.transform);
+                // Светящаяся метка, чтобы кучу было видно издалека.
+                GameObject beam = ProcGeometry.Create(
+                    ProcGeometry.Cylinder(1.4f, 5.2f, 12, false),
+                    MaterialLibrary.Marker(definition.Color, 0.28f), "Beam", host.transform);
+                beam.transform.localPosition = new Vector3(0f, 2.6f, 0f);
+            }
+            else
+            {
+                GameObject pillar = ProcGeometry.Create(
+                    ProcGeometry.Cylinder(1.1f, 4.2f, 12, false),
+                    MaterialLibrary.Marker(definition.Color, 0.35f), "Pillar", host.transform);
+                pillar.transform.localPosition = new Vector3(0f, 2.1f, 0f);
 
-            var marker = host.AddComponent<CityEventMarker>();
-            marker.System = this;
-            marker.Definition = definition;
+                BuildProp(definition, host.transform);
+
+                var marker = host.AddComponent<CityEventMarker>();
+                marker.System = this;
+                marker.Definition = definition;
+            }
 
             _marker = host;
             Current = definition;
@@ -140,6 +156,9 @@ namespace LastCity
                 case CityEventPlace.BusStop:
                     return BusStopPosition();
 
+                case CityEventPlace.Industrial:
+                    return IndustrialPosition();
+
                 default:
                     return RoadPosition();
             }
@@ -182,6 +201,33 @@ namespace LastCity
 
             position.y = 0f;
             return position;
+        }
+
+        /// <summary>
+        /// Промзона: куча хлама на подъезде к цеху, чтобы доехать можно было
+        /// прямо по улице.
+        /// </summary>
+        private Vector3 IndustrialPosition()
+        {
+            foreach (District district in CityLayout.Districts)
+            {
+                if (district.Kind != DistrictKind.Industrial) continue;
+
+                // Ставим у края квартала, ближе к дороге.
+                float half = CityLayout.LotHalfSize;
+                float x = district.Center.x + (float)(_random.NextDouble() * 2.0 - 1.0) * half * 0.7f;
+                float z = district.Center.z + (float)(_random.NextDouble() * 2.0 - 1.0) * half * 0.7f;
+
+                Vector3 position = new Vector3(x, 0f, z);
+                if (!CityLayout.IsOnRoad(position)) return position;
+
+                // Если попали на дорогу — отходим вглубь квартала.
+                float inward = district.Center.z > 0f ? -1f : 1f;
+                position.z = district.Center.z + inward * (half * 0.75f);
+                return position;
+            }
+
+            return RoadPosition();
         }
 
         /// <summary>Центр городского парка — там гуляют люди.</summary>
@@ -265,6 +311,38 @@ namespace LastCity
         {
             if (Current == null) return string.Empty;
             return "Событие: " + Current.Title + "  ·  " + Mathf.CeilToInt(TimeLeft) + " с";
+        }
+
+        /// <summary>
+        /// Где сейчас находится событие — нужно, чтобы доехать до свалки.
+        /// </summary>
+        public Vector3 CurrentPosition()
+        {
+            return _marker != null ? _marker.transform.position : Vector3.zero;
+        }
+
+        /// <summary>
+        /// Подсказка про событие: где оно и что с ним делать.
+        /// Для свалки это таран, для остальных — подойти пешком.
+        /// </summary>
+        public string HintLine()
+        {
+            if (Current == null) return string.Empty;
+
+            PlayerInteractor interactor = UnityCompat.FindFirst<PlayerInteractor>();
+            if (interactor == null) return string.Empty;
+
+            Vector3 focus = interactor.CurrentVehicle != null
+                ? interactor.CurrentVehicle.transform.position
+                : interactor.transform.position;
+
+            float distance = Vector3.Distance(focus, CurrentPosition());
+
+            string action = Current.Place == CityEventPlace.Industrial
+                ? "Разбейте кучу хлама тараном"
+                : Current.Prompt;
+
+            return action + " · " + Mathf.RoundToInt(distance) + " м";
         }
     }
 }

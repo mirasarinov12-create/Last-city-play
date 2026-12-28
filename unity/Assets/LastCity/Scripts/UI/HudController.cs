@@ -24,6 +24,7 @@ namespace LastCity
         private Text _missionText;
         private Text _missionHintText;
         private Text _eventText;
+        private Text _eventHint;
         private Text _promptText;
         private Text _toastText;
         private Text _speedText;
@@ -154,7 +155,10 @@ namespace LastCity
             UiFactory.Place(_missionHintText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(760f, 32f));
 
             _eventText = UiFactory.CreateText(_canvas.transform, "CityEvent", string.Empty, 24, TextAnchor.UpperCenter, new Color(1f, 0.82f, 0.45f));
+            _eventHint = UiFactory.CreateText(_canvas.transform, "CityEventHint", string.Empty, 20, TextAnchor.UpperCenter, new Color(0.95f, 0.85f, 0.6f));
             UiFactory.Place(_eventText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -102f), new Vector2(760f, 34f));
+
+            UiFactory.Place(_eventHint.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(760f, 30f));
 
             _speedText = UiFactory.CreateText(_canvas.transform, "Speed", string.Empty, 34, TextAnchor.LowerRight, new Color(1f, 0.9f, 0.5f));
             UiFactory.Place(_speedText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-240f, 240f), new Vector2(200f, 44f));
@@ -1062,6 +1066,9 @@ namespace LastCity
         {
             if (_eventText == null) return;
             _eventText.text = _cityEvents != null ? _cityEvents.StatusLine() : string.Empty;
+
+            if (_eventHint == null) return;
+            _eventHint.text = _cityEvents != null ? _cityEvents.HintLine() : string.Empty;
         }
 
         private void UpdateSpeed()

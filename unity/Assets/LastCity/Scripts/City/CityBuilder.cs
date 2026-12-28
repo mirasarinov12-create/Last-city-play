@@ -217,6 +217,13 @@ namespace LastCity
                 return;
             }
 
+            // Промзона устроена иначе: цеха, трубы, цистерны и хлам.
+            if (district.Kind == DistrictKind.Industrial)
+            {
+                BuildIndustrialZone(district);
+                return;
+            }
+
             int count = BuildingsInDistrict(district.Kind);
             float lotHalf = CityLayout.LotHalfSize;
 
@@ -232,6 +239,17 @@ namespace LastCity
                 GameObject building = BuildingFactory.Build(spec, _structureRoot, wallMaterial, WindowMaterial, _windows);
                 building.isStatic = true;
             }
+        }
+
+        /// <summary>
+        /// Промзона: фабричные корпуса, труба, цистерны и кучи хлама.
+        /// Обычные дома здесь не строятся.
+        /// </summary>
+        private void BuildIndustrialZone(District district)
+        {
+            var zone = new GameObject("IndustrialZoneBuilder").AddComponent<IndustrialZoneBuilder>();
+            zone.transform.SetParent(_root, false);
+            zone.Build(district, _propRoot, _random);
         }
 
         private static int BuildingsInDistrict(DistrictKind kind)

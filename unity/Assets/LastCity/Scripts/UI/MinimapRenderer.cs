@@ -24,6 +24,7 @@ namespace LastCity
         private static readonly Color32 PlayerColor = new Color32(255, 235, 120, 255);
         private static readonly Color32 CarColor = new Color32(110, 170, 255, 255);
         private static readonly Color32 TargetColor = new Color32(120, 255, 170, 255);
+        private static readonly Color32 EventColor = new Color32(255, 190, 90, 255);
 
         public void Initialize(Transform parent)
         {
@@ -92,6 +93,13 @@ namespace LastCity
             foreach (ServicePoint service in CityLayout.ServicePoints)
             {
                 DrawDot(service.Position, new Color32(120, 255, 170, 255), 2, focus);
+            }
+
+            // Текущее городское событие — свалку тоже надо найти.
+            CityEventSystem events = UnityCompat.FindFirst<CityEventSystem>();
+            if (events != null && events.Current != null)
+            {
+                DrawDot(events.CurrentPosition(), EventColor, 3, focus);
             }
 
             // Цели задания.

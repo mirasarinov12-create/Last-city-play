@@ -15,7 +15,10 @@ namespace LastCity
         Sidewalk,
 
         /// <summary>На остановке автобуса — там теряют сумки и пакеты.</summary>
-        BusStop
+        BusStop,
+
+        /// <summary>В промзоне — куча хлама, которую нужно разобрать.</summary>
+        Industrial
     }
 
     /// <summary>
@@ -98,6 +101,18 @@ namespace LastCity
                 Duration = 50f,
                 Color = new Color(0.97f, 0.45f, 0.09f),
                 Place = CityEventPlace.Road
+            },
+            new CityEventDefinition
+            {
+                Id = "scrap",
+                Title = "Расчистить свалку",
+                Prompt = "Выехать на свалку и разбить кучу хлама",
+                DoneText = "Свалка расчищена!",
+                Reward = 260,
+                Heal = 0f,
+                Duration = 60f,
+                Color = new Color(0.75f, 0.52f, 0.25f),
+                Place = CityEventPlace.Industrial
             },
             new CityEventDefinition
             {
